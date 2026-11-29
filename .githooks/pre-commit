@@ -3,16 +3,28 @@ set -e
 # 差分をバイト単位で処理する（UTF-8 ロケールの macOS tr / awk は UTF-16 の BOM などの不正なバイト列で失敗する）
 export LC_ALL=C
 
+truncation_pattern='(\[[t]runcated|<[t]runcated|\.\.\.\s*\[[t]runcated)'
+
+check_truncation() {
+    local rc=0
+    grep -E "$truncation_pattern" >/dev/null 2>&1 || rc=$?
+    if [ "$rc" -eq 0 ]; then
+        echo -e "\033[1;31m❌ 【エラー】AIツールや差分プレビューのトランケート（省略マーカー）がコミット対象に含まれています！\033[0m" >&2
+        echo -e "\033[1;31mファイルが誤って切り詰められて破損している可能性があります。コミットを中断します。\033[0m" >&2
+        exit 1
+    fi
+    if [ "$rc" -gt 1 ]; then
+        echo -e "\033[1;31m❌ 【エラー】トランケートマーカーの検査に失敗したため、コミットを中断します。\033[0m" >&2
+        exit 1
+    fi
+}
+
 # 1. AIツールや差分プレビューのトランケート（省略）マーカーの混入チェック（フック自身は除外）
 if ! added_lines=$(set -o pipefail; git diff --cached --no-color --no-ext-diff --no-textconv --text -- ':!.githooks/*' | tr '\000' ' ' | awk '/^diff --/{h=1; next} /^@@/{h=0; next} h{next} /^\+/{print substr($0, 2)}'); then
     echo -e "\033[1;31m❌ 【エラー】ステージ差分の取得に失敗したため、コミットを中断します。\033[0m" >&2
     exit 1
 fi
-if printf '%s\n' "$added_lines" | grep -E '(\[[t]runcated|<[t]runcated|\.\.\.\s*\[[t]runcated)' >/dev/null 2>&1; then
-    echo -e "\033[1;31m❌ 【エラー】AIツールや差分プレビューのトランケート（省略マーカー）がコミット対象に含まれています！\033[0m" >&2
-    echo -e "\033[1;31mファイルが誤って切り詰められて破損している可能性があります。コミットを中断します。\033[0m" >&2
-    exit 1
-fi
+check_truncation <<< "$added_lines"
 
 # 2. PII / 絶対パス検査（.claude/rules/no-absolute-paths.md）
 pii_rule_file=".claude/rules/no-absolute-paths.md"
@@ -67,9 +79,17 @@ if ! pii_scan_script=$(awk '
     exit 1
 fi
 
-if ! bash <<< "$pii_scan_script"; then
+utf16_decoded=$(mktemp)
+trap 'rm -f "$utf16_decoded"' EXIT
+
+if ! PII_SCAN_UTF16_OUT="$utf16_decoded" bash <<< "$pii_scan_script"; then
     echo -e "\033[1;31m❌ 【エラー】PII検査に失敗したため、コミットを中断します。\033[0m" >&2
     exit 1
+fi
+
+# 3. PII 検査で復号した UTF-16 blob の内容に対してもトランケート（省略）マーカーをチェック
+if [ -s "$utf16_decoded" ]; then
+    check_truncation < "$utf16_decoded"
 fi
 
 exit 0
