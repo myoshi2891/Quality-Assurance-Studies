@@ -195,10 +195,16 @@ if ! blobs=$(set -o pipefail; git diff --cached --raw --no-abbrev --no-renames -
 fi
 decode_utf16='
   function hex(h) { return (index("0123456789abcdef", substr(h, 1, 1)) - 1) * 16 + index("0123456789abcdef", substr(h, 2, 1)) - 1 }
+  function flush(o, k) {
+    for (k = 1; k <= cnt[o]; k++) { printf "%s", chunk[o, k]; delete chunk[o, k] }
+    printf "%s\n", buf[o]
+    cnt[o] = 0; buf[o] = ""
+  }
   function emit(o, u) {
-    if (u == 10) { print buf[o]; buf[o] = "" }
-    else if (u == 9 || (u >= 32 && u < 127)) buf[o] = buf[o] sprintf("%c", u)
-    else if (u != 13 && u != 65279) buf[o] = buf[o] "?"
+    if (u == 10 || u == 13) { flush(o); return }
+    if (u == 9 || (u >= 32 && u < 127)) buf[o] = buf[o] sprintf("%c", u)
+    else if (u != 65279) buf[o] = buf[o] "?"
+    if (length(buf[o]) >= 64) { chunk[o, ++cnt[o]] = buf[o]; buf[o] = "" }
   }
   {
     for (i = 1; i <= NF; i++) {
@@ -212,7 +218,10 @@ decode_utf16='
       n++
     }
   }
-  END { if (buf["le"] != "") print buf["le"]; if (buf["be"] != "") print buf["be"] }
+  END {
+    if (cnt["le"] > 0 || buf["le"] != "") flush("le")
+    if (cnt["be"] > 0 || buf["be"] != "") flush("be")
+  }
 '
 while read -r blob; do
   [ -n "$blob" ] || continue
@@ -224,6 +233,12 @@ while read -r blob; do
   if ! decoded=$(set -o pipefail; git cat-file blob "$blob" | od -An -v -tx1 | awk "$decode_utf16"); then
     echo "UTF-16 decoding failed — abort commit" >&2
     exit 1
+  fi
+  if [ -n "${PII_SCAN_UTF16_OUT:-}" ]; then
+    if ! printf '%s\n' "$decoded" >> "$PII_SCAN_UTF16_OUT"; then
+      echo "UTF-16 output write failed — abort commit" >&2
+      exit 1
+    fi
   fi
   added="$added
 $decoded"
