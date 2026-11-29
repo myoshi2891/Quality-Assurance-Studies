@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 
 // 正本。走査本体は `# >>> pii-scan` と `# <<< pii-scan` の間に置き、下の全コピーをこれとバイト単位で一致させる。
 const CANONICAL = '.claude/rules/no-absolute-paths.md';
@@ -177,6 +177,9 @@ describe.each(SCANS)('PII 検査: %s', (_label, source, index) => {
       ['BOM なし UTF-16LE', utf16le(detected, false)],
       ['BOM なし UTF-16BE', utf16be(detected, false)],
       ['非 ASCII のユーザー名', utf16le(`/${USERS}/\u7530\u4e2d/project`, true)],
+      ['CR 区切りの次行', utf16le(`https://example.com\r${detected}`, true)],
+      ['CRLF 区切りの次行', utf16le(`note\r\n${detected}\r\n`, true)],
+      ['長い行の末尾', utf16le(`${'x'.repeat(200)} ${detected}`, true)],
     ])('検出する: %s', (_name, bytes) => {
       const result = scan(bytes);
 
@@ -202,6 +205,7 @@ describe.each(SCANS)('PII 検査: %s', (_label, source, index) => {
 
     it.each([
       ['プレースホルダー', utf16le(placeholder, true)],
+      ['CRLF 区切りのプレースホルダー', utf16le(`note\r\n${placeholder}\r\n`, true)],
       ['NUL と 0xFF を含むバイナリ', Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x00, 0xff, 0xfe, 0x00, 0x2f, 0xff, 0x00, 0x0a, 0x01])],
     ])('許可する: %s', (_name, bytes) => {
       const result = scan(bytes);
@@ -236,5 +240,55 @@ describe('PII 検査の同期', () => {
 
     expect(listed.status).toBe(0);
     expect(documents).toEqual([...SOURCES.map(([source]) => source), ...EXCLUDED].sort());
+  });
+});
+
+describe('pre-commit フックのトランケートマーカー検査', () => {
+  const preCommitHook = resolve('.githooks/pre-commit');
+  const canonicalRule = resolve(CANONICAL);
+  // このテスト自身がトランケートマーカー検査に検出されないよう連結で組み立てる
+  const markerBracket = '[' + 'truncated]';
+  const markerAngle = '<' + 'truncated>';
+  let repository = '';
+
+  function runHook(content: string | Buffer) {
+    writeFileSync(join(repository, 'staged.txt'), typeof content === 'string' ? `${content}\n` : content);
+    const added = spawnSync('git', ['add', 'staged.txt'], { cwd: repository, encoding: 'utf8' });
+    if (added.status !== 0) throw new Error(added.stderr);
+    return spawnSync('bash', [preCommitHook], { cwd: repository, encoding: 'utf8' });
+  }
+
+  beforeAll(() => {
+    repository = mkdtempSync(join(tmpdir(), 'pre-commit-hook-'));
+    const initialized = spawnSync('git', ['init', '-q'], { cwd: repository, encoding: 'utf8' });
+    if (initialized.status !== 0) throw new Error(initialized.stderr);
+    mkdirSync(join(repository, '.claude', 'rules'), { recursive: true });
+    copyFileSync(canonicalRule, join(repository, CANONICAL));
+  });
+
+  afterAll(() => {
+    rmSync(repository, { recursive: true, force: true });
+  });
+
+  it.each([
+    ['UTF-8 の省略マーカー', `preview ${markerBracket}`],
+    ['BOM 付き UTF-16LE の省略マーカー', utf16le(`preview ${markerBracket}`, true)],
+    ['BOM 付き UTF-16BE の省略マーカー', utf16be(`preview ${markerAngle}`, true)],
+    ['BOM なし UTF-16LE の省略マーカー', utf16le(`line1\rpreview ${markerBracket}`, false)],
+    ['BOM なし UTF-16BE の省略マーカー', utf16be(`line1\r\npreview ${markerBracket}`, false)],
+  ])('検出する: %s', (_name, content) => {
+    const result = runHook(content);
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('トランケート');
+  });
+
+  it.each([
+    ['通常の UTF-8 テキスト', 'clean content without markers'],
+    ['通常の UTF-16LE テキスト', utf16le('clean utf16 content', true)],
+  ])('許可する: %s', (_name, content) => {
+    const result = runHook(content);
+
+    expect(result.status).toBe(0);
   });
 });
