@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -213,6 +213,48 @@ describe.each(SCANS)('PII 検査: %s', (_label, source, index) => {
       expect(result.status).toBe(0);
       expect(result.stdout).toContain('PII check passed');
     });
+
+    it('複数の UTF-16 ファイルでも後続 blob の PII を検出する', () => {
+      writeFileSync(join(repository, 'staged.txt'), utf16le(placeholder, true));
+      writeFileSync(join(repository, 'staged-second.txt'), utf16le(detected, true));
+      const added = spawnSync('git', ['add', 'staged.txt', 'staged-second.txt'], { cwd: repository, encoding: 'utf8' });
+      if (added.status !== 0) throw new Error(added.stderr);
+
+      try {
+        const result = spawnSync('bash', [scriptPath], { cwd: repository, encoding: 'utf8' });
+
+        expect(result.status).toBe(1);
+        expect(result.stderr).toContain('PII detected');
+      } finally {
+        spawnSync('git', ['rm', '-qf', 'staged-second.txt'], { cwd: repository });
+      }
+    });
+  });
+
+  it('親シェルの LC_ALL を変更せず一時ファイルを残さない', () => {
+    const scratchTmp = mkdtempSync(join(tmpdir(), 'pii-scan-tmp-'));
+    try {
+      for (const [text, expectedStatus] of [
+        [`/${USERS}/johndoe/project`, 0],
+        [`/${USERS}/${OTHER}/project`, 1],
+      ] as const) {
+        writeFileSync(join(repository, 'staged.txt'), `${text}\n`);
+        const added = spawnSync('git', ['add', 'staged.txt'], { cwd: repository, encoding: 'utf8' });
+        if (added.status !== 0) throw new Error(added.stderr);
+
+        const result = spawnSync(
+          'bash',
+          ['-c', 'export LC_ALL=en_US.UTF-8; source "$1"; rc=$?; printf "LC_ALL=%s RC=%s\\n" "${LC_ALL-}" "$rc"', '_', scriptPath],
+          { cwd: repository, encoding: 'utf8', env: { ...process.env, TMPDIR: scratchTmp } },
+        );
+
+        expect(result.status).toBe(0);
+        expect(result.stdout).toContain(`LC_ALL=en_US.UTF-8 RC=${expectedStatus}`);
+        expect(readdirSync(scratchTmp)).toEqual([]);
+      }
+    } finally {
+      rmSync(scratchTmp, { recursive: true, force: true });
+    }
   });
 });
 
