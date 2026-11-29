@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 set -e
+# 差分をバイト単位で処理する（UTF-8 ロケールの macOS tr / awk は UTF-16 の BOM などの不正なバイト列で失敗する）
+export LC_ALL=C
 
 # 1. AIツールや差分プレビューのトランケート（省略）マーカーの混入チェック（フック自身は除外）
 if ! added_lines=$(set -o pipefail; git diff --cached --no-color --no-ext-diff --no-textconv --text -- ':!.githooks/*' | tr '\000' ' ' | awk '/^diff --/{h=1; next} /^@@/{h=0; next} h{next} /^\+/{print substr($0, 2)}'); then
