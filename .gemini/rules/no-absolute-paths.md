@@ -56,16 +56,22 @@ AI エージェントは、`git commit` などのコミットを行う前に、�
 # ただし johndoe/../ のように ".." セグメントで別ユーザーのディレクトリへ抜けるパスは除外しない
 # 追加行の抽出は diff ヘッダー（diff --git 〜 最初の @@）だけを除外し、先頭の + を 1 文字だけ外す（"+" で始まる追加内容も走査対象に残す）
 # >>> pii-scan
+(
 # 各段階の失敗を「該当なし」と区別する: git / awk の失敗は pipefail で検出し、grep は 1（該当なし）のみを正常とみなす
 # --text でバイナリ扱いのファイルも中身を差分に含め、NUL は空白に置き換えて awk が行を途中で打ち切らないようにする（UTF-16 の検出は下の復号で行う）
-# 走査全体を LC_ALL=C でバイト単位に処理し、ロケールによる差をなくす（UTF-8 ロケールの macOS tr / awk は BOM などの不正なバイト列で失敗する）
+# サブシェル内で LC_ALL=C を設定してバイト単位に処理し、ロケールによる差をなくす（呼び出し元のシェルには影響しない。UTF-8 ロケールの macOS tr / awk は BOM などの不正なバイト列で失敗する）
 export LC_ALL=C
-if ! added=$(set -o pipefail; git diff --cached --no-color --no-ext-diff --no-textconv --text | tr '\000' ' ' | awk '/^diff --/{h=1; next} /^@@/{h=0; next} h{next} /^\+/{print substr($0, 2)}'); then
+if ! scan_input=$(mktemp); then
+  echo "temp file creation failed — abort commit" >&2
+  exit 1
+fi
+trap 'rm -f "$scan_input"' EXIT
+if ! (set -o pipefail; git diff --cached --no-color --no-ext-diff --no-textconv --text | tr '\000' ' ' | awk '/^diff --/{h=1; next} /^@@/{h=0; next} h{next} /^\+/{print substr($0, 2)}') > "$scan_input"; then
   echo "diff extraction failed — abort commit" >&2
   exit 1
 fi
 # UTF-16 のファイルは 1 文字が 2 バイトのため、差分の追加行のままではパスの文字列として一致しない
-# NUL を含むステージ済み blob は git cat-file でオブジェクト ID から直接読み出し（textconv・フィルター・パス名の解釈に依存しない）、UTF-16 として復号した全行を走査対象へ加える
+# NUL を含むステージ済み blob は git cat-file でオブジェクト ID から直接読み出し（textconv・フィルター・パス名の解釈に依存しない）、UTF-16 として復号した全行を一時ファイルへ追記して走査対象へ加える
 # 復号は iconv を使わず od と awk で行い、環境による差をなくす。BOM があればそのバイト順だけ、なければ LE・BE の両方で復号する
 # ASCII 以外の文字は ? に置き換える（ユーザー名が ASCII 以外でもパスとして検出できる）。サブモジュール（160000）は blob ではないため除外する
 if ! blobs=$(set -o pipefail; git diff --cached --raw --no-abbrev --no-renames --diff-filter=d | awk '$1 ~ /^:/ && $2 != "160000" {print $4}'); then
@@ -109,18 +115,17 @@ while read -r blob; do
     exit 1
   fi
   [ "$((size))" -ne "$((kept))" ] || continue
-  if ! decoded=$(set -o pipefail; git cat-file blob "$blob" | od -An -v -tx1 | awk "$decode_utf16"); then
-    echo "UTF-16 decoding failed — abort commit" >&2
-    exit 1
-  fi
   if [ -n "${PII_SCAN_UTF16_OUT:-}" ]; then
-    if ! printf '%s\n' "$decoded" >> "$PII_SCAN_UTF16_OUT"; then
-      echo "UTF-16 output write failed — abort commit" >&2
+    if ! (set -o pipefail; git cat-file blob "$blob" | od -An -v -tx1 | awk "$decode_utf16" | tee -a "$PII_SCAN_UTF16_OUT") >> "$scan_input"; then
+      echo "UTF-16 decoding failed — abort commit" >&2
+      exit 1
+    fi
+  else
+    if ! (set -o pipefail; git cat-file blob "$blob" | od -An -v -tx1 | awk "$decode_utf16") >> "$scan_input"; then
+      echo "UTF-16 decoding failed — abort commit" >&2
       exit 1
     fi
   fi
-  added="$added
-$decoded"
 done <<EOF
 $blobs
 EOF
@@ -140,7 +145,7 @@ word='[^/\\:[:space:]"'\''`<>]+'
 usr='(U|%55)(s|%73)(e|%65)(r|%72)(s|%73)'
 hm='(h|%68)(o|%[6][fF])(m|%[6][dD])(e|%65)'
 # %2F・%5C でエンコードされた区切り文字は抽出前に復号する（URL のパス部分は境界の判定により対象外のまま）
-if paths=$(set -o pipefail; printf '%s\n' "$added" | sed -E -e 's#%2[fF]#/#g' -e 's#%5[cC]#\\#g' | grep -oE '((^|[^A-Za-z0-9._~/-])(file://(localhost)?)?/(('"$seg"'/)*('"$usr"'|'"$hm"')|op[t]|sr[v]|workspac[e])/|[A-Za-z]:\\('"$win"'\\)*[Uu][Ss][Ee][Rr][Ss]\\|\\\\[^\\[:space:]]+\\('"$win"'\\)*[Uu][Ss][Ee][Rr][Ss]\\)[^[:space:]"'\''`]*( +('"$word"' +)*'"$word"'[/\\][^[:space:]"'\''`]*)*' | sed -E -e 's#^[^/A-Za-z]*##' -e 's#^file://(localhost)?##'); then
+if paths=$(set -o pipefail; sed -E -e 's#%2[fF]#/#g' -e 's#%5[cC]#\\#g' < "$scan_input" | grep -oE '((^|[^A-Za-z0-9._~/-])(file://(localhost)?)?/(('"$seg"'/)*('"$usr"'|'"$hm"')|op[t]|sr[v]|workspac[e])/|[A-Za-z]:\\('"$win"'\\)*[Uu][Ss][Ee][Rr][Ss]\\|\\\\[^\\[:space:]]+\\('"$win"'\\)*[Uu][Ss][Ee][Rr][Ss]\\)[^[:space:]"'\''`]*( +('"$word"' +)*'"$word"'[/\\][^[:space:]"'\''`]*)*' | sed -E -e 's#^[^/A-Za-z]*##' -e 's#^file://(localhost)?##'); then
   rc=0
 else
   rc=$?
@@ -184,6 +189,7 @@ if [ "$rc" -eq 0 ]; then
   fi
 fi
 echo "PII check passed"
+)
 # <<< pii-scan
 ```
 
