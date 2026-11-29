@@ -101,6 +101,15 @@ function extractScans(source: string): string[] {
   return [...content.matchAll(/^# >>> pii-scan\n([\s\S]*?)\n# <<< pii-scan$/gm)].map((match) => match[1] ?? '');
 }
 
+function utf16le(text: string, bom: boolean): Buffer {
+  const body = Buffer.from(`${text}\n`, 'utf16le');
+  return bom ? Buffer.concat([Buffer.from([0xff, 0xfe]), body]) : body;
+}
+
+function utf16be(text: string, bom: boolean): Buffer {
+  return Buffer.from(utf16le(text, bom)).swap16();
+}
+
 const SCANS = SOURCES.flatMap(([source, scans]) =>
   Array.from({ length: scans }, (_, index) => [`${source} #${index + 1}`, source, index] as const),
 );
@@ -114,8 +123,8 @@ describe.each(SCANS)('PII 検査: %s', (_label, source, index) => {
   let repository = '';
   let scriptPath = '';
 
-  function scan(text: string) {
-    writeFileSync(join(repository, 'staged.txt'), `${text}\n`);
+  function scan(text: string | Buffer) {
+    writeFileSync(join(repository, 'staged.txt'), typeof text === 'string' ? `${text}\n` : text);
     const added = spawnSync('git', ['add', 'staged.txt'], { cwd: repository, encoding: 'utf8' });
     if (added.status !== 0) throw new Error(added.stderr);
     return spawnSync('bash', [scriptPath], { cwd: repository, encoding: 'utf8' });
@@ -157,6 +166,49 @@ describe.each(SCANS)('PII 検査: %s', (_label, source, index) => {
     const result = scan(text);
 
     expect(result.stdout).toContain(ENCODED_USERS);
+  });
+  describe('UTF-16 で保存されたファイル', () => {
+    const detected = `/${USERS}/${OTHER}/project`;
+    const placeholder = `/${USERS}/johndoe/project`;
+
+    it.each([
+      ['BOM 付き UTF-16LE', utf16le(detected, true)],
+      ['BOM 付き UTF-16BE', utf16be(detected, true)],
+      ['BOM なし UTF-16LE', utf16le(detected, false)],
+      ['BOM なし UTF-16BE', utf16be(detected, false)],
+      ['非 ASCII のユーザー名', utf16le(`/${USERS}/\u7530\u4e2d/project`, true)],
+    ])('検出する: %s', (_name, bytes) => {
+      const result = scan(bytes);
+
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain('PII detected');
+    });
+
+    it('内容を隠す textconv が設定されていても検出する', () => {
+      writeFileSync(join(repository, '.git', 'info', 'attributes'), 'staged.txt diff=hide\n');
+      const configured = spawnSync('git', ['config', 'diff.hide.textconv', 'true'], { cwd: repository, encoding: 'utf8' });
+      if (configured.status !== 0) throw new Error(configured.stderr);
+
+      try {
+        const result = scan(utf16le(detected, true));
+
+        expect(result.status).toBe(1);
+        expect(result.stderr).toContain('PII detected');
+      } finally {
+        rmSync(join(repository, '.git', 'info', 'attributes'), { force: true });
+        spawnSync('git', ['config', '--unset', 'diff.hide.textconv'], { cwd: repository });
+      }
+    });
+
+    it.each([
+      ['プレースホルダー', utf16le(placeholder, true)],
+      ['NUL と 0xFF を含むバイナリ', Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x00, 0xff, 0xfe, 0x00, 0x2f, 0xff, 0x00, 0x0a, 0x01])],
+    ])('許可する: %s', (_name, bytes) => {
+      const result = scan(bytes);
+
+      expect(result.status).toBe(0);
+      expect(result.stdout).toContain('PII check passed');
+    });
   });
 });
 
