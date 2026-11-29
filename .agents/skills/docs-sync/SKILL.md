@@ -211,7 +211,7 @@ decode_utf16='
   function emit(o, u) {
     if (u == 10 || u == 13) { flush(o); return }
     if (u == 9 || (u >= 32 && u < 127)) buf[o] = buf[o] sprintf("%c", u)
-    else if (u != 65279) buf[o] = buf[o] "?"
+    else if (u != 65279 || n != 1) buf[o] = buf[o] "?"
     if (length(buf[o]) >= 64) { chunk[o, ++cnt[o]] = buf[o]; buf[o] = "" }
   }
   {
