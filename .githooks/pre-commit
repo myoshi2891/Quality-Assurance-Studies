@@ -27,9 +27,10 @@ fi
 check_truncation <<< "$added_lines"
 
 # 2. PII / 絶対パス検査（.claude/rules/no-absolute-paths.md）
+# ワーキングツリーの未ステージ編集によるバイパスを防ぐため、Git インデックスから読み出す
 pii_rule_file=".claude/rules/no-absolute-paths.md"
-if [ ! -f "$pii_rule_file" ]; then
-    echo -e "\033[1;31m❌ 【エラー】PII検査ルールファイル（${pii_rule_file}）が見つからないため、コミットを中断します。\033[0m" >&2
+if ! pii_rule_content=$(git show ":${pii_rule_file}" 2>/dev/null); then
+    echo -e "\033[1;31m❌ 【エラー】PII検査ルールファイル（${pii_rule_file}）を Git インデックスから読み込めないため、コミットを中断します。\033[0m" >&2
     exit 1
 fi
 
@@ -74,7 +75,7 @@ if ! pii_scan_script=$(awk '
             exit 1
         }
     }
-' "$pii_rule_file") || [ -z "$pii_scan_script" ]; then
+' <<< "$pii_rule_content") || [ -z "$pii_scan_script" ]; then
     echo -e "\033[1;31m❌ 【エラー】PII検査スクリプトの抽出に失敗したため、コミットを中断します。\033[0m" >&2
     exit 1
 fi
