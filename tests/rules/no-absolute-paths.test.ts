@@ -110,6 +110,34 @@ function utf16be(text: string, bom: boolean): Buffer {
   return Buffer.from(utf16le(text, bom)).swap16();
 }
 
+const GIT_REPO_ENV_VARS = [
+  'GIT_DIR',
+  'GIT_WORK_TREE',
+  'GIT_INDEX_FILE',
+  'GIT_OBJECT_DIRECTORY',
+  'GIT_ALTERNATE_OBJECT_DIRECTORIES',
+  'GIT_COMMON_DIR',
+  'GIT_PREFIX',
+  'GIT_SUPER_PREFIX',
+  'GIT_NAMESPACE',
+  'GIT_IMPLICIT_WORK_TREE',
+  'GIT_GRAFT_FILE',
+  'GIT_SHALLOW_FILE',
+  'GIT_CONFIG',
+  'GIT_CONFIG_PARAMETERS',
+  'GIT_CONFIG_COUNT',
+  'GIT_NO_REPLACE_OBJECTS',
+  'GIT_REPLACE_REF_BASE',
+] as const;
+
+function isolatedGitEnv(overrides?: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  const env: NodeJS.ProcessEnv = { ...process.env };
+  for (const key of GIT_REPO_ENV_VARS) {
+    delete env[key];
+  }
+  return overrides ? { ...env, ...overrides } : env;
+}
+
 const SCANS = SOURCES.flatMap(([source, scans]) =>
   Array.from({ length: scans }, (_, index) => [`${source} #${index + 1}`, source, index] as const),
 );
@@ -125,15 +153,15 @@ describe.each(SCANS)('PII 検査: %s', (_label, source, index) => {
 
   function scan(text: string | Buffer) {
     writeFileSync(join(repository, 'staged.txt'), typeof text === 'string' ? `${text}\n` : text);
-    const added = spawnSync('git', ['add', 'staged.txt'], { cwd: repository, encoding: 'utf8' });
+    const added = spawnSync('git', ['add', 'staged.txt'], { cwd: repository, encoding: 'utf8', env: isolatedGitEnv() });
     if (added.status !== 0) throw new Error(added.stderr);
-    return spawnSync('bash', [scriptPath], { cwd: repository, encoding: 'utf8' });
+    return spawnSync('bash', [scriptPath], { cwd: repository, encoding: 'utf8', env: isolatedGitEnv() });
   }
 
   beforeAll(() => {
     repository = mkdtempSync(join(tmpdir(), 'pii-scan-'));
     scriptPath = join(repository, '.git-scan.sh');
-    const initialized = spawnSync('git', ['init', '-q'], { cwd: repository, encoding: 'utf8' });
+    const initialized = spawnSync('git', ['init', '-q'], { cwd: repository, encoding: 'utf8', env: isolatedGitEnv() });
     if (initialized.status !== 0) throw new Error(initialized.stderr);
     writeFileSync(scriptPath, `${body()}\n`);
   });
@@ -189,7 +217,7 @@ describe.each(SCANS)('PII 検査: %s', (_label, source, index) => {
 
     it('内容を隠す textconv が設定されていても検出する', () => {
       writeFileSync(join(repository, '.git', 'info', 'attributes'), 'staged.txt diff=hide\n');
-      const configured = spawnSync('git', ['config', 'diff.hide.textconv', 'true'], { cwd: repository, encoding: 'utf8' });
+      const configured = spawnSync('git', ['config', 'diff.hide.textconv', 'true'], { cwd: repository, encoding: 'utf8', env: isolatedGitEnv() });
       if (configured.status !== 0) throw new Error(configured.stderr);
 
       try {
@@ -199,7 +227,7 @@ describe.each(SCANS)('PII 検査: %s', (_label, source, index) => {
         expect(result.stderr).toContain('PII detected');
       } finally {
         rmSync(join(repository, '.git', 'info', 'attributes'), { force: true });
-        spawnSync('git', ['config', '--unset', 'diff.hide.textconv'], { cwd: repository });
+        spawnSync('git', ['config', '--unset', 'diff.hide.textconv'], { cwd: repository, env: isolatedGitEnv() });
       }
     });
 
@@ -217,24 +245,24 @@ describe.each(SCANS)('PII 検査: %s', (_label, source, index) => {
     it('複数の UTF-16 ファイルでも後続 blob の PII を検出する', () => {
       writeFileSync(join(repository, 'staged.txt'), utf16le(placeholder, true));
       writeFileSync(join(repository, 'staged-second.txt'), utf16le(detected, true));
-      const added = spawnSync('git', ['add', 'staged.txt', 'staged-second.txt'], { cwd: repository, encoding: 'utf8' });
+      const added = spawnSync('git', ['add', 'staged.txt', 'staged-second.txt'], { cwd: repository, encoding: 'utf8', env: isolatedGitEnv() });
       if (added.status !== 0) throw new Error(added.stderr);
 
       try {
-        const result = spawnSync('bash', [scriptPath], { cwd: repository, encoding: 'utf8' });
+        const result = spawnSync('bash', [scriptPath], { cwd: repository, encoding: 'utf8', env: isolatedGitEnv() });
 
         expect(result.status).toBe(1);
         expect(result.stderr).toContain('PII detected');
       } finally {
-        spawnSync('git', ['rm', '-qf', 'staged-second.txt'], { cwd: repository });
+        spawnSync('git', ['rm', '-qf', 'staged-second.txt'], { cwd: repository, env: isolatedGitEnv() });
       }
     });
 
-    it('既存の UTF-16 ファイルに未変更のパスがあっても無害な追記は許可し、新規 PII 追記は検出する', () => {
+    it('既存の UTF-16 ファイルに未変更のパスがあっても無害な追記は許可し、新規 PII 追記・非 ASCII ユーザー名変更は検出する', () => {
       const repo = mkdtempSync(join(tmpdir(), 'pii-scan-utf16-diff-'));
       try {
         const git = (...args: string[]) => {
-          const r = spawnSync('git', args, { cwd: repo, encoding: 'utf8' });
+          const r = spawnSync('git', args, { cwd: repo, encoding: 'utf8', env: isolatedGitEnv() });
           if (r.status !== 0) throw new Error(r.stderr);
           return r;
         };
@@ -243,21 +271,28 @@ describe.each(SCANS)('PII 検査: %s', (_label, source, index) => {
         git('config', 'user.name', 'Test');
 
         const target = join(repo, 'utf16.txt');
-        writeFileSync(target, utf16le(`existing ${detected}`, true));
+        writeFileSync(target, utf16le(`existing ${detected}\n/${USERS}/\u7530\u4e2d/project`, true));
         git('add', 'utf16.txt');
         git('commit', '-qm', 'initial');
 
         // 既存パスは変更せず無害な行のみ追加 → 許可
-        writeFileSync(target, utf16le(`existing ${detected}\nsafe addition`, true));
+        writeFileSync(target, utf16le(`existing ${detected}\n/${USERS}/\u7530\u4e2d/project\nsafe addition`, true));
         git('add', 'utf16.txt');
-        const passResult = spawnSync('bash', [scriptPath], { cwd: repo, encoding: 'utf8' });
+        const passResult = spawnSync('bash', [scriptPath], { cwd: repo, encoding: 'utf8', env: isolatedGitEnv() });
         expect(passResult.status).toBe(0);
         expect(passResult.stdout).toContain('PII check passed');
 
-        // 新しい PII パスを追加 → 検出
-        writeFileSync(target, utf16le(`existing ${detected}\nadded /${USERS}/bob/project`, true));
+        // 同じ文字数の異なる非 ASCII ユーザー名へ変更 → 検出
+        writeFileSync(target, utf16le(`existing ${detected}\n/${USERS}/\u4f50\u85e4/project`, true));
         git('add', 'utf16.txt');
-        const failResult = spawnSync('bash', [scriptPath], { cwd: repo, encoding: 'utf8' });
+        const renameResult = spawnSync('bash', [scriptPath], { cwd: repo, encoding: 'utf8', env: isolatedGitEnv() });
+        expect(renameResult.status).toBe(1);
+        expect(renameResult.stderr).toContain('PII detected');
+
+        // 新しい PII パスを追加 → 検出
+        writeFileSync(target, utf16le(`existing ${detected}\n/${USERS}/\u7530\u4e2d/project\nadded /${USERS}/bob/project`, true));
+        git('add', 'utf16.txt');
+        const failResult = spawnSync('bash', [scriptPath], { cwd: repo, encoding: 'utf8', env: isolatedGitEnv() });
         expect(failResult.status).toBe(1);
         expect(failResult.stderr).toContain('PII detected');
       } finally {
@@ -265,26 +300,27 @@ describe.each(SCANS)('PII 検査: %s', (_label, source, index) => {
       }
     });
 
-    it('BOM なし UTF-16LE / UTF-16BE は判別したバイト順のみで復号する', () => {
+    it('BOM なし UTF-16LE / UTF-16BE は NUL 位置に偏りがあっても両方のバイト順を走査して検出する', () => {
       const outPath = join(repository, 'decoded.out');
       try {
         for (const [bytes, expected] of [
-          [utf16le('hello utf16le', false), 'hello utf16le'],
-          [utf16be('hello utf16be', false), 'hello utf16be'],
+          [utf16le(`${'\u3000'.repeat(40)}\n${detected}`, false), detected],
+          [utf16be(`${'\u3000'.repeat(40)}\n${detected}`, false), detected],
         ] as const) {
           rmSync(outPath, { force: true });
           writeFileSync(join(repository, 'staged.txt'), bytes);
-          const added = spawnSync('git', ['add', 'staged.txt'], { cwd: repository, encoding: 'utf8' });
+          const added = spawnSync('git', ['add', 'staged.txt'], { cwd: repository, encoding: 'utf8', env: isolatedGitEnv() });
           if (added.status !== 0) throw new Error(added.stderr);
 
           const result = spawnSync('bash', [scriptPath], {
             cwd: repository,
             encoding: 'utf8',
-            env: { ...process.env, PII_SCAN_UTF16_OUT: outPath },
+            env: isolatedGitEnv({ PII_SCAN_UTF16_OUT: outPath }),
           });
-          expect(result.status).toBe(0);
+          expect(result.status).toBe(1);
+          expect(result.stderr).toContain('PII detected');
           const lines = readFileSync(outPath, 'utf8').trim().split('\n');
-          expect(lines).toEqual([expected]);
+          expect(lines).toContain(expected);
         }
       } finally {
         rmSync(outPath, { force: true });
@@ -300,13 +336,13 @@ describe.each(SCANS)('PII 検査: %s', (_label, source, index) => {
         [`/${USERS}/${OTHER}/project`, 1],
       ] as const) {
         writeFileSync(join(repository, 'staged.txt'), `${text}\n`);
-        const added = spawnSync('git', ['add', 'staged.txt'], { cwd: repository, encoding: 'utf8' });
+        const added = spawnSync('git', ['add', 'staged.txt'], { cwd: repository, encoding: 'utf8', env: isolatedGitEnv() });
         if (added.status !== 0) throw new Error(added.stderr);
 
         const result = spawnSync(
           'bash',
           ['-c', 'export LC_ALL=en_US.UTF-8; source "$1"; rc=$?; printf "LC_ALL=%s RC=%s\\n" "${LC_ALL-}" "$rc"', '_', scriptPath],
-          { cwd: repository, encoding: 'utf8', env: { ...process.env, TMPDIR: scratchTmp } },
+          { cwd: repository, encoding: 'utf8', env: isolatedGitEnv({ TMPDIR: scratchTmp }) },
         );
 
         expect(result.status).toBe(0);
@@ -356,18 +392,18 @@ describe('pre-commit フックのトランケートマーカー検査', () => {
 
   function runHook(content: string | Buffer) {
     writeFileSync(join(repository, 'staged.txt'), typeof content === 'string' ? `${content}\n` : content);
-    const added = spawnSync('git', ['add', 'staged.txt'], { cwd: repository, encoding: 'utf8' });
+    const added = spawnSync('git', ['add', 'staged.txt'], { cwd: repository, encoding: 'utf8', env: isolatedGitEnv() });
     if (added.status !== 0) throw new Error(added.stderr);
-    return spawnSync('bash', [preCommitHook], { cwd: repository, encoding: 'utf8' });
+    return spawnSync('bash', [preCommitHook], { cwd: repository, encoding: 'utf8', env: isolatedGitEnv() });
   }
 
   beforeAll(() => {
     repository = mkdtempSync(join(tmpdir(), 'pre-commit-hook-'));
-    const initialized = spawnSync('git', ['init', '-q'], { cwd: repository, encoding: 'utf8' });
+    const initialized = spawnSync('git', ['init', '-q'], { cwd: repository, encoding: 'utf8', env: isolatedGitEnv() });
     if (initialized.status !== 0) throw new Error(initialized.stderr);
     mkdirSync(join(repository, '.claude', 'rules'), { recursive: true });
     copyFileSync(canonicalRule, join(repository, CANONICAL));
-    const staged = spawnSync('git', ['add', CANONICAL], { cwd: repository, encoding: 'utf8' });
+    const staged = spawnSync('git', ['add', CANONICAL], { cwd: repository, encoding: 'utf8', env: isolatedGitEnv() });
     if (staged.status !== 0) throw new Error(staged.stderr);
   });
 
@@ -381,6 +417,8 @@ describe('pre-commit フックのトランケートマーカー検査', () => {
     ['BOM 付き UTF-16BE の省略マーカー', utf16be(`preview ${markerAngle}`, true)],
     ['BOM なし UTF-16LE の省略マーカー', utf16le(`line1\rpreview ${markerBracket}`, false)],
     ['BOM なし UTF-16BE の省略マーカー', utf16be(`line1\r\npreview ${markerBracket}`, false)],
+    ['NUL 偏りのある BOM なし UTF-16LE の省略マーカー', utf16le(`${'\u3000'.repeat(40)}\npreview ${markerBracket}`, false)],
+    ['NUL 偏りのある BOM なし UTF-16BE の省略マーカー', utf16be(`${'\u3000'.repeat(40)}\npreview ${markerAngle}`, false)],
   ])('検出する: %s', (_name, content) => {
     const result = runHook(content);
 
@@ -415,15 +453,15 @@ describe('pre-commit フックのトランケートマーカー検査', () => {
   it('Git インデックスにルールファイルがない場合は失敗する', () => {
     const repo = mkdtempSync(join(tmpdir(), 'pre-commit-missing-rule-'));
     try {
-      const initialized = spawnSync('git', ['init', '-q'], { cwd: repo, encoding: 'utf8' });
+      const initialized = spawnSync('git', ['init', '-q'], { cwd: repo, encoding: 'utf8', env: isolatedGitEnv() });
       if (initialized.status !== 0) throw new Error(initialized.stderr);
       mkdirSync(join(repo, '.claude', 'rules'), { recursive: true });
       copyFileSync(canonicalRule, join(repo, CANONICAL));
       writeFileSync(join(repo, 'staged.txt'), 'clean content\n');
-      const added = spawnSync('git', ['add', 'staged.txt'], { cwd: repo, encoding: 'utf8' });
+      const added = spawnSync('git', ['add', 'staged.txt'], { cwd: repo, encoding: 'utf8', env: isolatedGitEnv() });
       if (added.status !== 0) throw new Error(added.stderr);
 
-      const result = spawnSync('bash', [preCommitHook], { cwd: repo, encoding: 'utf8' });
+      const result = spawnSync('bash', [preCommitHook], { cwd: repo, encoding: 'utf8', env: isolatedGitEnv() });
 
       expect(result.status).toBe(1);
       expect(result.stderr).toContain('Git インデックス');
