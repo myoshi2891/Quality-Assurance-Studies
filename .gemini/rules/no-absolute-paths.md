@@ -73,8 +73,8 @@ if ! (set -o pipefail; git diff --cached --no-color --no-ext-diff --no-textconv 
 fi
 # UTF-16 のファイルは 1 文字が 2 バイトのため、差分の追加行のままではパスの文字列として一致しない
 # NUL を含むステージ済み blob は git cat-file でオブジェクト ID から直接読み出し（textconv・フィルター・パス名の解釈に依存しない）、変更前 blob との復号差分から追加行だけを走査対象へ加える
-# 復号は iconv を使わず od と awk で行い、環境による差をなくす。BOM があればそのバイト順だけ、なければ NUL の位置（偶数・奇数オフセット）から判定し、同数で判別できない場合のみ LE・BE の両方を使う
-# ASCII 以外の文字は ? に置き換える（ユーザー名が ASCII 以外でもパスとして検出できる）。サブモジュール（160000）は blob ではないため除外する
+# 復号は iconv を使わず od と awk で行い、環境による差をなくす。BOM があればそのバイト順だけ、なければ LE・BE の両方を使う
+# 復号時は各 UTF-16 コードユニットを保持して変更前との差分で異なる文字の変更も検出できるようにし、追加行のみ ASCII 以外を ? に正規化してパス走査へ渡す。サブモジュール（160000）は blob ではないため除外する
 if ! blobs=$(set -o pipefail; git diff --cached --raw --no-abbrev --no-renames --diff-filter=d | awk '$1 ~ /^:/ && $2 != "160000" {print ($1 == ":160000" ? "0" : $3), $4}'); then
   echo "staged blob listing failed — abort commit" >&2
   exit 1
@@ -90,7 +90,10 @@ decode_utf16='
   function emit(o, u) {
     if (u == 10 || u == 13) { flush(o); return }
     if (u == 9 || (u >= 32 && u < 127)) buf[o] = buf[o] sprintf("%c", u)
-    else if (u != 65279 || n != 1) buf[o] = buf[o] "?"
+    else if (u != 65279 || n != 1) {
+      if (u < 2048) buf[o] = buf[o] sprintf("%c%c", 192 + int(u / 64), 128 + (u % 64))
+      else buf[o] = buf[o] sprintf("%c%c%c", 224 + int(u / 4096), 128 + int((u % 4096) / 64), 128 + (u % 64))
+    }
     if (length(buf[o]) >= 64) { chunk[o, ++cnt[o]] = buf[o]; buf[o] = "" }
   }
   {
@@ -102,15 +105,12 @@ decode_utf16='
         if (mode != "be") emit("le", b * 256 + first)
         if (mode != "le") emit("be", first * 256 + b)
       }
-      if (n % 2 == 0) { if (b == 0) z0++ } else if (b == 0) z1++
       n++
     }
   }
   END {
     if (cnt["le"] > 0 || buf["le"] != "") flush("le")
     if (cnt["be"] > 0 || buf["be"] != "") flush("be")
-    # BOM がない入力は NUL の位置（偶数・奇数オフセット）の多い方を採用して曖昧さを解消する。同数で判別できない場合のみ両方を走査対象にする
-    if (mode == "both" || mode == "") mode = z1 > z0 ? "le" : (z0 > z1 ? "be" : "both")
     if (mode != "be") for (k = 1; k <= nl["le"]; k++) print out["le", k]
     if (mode != "le") for (k = 1; k <= nl["be"]; k++) print out["be", k]
   }
@@ -156,12 +156,12 @@ while read -r old_blob new_blob; do
       ;;
   esac
   if [ -n "${PII_SCAN_UTF16_OUT:-}" ]; then
-    if ! tee -a "$PII_SCAN_UTF16_OUT" < "$new_dec" >> "$scan_input"; then
+    if ! (set -o pipefail; tee -a "$PII_SCAN_UTF16_OUT" < "$new_dec" | tr '\200-\377' '?') >> "$scan_input"; then
       echo "UTF-16 output failed — abort commit" >&2
       exit 1
     fi
   else
-    if ! cat "$new_dec" >> "$scan_input"; then
+    if ! tr '\200-\377' '?' < "$new_dec" >> "$scan_input"; then
       echo "UTF-16 output failed — abort commit" >&2
       exit 1
     fi
