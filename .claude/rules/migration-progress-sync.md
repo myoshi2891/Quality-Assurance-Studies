@@ -196,9 +196,10 @@ fi
 echo "PII check passed"
 )
 # <<< pii-scan
+scan_status=$?   # 走査の終了コードを保持する（直後に他のコマンドを挟まない）
 
-# 3. 最新コミットハッシュの取得
-git rev-parse --short HEAD
+# 3. 最新コミットハッシュの取得（走査が成功した場合のみ）
+[ "$scan_status" -eq 0 ] && git rev-parse --short HEAD
 ```
 
 ### 2. `docs/MIGRATION_PROGRESS.md` を更新
@@ -369,9 +370,11 @@ fi
 echo "PII check passed"
 )
 # <<< pii-scan
+scan_status=$?   # サブシェル内の exit 1 をここで受け取り、コミットの可否に伝播させる（フックには依存しない）
 
 # ここでコミットメッセージ案をユーザーへ提示し、明示的な承認を得る
-git commit -m "chore(docs): update docs/MIGRATION_PROGRESS.md — <作業内容の1行要約>"
+# 走査が成功（scan_status が 0）した場合のみコミットする
+[ "$scan_status" -eq 0 ] && git commit -m "chore(docs): update docs/MIGRATION_PROGRESS.md — <作業内容の1行要約>"
 ```
 
 ## 禁止
