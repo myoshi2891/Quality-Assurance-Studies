@@ -186,16 +186,16 @@ if ! scan_input=$(mktemp); then
   echo "temp file creation failed — abort commit" >&2
   exit 1
 fi
-old_dec=$(mktemp) && new_dec=$(mktemp) && added_dec=$(mktemp) || { echo "temp file creation failed — abort commit" >&2; exit 1; }
-trap 'rm -f "$scan_input" "$old_dec" "$new_dec" "$added_dec"' EXIT
+old_le=$(mktemp) && old_be=$(mktemp) && new_le=$(mktemp) && new_be=$(mktemp) && new_dec=$(mktemp) && added_dec=$(mktemp) || { echo "temp file creation failed — abort commit" >&2; exit 1; }
+trap 'rm -f "$scan_input" "$old_le" "$old_be" "$new_le" "$new_be" "$new_dec" "$added_dec"' EXIT
 if ! (set -o pipefail; git diff --cached --no-color --no-ext-diff --no-textconv --text | tr '\000' ' ' | awk '/^diff --/{h=1; next} /^@@/{h=0; next} h{next} /^\+/{print substr($0, 2)}') > "$scan_input"; then
   echo "diff extraction failed — abort commit" >&2
   exit 1
 fi
 # UTF-16 のファイルは 1 文字が 2 バイトのため、差分の追加行のままではパスの文字列として一致しない
 # NUL を含むステージ済み blob は git cat-file でオブジェクト ID から直接読み出し（textconv・フィルター・パス名の解釈に依存しない）、変更前 blob との復号差分から追加行だけを走査対象へ加える
-# 復号は iconv を使わず od と awk で行い、環境による差をなくす。BOM があればそのバイト順だけ、なければ LE・BE の両方を使う
-# 復号時は各 UTF-16 コードユニットを保持して変更前との差分で異なる文字の変更も検出できるようにし、追加行のみ ASCII 以外を ? に正規化してパス走査へ渡す。サブモジュール（160000）は blob ではないため除外する
+# 復号は iconv を使わず od と awk で行い、環境による差をなくす。BOM があればそのバイト順だけ、なければ LE・BE の両方を使い、変更前 blob との差分も LE・BE 別に比較して異なるバイト順の行が一致を打ち消さないようにする
+# 復号時は有効なサロゲートペアを UTF-8 の 4 バイト文字へ結合し、各文字を保持して変更前との差分で異なる文字の変更も検出できるようにし、追加行のみ ASCII 以外を ? に正規化してパス走査へ渡す。サブモジュール（160000）は blob ではないため除外する
 if ! blobs=$(set -o pipefail; git diff --cached --raw --no-abbrev --no-renames --diff-filter=d | awk '$1 ~ /^:/ && $2 != "160000" {print ($1 == ":160000" ? "0" : $3), $4}'); then
   echo "staged blob listing failed — abort commit" >&2
   exit 1
@@ -205,18 +205,32 @@ decode_utf16='
   function flush(o, k, s) {
     s = ""
     for (k = 1; k <= cnt[o]; k++) { s = s chunk[o, k]; delete chunk[o, k] }
-    out[o, ++nl[o]] = s buf[o]
+    if (o == "le") print s buf[o] > le_out
+    else print s buf[o] > be_out
     cnt[o] = 0; buf[o] = ""
   }
-  function emit(o, u) {
-    if (u == 10 || u == 13) { flush(o); return }
+  function put(o, u) {
     if (u == 9 || (u >= 32 && u < 127)) buf[o] = buf[o] sprintf("%c", u)
-    else if (u != 65279 || n != 1) {
-      if (u < 2048) buf[o] = buf[o] sprintf("%c%c", 192 + int(u / 64), 128 + (u % 64))
-      else buf[o] = buf[o] sprintf("%c%c%c", 224 + int(u / 4096), 128 + int((u % 4096) / 64), 128 + (u % 64))
-    }
+    else if (u < 2048) buf[o] = buf[o] sprintf("%c%c", 192 + int(u / 64), 128 + (u % 64))
+    else if (u < 65536) buf[o] = buf[o] sprintf("%c%c%c", 224 + int(u / 4096), 128 + int((u % 4096) / 64), 128 + (u % 64))
+    else buf[o] = buf[o] sprintf("%c%c%c%c", 240 + int(u / 262144), 128 + int(u / 4096) % 64, 128 + int(u / 64) % 64, 128 + (u % 64))
     if (length(buf[o]) >= 64) { chunk[o, ++cnt[o]] = buf[o]; buf[o] = "" }
   }
+  function emit(o, u) {
+    if (u == 65279 && n == 1) return
+    if (u >= 55296 && u <= 56319) {
+      if (hi[o]) put(o, hi[o])
+      hi[o] = u; return
+    }
+    if (u >= 56320 && u <= 57343 && hi[o]) {
+      put(o, 65536 + (hi[o] - 55296) * 1024 + (u - 56320))
+      hi[o] = 0; return
+    }
+    if (hi[o]) { put(o, hi[o]); hi[o] = 0 }
+    if (u == 10 || u == 13) { flush(o); return }
+    put(o, u)
+  }
+  BEGIN { le_out = ENVIRON["PII_LE_OUT"]; be_out = ENVIRON["PII_BE_OUT"] }
   {
     for (i = 1; i <= NF; i++) {
       b = hex($i)
@@ -230,10 +244,10 @@ decode_utf16='
     }
   }
   END {
+    if (hi["le"]) { put("le", hi["le"]); hi["le"] = 0 }
+    if (hi["be"]) { put("be", hi["be"]); hi["be"] = 0 }
     if (cnt["le"] > 0 || buf["le"] != "") flush("le")
     if (cnt["be"] > 0 || buf["be"] != "") flush("be")
-    if (mode != "be") for (k = 1; k <= nl["le"]; k++) print out["le", k]
-    if (mode != "le") for (k = 1; k <= nl["be"]; k++) print out["be", k]
   }
 '
 while read -r old_blob new_blob; do
@@ -243,7 +257,8 @@ while read -r old_blob new_blob; do
     exit 1
   fi
   [ "$((size))" -ne "$((kept))" ] || continue
-  if ! (set -o pipefail; git cat-file blob "$new_blob" | od -An -v -tx1 | awk "$decode_utf16") > "$new_dec"; then
+  : > "$new_le" && : > "$new_be" && : > "$new_dec" || { echo "UTF-16 decoding failed — abort commit" >&2; exit 1; }
+  if ! (set -o pipefail; git cat-file blob "$new_blob" | od -An -v -tx1 | PII_LE_OUT="$new_le" PII_BE_OUT="$new_be" awk "$decode_utf16"); then
     echo "UTF-16 decoding failed — abort commit" >&2
     exit 1
   fi
@@ -253,25 +268,40 @@ while read -r old_blob new_blob; do
         echo "previous blob read failed — abort commit" >&2
         exit 1
       fi
+      : > "$old_le" && : > "$old_be" || { echo "previous blob read failed — abort commit" >&2; exit 1; }
       if [ "$((old_size))" -ne "$((old_kept))" ]; then
-        if ! (set -o pipefail; git cat-file blob "$old_blob" | od -An -v -tx1 | awk "$decode_utf16") > "$old_dec"; then
+        if ! (set -o pipefail; git cat-file blob "$old_blob" | od -An -v -tx1 | PII_LE_OUT="$old_le" PII_BE_OUT="$old_be" awk "$decode_utf16"); then
           echo "UTF-16 decoding failed — abort commit" >&2
           exit 1
         fi
       else
-        if ! (set -o pipefail; git cat-file blob "$old_blob" | tr -d '\r') > "$old_dec"; then
+        if ! (set -o pipefail; git cat-file blob "$old_blob" | tr -d '\r' | tee "$old_le" > "$old_be"); then
           echo "previous blob read failed — abort commit" >&2
           exit 1
         fi
       fi
-      diff_rc=0
-      git diff --no-index --no-color --no-ext-diff --no-textconv --text -- "$old_dec" "$new_dec" > "$added_dec" || diff_rc=$?
-      if [ "$diff_rc" -gt 1 ]; then
-        echo "UTF-16 diff failed — abort commit" >&2
-        exit 1
-      fi
-      if ! awk '/^diff --/{h=1; next} /^@@/{h=0; next} h{next} /^\+/{print substr($0, 2)}' "$added_dec" > "$new_dec"; then
-        echo "UTF-16 diff extraction failed — abort commit" >&2
+      for pair in "le" "be"; do
+        if [ "$pair" = "le" ]; then
+          old_part=$old_le; new_part=$new_le
+        else
+          old_part=$old_be; new_part=$new_be
+        fi
+        [ -s "$new_part" ] || continue
+        diff_rc=0
+        git diff --no-index --no-color --no-ext-diff --no-textconv --text -- "$old_part" "$new_part" > "$added_dec" || diff_rc=$?
+        if [ "$diff_rc" -gt 1 ]; then
+          echo "UTF-16 diff failed — abort commit" >&2
+          exit 1
+        fi
+        if ! awk '/^diff --/{h=1; next} /^@@/{h=0; next} h{next} /^\+/{print substr($0, 2)}' "$added_dec" >> "$new_dec"; then
+          echo "UTF-16 diff extraction failed — abort commit" >&2
+          exit 1
+        fi
+      done
+      ;;
+    *)
+      if ! cat "$new_le" "$new_be" > "$new_dec"; then
+        echo "UTF-16 decoding failed — abort commit" >&2
         exit 1
       fi
       ;;
