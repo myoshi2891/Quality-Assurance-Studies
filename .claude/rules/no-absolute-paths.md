@@ -73,8 +73,8 @@ if ! (set -o pipefail; git diff --cached --no-color --no-ext-diff --no-textconv 
 fi
 # UTF-16 のファイルは 1 文字が 2 バイトのため、差分の追加行のままではパスの文字列として一致しない
 # NUL を含むステージ済み blob は git cat-file でオブジェクト ID から直接読み出し（textconv・フィルター・パス名の解釈に依存しない）、変更前 blob との復号差分から追加行だけを走査対象へ加える
-# 復号は iconv を使わず od と awk で行い、環境による差をなくす。BOM があればそのバイト順だけ、なければ LE・BE の両方を使い、変更前 blob との差分も LE・BE 別に比較して異なるバイト順の行が一致を打ち消さないようにする
-# 復号時は有効なサロゲートペアを UTF-8 の 4 バイト文字へ結合し、各文字を保持して変更前との差分で異なる文字の変更も検出できるようにし、追加行のみ ASCII 以外を ? に正規化してパス走査へ渡す。サブモジュール（160000）は blob ではないため除外する
+# 復号は iconv を使わず od と awk で行い、環境による差をなくす。BOM があればそのバイト順だけ、なければ LE・BE の両方を使い、変更前 blob との差分は双方 BOM 付きのバイト順変換時のみ選択済みストリーム同士を比較し、それ以外は LE・BE 別に比較して異なるバイト順の行が一致を打ち消さないようにする
+# 復号時は有効なサロゲートペアを UTF-8 の 4 バイト文字へ結合し、孤立サロゲートは U+FFFD へ置換する。各文字を保持して変更前との差分で異なる文字の変更も検出できるようにし、追加行のみ ASCII 以外を ? に正規化してパス走査へ渡す。サブモジュール（160000）は blob ではないため除外する
 if ! blobs=$(set -o pipefail; git diff --cached --raw --no-abbrev --no-renames --diff-filter=d | awk '$1 ~ /^:/ && $2 != "160000" {print ($1 == ":160000" ? "0" : $3), $4}'); then
   echo "staged blob listing failed — abort commit" >&2
   exit 1
@@ -89,6 +89,7 @@ decode_utf16='
     cnt[o] = 0; buf[o] = ""
   }
   function put(o, u) {
+    if (u >= 55296 && u <= 57343) u = 65533
     if (u == 9 || (u >= 32 && u < 127)) buf[o] = buf[o] sprintf("%c", u)
     else if (u < 2048) buf[o] = buf[o] sprintf("%c%c", 192 + int(u / 64), 128 + (u % 64))
     else if (u < 65536) buf[o] = buf[o] sprintf("%c%c%c", 224 + int(u / 4096), 128 + int((u % 4096) / 64), 128 + (u % 64))
@@ -98,14 +99,14 @@ decode_utf16='
   function emit(o, u) {
     if (u == 65279 && n == 1) return
     if (u >= 55296 && u <= 56319) {
-      if (hi[o]) put(o, hi[o])
+      if (hi[o]) put(o, 65533)
       hi[o] = u; return
     }
     if (u >= 56320 && u <= 57343 && hi[o]) {
       put(o, 65536 + (hi[o] - 55296) * 1024 + (u - 56320))
       hi[o] = 0; return
     }
-    if (hi[o]) { put(o, hi[o]); hi[o] = 0 }
+    if (hi[o]) { put(o, 65533); hi[o] = 0 }
     if (u == 10 || u == 13) { flush(o); return }
     put(o, u)
   }
@@ -123,8 +124,8 @@ decode_utf16='
     }
   }
   END {
-    if (hi["le"]) { put("le", hi["le"]); hi["le"] = 0 }
-    if (hi["be"]) { put("be", hi["be"]); hi["be"] = 0 }
+    if (hi["le"]) { put("le", 65533); hi["le"] = 0 }
+    if (hi["be"]) { put("be", 65533); hi["be"] = 0 }
     if (cnt["le"] > 0 || buf["le"] != "") flush("le")
     if (cnt["be"] > 0 || buf["be"] != "") flush("be")
   }
@@ -161,9 +162,17 @@ while read -r old_blob new_blob; do
       fi
       for pair in "le" "be"; do
         if [ "$pair" = "le" ]; then
-          old_part=$old_le; new_part=$new_le
+          if [ ! -s "$old_le" ] && [ -s "$old_be" ] && [ -s "$new_le" ] && [ ! -s "$new_be" ]; then
+            old_part=$old_be; new_part=$new_le
+          else
+            old_part=$old_le; new_part=$new_le
+          fi
         else
-          old_part=$old_be; new_part=$new_be
+          if [ -s "$old_le" ] && [ ! -s "$old_be" ] && [ ! -s "$new_le" ] && [ -s "$new_be" ]; then
+            old_part=$old_le; new_part=$new_be
+          else
+            old_part=$old_be; new_part=$new_be
+          fi
         fi
         [ -s "$new_part" ] || continue
         diff_rc=0
