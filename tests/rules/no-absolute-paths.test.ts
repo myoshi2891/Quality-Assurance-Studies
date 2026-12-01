@@ -326,6 +326,128 @@ describe.each(SCANS)('PII 検査: %s', (_label, source, index) => {
         rmSync(outPath, { force: true });
       }
     });
+
+    it('UTF-16 サロゲートペアを正しい UTF-8 に結合して PII_SCAN_UTF16_OUT へ出力し検出する', () => {
+      const outPath = join(repository, 'surrogate.out');
+      const supplementaryPath = `/${USERS}/\u{20BB7}\u91ce/\u{1F600}/project`;
+      const expectedUtf8 = Buffer.from(supplementaryPath, 'utf8');
+      try {
+        for (const bytes of [
+          utf16le(supplementaryPath, true),
+          utf16be(supplementaryPath, true),
+          utf16le(supplementaryPath, false),
+          utf16be(supplementaryPath, false),
+        ]) {
+          rmSync(outPath, { force: true });
+          writeFileSync(join(repository, 'staged.txt'), bytes);
+          const added = spawnSync('git', ['add', 'staged.txt'], { cwd: repository, encoding: 'utf8', env: isolatedGitEnv() });
+          if (added.status !== 0) throw new Error(added.stderr);
+
+          const result = spawnSync('bash', [scriptPath], {
+            cwd: repository,
+            encoding: 'utf8',
+            env: isolatedGitEnv({ PII_SCAN_UTF16_OUT: outPath }),
+          });
+          expect(result.status).toBe(1);
+          expect(result.stderr).toContain('PII detected');
+          const raw = readFileSync(outPath);
+          expect(raw.includes(expectedUtf8)).toBe(true);
+          expect(raw.toString('utf8').split('\n')).toContain(supplementaryPath);
+        }
+
+        // 孤立上位サロゲート直後の有効なサロゲートペアや末尾の孤立上位サロゲートも安全に処理する
+        rmSync(outPath, { force: true });
+        const unpairedThenValid = Buffer.concat([
+          Buffer.from([0xff, 0xfe]),
+          Buffer.from([0x00, 0xd8]), // 孤立上位サロゲート U+D800（直後に有効ペアの上位サロゲート）
+          Buffer.from(`\u{1F600}\n${supplementaryPath}\n`, 'utf16le'),
+          Buffer.from([0x01, 0xd8]), // 末尾の孤立上位サロゲート U+D801
+        ]);
+        writeFileSync(join(repository, 'staged.txt'), unpairedThenValid);
+        const added = spawnSync('git', ['add', 'staged.txt'], { cwd: repository, encoding: 'utf8', env: isolatedGitEnv() });
+        if (added.status !== 0) throw new Error(added.stderr);
+
+        const result = spawnSync('bash', [scriptPath], {
+          cwd: repository,
+          encoding: 'utf8',
+          env: isolatedGitEnv({ PII_SCAN_UTF16_OUT: outPath }),
+        });
+        expect(result.status).toBe(1);
+        expect(result.stderr).toContain('PII detected');
+        const unpairedOut = readFileSync(outPath);
+        expect(unpairedOut.includes(Buffer.from('\u{1F600}', 'utf8'))).toBe(true);
+        expect(unpairedOut.includes(expectedUtf8)).toBe(true);
+      } finally {
+        rmSync(outPath, { force: true });
+      }
+    });
+
+    it('UTF-16 の差分比較は LE と BE を分離し、片方のみ BOM 付きの場合も含め他方のバイト順解釈で一致を打ち消さない', () => {
+      const repo = mkdtempSync(join(tmpdir(), 'pii-scan-utf16-endian-diff-'));
+      try {
+        const git = (...args: string[]) => {
+          const r = spawnSync('git', args, { cwd: repo, encoding: 'utf8', env: isolatedGitEnv() });
+          if (r.status !== 0) throw new Error(r.stderr);
+          return r;
+        };
+        git('init', '-q');
+        git('config', 'user.email', 'test@example.com');
+        git('config', 'user.name', 'Test');
+
+        const target = join(repo, 'utf16.txt');
+
+        // 1. 両方 BOM なし: old の BE 解釈にある detected が new の LE 解釈の detected を打ち消さない
+        writeFileSync(target, utf16be(detected, false));
+        git('add', 'utf16.txt');
+        git('commit', '-qm', 'no-bom-be');
+
+        writeFileSync(target, utf16le(detected, false));
+        git('add', 'utf16.txt');
+        const noBomCross = spawnSync('bash', [scriptPath], { cwd: repo, encoding: 'utf8', env: isolatedGitEnv() });
+        expect(noBomCross.status).toBe(1);
+        expect(noBomCross.stderr).toContain('PII detected');
+
+        // 2. old が BOM なし・new が BOM 付き LE: old の BE 解釈が new の LE 解釈を打ち消さない
+        writeFileSync(target, utf16le(detected, true));
+        git('add', 'utf16.txt');
+        const addBomCross = spawnSync('bash', [scriptPath], { cwd: repo, encoding: 'utf8', env: isolatedGitEnv() });
+        expect(addBomCross.status).toBe(1);
+        expect(addBomCross.stderr).toContain('PII detected');
+
+        // 3. old が BOM 付き BE・new が BOM なし: old の BE 解釈が new の LE 解釈を打ち消さない
+        writeFileSync(target, utf16be(detected, true));
+        git('add', 'utf16.txt');
+        git('commit', '-qm', 'bom-be');
+
+        writeFileSync(target, utf16le(detected, false));
+        git('add', 'utf16.txt');
+        const dropBomCross = spawnSync('bash', [scriptPath], { cwd: repo, encoding: 'utf8', env: isolatedGitEnv() });
+        expect(dropBomCross.status).toBe(1);
+        expect(dropBomCross.stderr).toContain('PII detected');
+
+        // 4. 同じバイト順（LE）で BOM を外し無害行だけ追記した場合は許可する
+        writeFileSync(target, utf16le(detected, true));
+        git('add', 'utf16.txt');
+        git('commit', '-qm', 'bom-le');
+
+        writeFileSync(target, utf16le(`${detected}\nsafe line`, false));
+        git('add', 'utf16.txt');
+        const dropBomSame = spawnSync('bash', [scriptPath], { cwd: repo, encoding: 'utf8', env: isolatedGitEnv() });
+        expect(dropBomSame.status).toBe(0);
+        expect(dropBomSame.stdout).toContain('PII check passed');
+
+        // 5. 同じバイト順（LE）で BOM を付け無害行だけ追記した場合も許可する
+        git('commit', '-qm', 'no-bom-le');
+
+        writeFileSync(target, utf16le(`${detected}\nsafe line\nanother safe line`, true));
+        git('add', 'utf16.txt');
+        const addBomSame = spawnSync('bash', [scriptPath], { cwd: repo, encoding: 'utf8', env: isolatedGitEnv() });
+        expect(addBomSame.status).toBe(0);
+        expect(addBomSame.stdout).toContain('PII check passed');
+      } finally {
+        rmSync(repo, { recursive: true, force: true });
+      }
+    });
   });
 
   it('親シェルの LC_ALL を変更せず一時ファイルを残さない', () => {
