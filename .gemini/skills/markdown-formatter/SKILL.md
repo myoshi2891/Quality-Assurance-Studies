@@ -211,7 +211,8 @@ decode_utf16='
   }
   function put(o, u) {
     if (u >= 55296 && u <= 57343) u = 65533
-    if (u == 9 || (u >= 32 && u < 127)) buf[o] = buf[o] sprintf("%c", u)
+    if (u == 0) u = 32
+    if (u < 128) buf[o] = buf[o] sprintf("%c", u)
     else if (u < 2048) buf[o] = buf[o] sprintf("%c%c", 192 + int(u / 64), 128 + (u % 64))
     else if (u < 65536) buf[o] = buf[o] sprintf("%c%c%c", 224 + int(u / 4096), 128 + int((u % 4096) / 64), 128 + (u % 64))
     else buf[o] = buf[o] sprintf("%c%c%c%c", 240 + int(u / 262144), 128 + int(u / 4096) % 64, 128 + int(u / 64) % 64, 128 + (u % 64))
