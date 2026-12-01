@@ -392,6 +392,37 @@ describe.each(SCANS)('PII 検査: %s', (_label, source, index) => {
       }
     });
 
+    it('U+0080 未満の制御文字を 1 バイト UTF-8 で出力し、NUL を安全に処理しつつ U+0080..U+07FF の 2 バイト符号化を維持する', () => {
+      const outPath = join(repository, 'ascii-ctrl.out');
+      const ctrlLine = 'a\u0001\u001b\u001f\u007fb';
+      const nulPrefixedPath = `prefix\u0000${detected}`;
+      const twoByteLine = '\u0080\u00e9\u07ff';
+      try {
+        writeFileSync(join(repository, 'staged.txt'), utf16le(`${ctrlLine}\n${nulPrefixedPath}\n${twoByteLine}`, true));
+        const added = spawnSync('git', ['add', 'staged.txt'], { cwd: repository, encoding: 'utf8', env: isolatedGitEnv() });
+        if (added.status !== 0) throw new Error(added.stderr);
+
+        const result = spawnSync('bash', [scriptPath], {
+          cwd: repository,
+          encoding: 'utf8',
+          env: isolatedGitEnv({ PII_SCAN_UTF16_OUT: outPath }),
+        });
+        expect(result.status).toBe(1);
+        expect(result.stderr).toContain('PII detected');
+
+        const raw = readFileSync(outPath);
+        const decodedText = new TextDecoder('utf-8', { fatal: true }).decode(raw);
+        const decodedLines = decodedText.split('\n');
+        expect(decodedLines).toContain(ctrlLine);
+        expect(decodedLines).toContain(`prefix ${detected}`);
+        expect(decodedLines).toContain(twoByteLine);
+        expect(raw.includes(Buffer.from([0xc2, 0x80, 0xc3, 0xa9, 0xdf, 0xbf]))).toBe(true);
+        expect(raw.includes(0x00)).toBe(false);
+      } finally {
+        rmSync(outPath, { force: true });
+      }
+    });
+
     it('UTF-16 の差分比較は LE と BE を分離し、片方のみ BOM 付きの場合も含め他方のバイト順解釈で一致を打ち消さない', () => {
       const repo = mkdtempSync(join(tmpdir(), 'pii-scan-utf16-endian-diff-'));
       try {
