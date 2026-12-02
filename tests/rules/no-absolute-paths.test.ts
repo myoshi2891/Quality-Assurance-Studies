@@ -423,7 +423,7 @@ describe.each(SCANS)('PII 検査: %s', (_label, source, index) => {
       }
     });
 
-    it('UTF-16 の差分比較は LE と BE を分離し、片方のみ BOM 付きの場合も含め他方のバイト順解釈で一致を打ち消さない', () => {
+    it('UTF-16 の差分比較はバイト順変換で内容が完全一致する場合は許可し、新規追記がある場合は検出する', () => {
       const repo = mkdtempSync(join(tmpdir(), 'pii-scan-utf16-endian-diff-'));
       try {
         const git = (...args: string[]) => {
@@ -436,35 +436,54 @@ describe.each(SCANS)('PII 検査: %s', (_label, source, index) => {
         git('config', 'user.name', 'Test');
 
         const target = join(repo, 'utf16.txt');
+        const addedPii = `${detected}\n/${USERS}/bob/project`;
 
-        // 1. 両方 BOM なし: old の BE 解釈にある detected が new の LE 解釈の detected を打ち消さない
+        // 1. 両方 BOM なし (BE -> LE): 内容が完全一致する場合は許可し、追記がある場合は検出する
         writeFileSync(target, utf16be(detected, false));
         git('add', 'utf16.txt');
         git('commit', '-qm', 'no-bom-be');
 
         writeFileSync(target, utf16le(detected, false));
         git('add', 'utf16.txt');
-        const noBomCross = spawnSync('bash', [scriptPath], { cwd: repo, encoding: 'utf8', env: isolatedGitEnv() });
-        expect(noBomCross.status).toBe(1);
-        expect(noBomCross.stderr).toContain('PII detected');
+        const noBomCrossUnchanged = spawnSync('bash', [scriptPath], { cwd: repo, encoding: 'utf8', env: isolatedGitEnv() });
+        expect(noBomCrossUnchanged.status).toBe(0);
+        expect(noBomCrossUnchanged.stdout).toContain('PII check passed');
 
-        // 2. old が BOM なし・new が BOM 付き LE: old の BE 解釈が new の LE 解釈を打ち消さない
+        writeFileSync(target, utf16le(addedPii, false));
+        git('add', 'utf16.txt');
+        const noBomCrossAdded = spawnSync('bash', [scriptPath], { cwd: repo, encoding: 'utf8', env: isolatedGitEnv() });
+        expect(noBomCrossAdded.status).toBe(1);
+        expect(noBomCrossAdded.stderr).toContain('PII detected');
+
+        // 2. old が BOM なし BE・new が BOM 付き LE: 内容が完全一致する場合は許可し、追記がある場合は検出する
         writeFileSync(target, utf16le(detected, true));
         git('add', 'utf16.txt');
-        const addBomCross = spawnSync('bash', [scriptPath], { cwd: repo, encoding: 'utf8', env: isolatedGitEnv() });
-        expect(addBomCross.status).toBe(1);
-        expect(addBomCross.stderr).toContain('PII detected');
+        const addBomCrossUnchanged = spawnSync('bash', [scriptPath], { cwd: repo, encoding: 'utf8', env: isolatedGitEnv() });
+        expect(addBomCrossUnchanged.status).toBe(0);
+        expect(addBomCrossUnchanged.stdout).toContain('PII check passed');
 
-        // 3. old が BOM 付き BE・new が BOM なし: old の BE 解釈が new の LE 解釈を打ち消さない
+        writeFileSync(target, utf16le(addedPii, true));
+        git('add', 'utf16.txt');
+        const addBomCrossAdded = spawnSync('bash', [scriptPath], { cwd: repo, encoding: 'utf8', env: isolatedGitEnv() });
+        expect(addBomCrossAdded.status).toBe(1);
+        expect(addBomCrossAdded.stderr).toContain('PII detected');
+
+        // 3. old が BOM 付き BE・new が BOM なし LE: 内容が完全一致する場合は許可し、追記がある場合は検出する
         writeFileSync(target, utf16be(detected, true));
         git('add', 'utf16.txt');
         git('commit', '-qm', 'bom-be');
 
         writeFileSync(target, utf16le(detected, false));
         git('add', 'utf16.txt');
-        const dropBomCross = spawnSync('bash', [scriptPath], { cwd: repo, encoding: 'utf8', env: isolatedGitEnv() });
-        expect(dropBomCross.status).toBe(1);
-        expect(dropBomCross.stderr).toContain('PII detected');
+        const dropBomCrossUnchanged = spawnSync('bash', [scriptPath], { cwd: repo, encoding: 'utf8', env: isolatedGitEnv() });
+        expect(dropBomCrossUnchanged.status).toBe(0);
+        expect(dropBomCrossUnchanged.stdout).toContain('PII check passed');
+
+        writeFileSync(target, utf16le(addedPii, false));
+        git('add', 'utf16.txt');
+        const dropBomCrossAdded = spawnSync('bash', [scriptPath], { cwd: repo, encoding: 'utf8', env: isolatedGitEnv() });
+        expect(dropBomCrossAdded.status).toBe(1);
+        expect(dropBomCrossAdded.stderr).toContain('PII detected');
 
         // 4. 同じバイト順（LE）で BOM を外し無害行だけ追記した場合は許可する
         writeFileSync(target, utf16le(detected, true));
@@ -498,22 +517,48 @@ describe.each(SCANS)('PII 検査: %s', (_label, source, index) => {
         expect(swapBeToLeUnchanged.stdout).toContain('PII check passed');
 
         // 7. 双方 BOM 付きでバイト順変換と同時に新規 PII を追加した場合は検出する
-        writeFileSync(target, utf16le(`${detected}\n/${USERS}/bob/project`, true));
+        writeFileSync(target, utf16le(addedPii, true));
         git('add', 'utf16.txt');
         const swapBeToLeAdded = spawnSync('bash', [scriptPath], { cwd: repo, encoding: 'utf8', env: isolatedGitEnv() });
         expect(swapBeToLeAdded.status).toBe(1);
         expect(swapBeToLeAdded.stderr).toContain('PII detected');
 
-        // 8. 双方 BOM 付きで UTF-16LE から UTF-16BE へバイト順のみ変換し内容が変わらない場合も許可する
+        // 8. 双方 BOM 付き・BOM なし混在で UTF-16LE から UTF-16BE へ変換した場合も、完全一致は許可し追記は検出する
         writeFileSync(target, utf16le(detected, true));
         git('add', 'utf16.txt');
         git('commit', '-qm', 'bom-le-for-swap');
 
-        writeFileSync(target, utf16be(detected, true));
+        for (const newBom of [true, false]) {
+          writeFileSync(target, utf16be(detected, newBom));
+          git('add', 'utf16.txt');
+          const unchanged = spawnSync('bash', [scriptPath], { cwd: repo, encoding: 'utf8', env: isolatedGitEnv() });
+          expect(unchanged.status).toBe(0);
+          expect(unchanged.stdout).toContain('PII check passed');
+
+          writeFileSync(target, utf16be(addedPii, newBom));
+          git('add', 'utf16.txt');
+          const added = spawnSync('bash', [scriptPath], { cwd: repo, encoding: 'utf8', env: isolatedGitEnv() });
+          expect(added.status).toBe(1);
+          expect(added.stderr).toContain('PII detected');
+        }
+
+        writeFileSync(target, utf16le(detected, false));
         git('add', 'utf16.txt');
-        const swapLeToBeUnchanged = spawnSync('bash', [scriptPath], { cwd: repo, encoding: 'utf8', env: isolatedGitEnv() });
-        expect(swapLeToBeUnchanged.status).toBe(0);
-        expect(swapLeToBeUnchanged.stdout).toContain('PII check passed');
+        git('commit', '-qm', 'no-bom-le-for-swap');
+
+        for (const newBom of [true, false]) {
+          writeFileSync(target, utf16be(detected, newBom));
+          git('add', 'utf16.txt');
+          const unchanged = spawnSync('bash', [scriptPath], { cwd: repo, encoding: 'utf8', env: isolatedGitEnv() });
+          expect(unchanged.status).toBe(0);
+          expect(unchanged.stdout).toContain('PII check passed');
+
+          writeFileSync(target, utf16be(addedPii, newBom));
+          git('add', 'utf16.txt');
+          const added = spawnSync('bash', [scriptPath], { cwd: repo, encoding: 'utf8', env: isolatedGitEnv() });
+          expect(added.status).toBe(1);
+          expect(added.stderr).toContain('PII detected');
+        }
       } finally {
         rmSync(repo, { recursive: true, force: true });
       }
