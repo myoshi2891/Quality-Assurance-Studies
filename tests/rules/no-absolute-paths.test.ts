@@ -563,6 +563,49 @@ describe.each(SCANS)('PII 検査: %s', (_label, source, index) => {
         rmSync(repo, { recursive: true, force: true });
       }
     });
+
+    it('UTF-16 のバイト順変換と同時に無害な行を追記しても未変更の行は保持し、新規 PII の追記は検出する', () => {
+      const repo = mkdtempSync(join(tmpdir(), 'pii-scan-utf16-endian-partial-'));
+      try {
+        const git = (...args: string[]) => {
+          const r = spawnSync('git', args, { cwd: repo, encoding: 'utf8', env: isolatedGitEnv() });
+          if (r.status !== 0) throw new Error(r.stderr);
+          return r;
+        };
+        git('init', '-q');
+        git('config', 'user.email', 'test@example.com');
+        git('config', 'user.name', 'Test');
+
+        const target = join(repo, 'utf16.txt');
+        const encoders = { le: utf16le, be: utf16be } as const;
+        for (const [oldOrder, newOrder] of [['be', 'le'], ['le', 'be']] as const) {
+          for (const oldBom of [true, false]) {
+            for (const newBom of [true, false]) {
+              writeFileSync(target, encoders[oldOrder](`existing ${detected}`, oldBom));
+              git('add', 'utf16.txt');
+              git('commit', '-q', '--allow-empty', '-m', `${oldOrder}-${oldBom}`);
+
+              // 既存行は変えずバイト順だけ変え、無害な行を追記 → 許可
+              writeFileSync(target, encoders[newOrder](`existing ${detected}\nsafe addition`, newBom));
+              git('add', 'utf16.txt');
+              const safe = spawnSync('bash', [scriptPath], { cwd: repo, encoding: 'utf8', env: isolatedGitEnv() });
+              expect({ oldOrder, oldBom, newBom, status: safe.status }).toEqual({ oldOrder, oldBom, newBom, status: 0 });
+              expect(safe.stdout).toContain('PII check passed');
+
+              // バイト順変換と同時に新規 PII を追記 → 検出
+              writeFileSync(target, encoders[newOrder](`existing ${detected}\nadded /${USERS}/bob/project`, newBom));
+              git('add', 'utf16.txt');
+              const added = spawnSync('bash', [scriptPath], { cwd: repo, encoding: 'utf8', env: isolatedGitEnv() });
+              expect({ oldOrder, oldBom, newBom, status: added.status }).toEqual({ oldOrder, oldBom, newBom, status: 1 });
+              expect(added.stdout).toContain(`/${USERS}/bob/project`);
+              expect(added.stdout).not.toContain(detected);
+            }
+          }
+        }
+      } finally {
+        rmSync(repo, { recursive: true, force: true });
+      }
+    });
   });
 
   it('親シェルの LC_ALL を変更せず一時ファイルを残さない', () => {
