@@ -194,7 +194,7 @@ if ! (set -o pipefail; git diff --cached --no-color --no-ext-diff --no-textconv 
 fi
 # UTF-16 のファイルは 1 文字が 2 バイトのため、差分の追加行のままではパスの文字列として一致しない
 # NUL を含むステージ済み blob は git cat-file でオブジェクト ID から直接読み出し（textconv・フィルター・パス名の解釈に依存しない）、変更前 blob との復号差分から追加行だけを走査対象へ加える
-# 復号は iconv を使わず od と awk で行い、環境による差をなくす。BOM があればそのバイト順だけ、なければ LE・BE の両方を使い、変更前 blob との差分は双方 BOM 付きのバイト順変換時のみ選択済みストリーム同士を比較し、それ以外は LE・BE 別に比較して異なるバイト順の行が一致を打ち消さないようにする
+# 復号は iconv を使わず od と awk で行い、環境による差をなくす。BOM があればそのバイト順だけ、なければ LE・BE の両方を使い、変更前 blob との差分は双方 BOM 付きのバイト順変換時または反対のバイト順と復号結果が完全一致する場合のみ反対側と比較し、それ以外は LE・BE 別に比較して異なるバイト順の行が一致を打ち消さないようにする
 # 復号時は有効なサロゲートペアを UTF-8 の 4 バイト文字へ結合し、孤立サロゲートは U+FFFD へ置換する。各文字を保持して変更前との差分で異なる文字の変更も検出できるようにし、追加行のみ ASCII 以外を ? に正規化してパス走査へ渡す。サブモジュール（160000）は blob ではないため除外する
 if ! blobs=$(set -o pipefail; git diff --cached --raw --no-abbrev --no-renames --diff-filter=d | awk '$1 ~ /^:/ && $2 != "160000" {print ($1 == ":160000" ? "0" : $3), $4}'); then
   echo "staged blob listing failed — abort commit" >&2
@@ -284,13 +284,13 @@ while read -r old_blob new_blob; do
       fi
       for pair in "le" "be"; do
         if [ "$pair" = "le" ]; then
-          if [ ! -s "$old_le" ] && [ -s "$old_be" ] && [ -s "$new_le" ] && [ ! -s "$new_be" ]; then
+          if [ -s "$old_be" ] && [ -s "$new_le" ] && { { [ ! -s "$old_le" ] && [ ! -s "$new_be" ]; } || cmp -s "$old_be" "$new_le"; }; then
             old_part=$old_be; new_part=$new_le
           else
             old_part=$old_le; new_part=$new_le
           fi
         else
-          if [ -s "$old_le" ] && [ ! -s "$old_be" ] && [ ! -s "$new_le" ] && [ -s "$new_be" ]; then
+          if [ -s "$old_le" ] && [ -s "$new_be" ] && { { [ ! -s "$old_be" ] && [ ! -s "$new_le" ]; } || cmp -s "$old_le" "$new_be"; }; then
             old_part=$old_le; new_part=$new_be
           else
             old_part=$old_be; new_part=$new_be
