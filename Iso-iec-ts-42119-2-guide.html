@@ -192,6 +192,9 @@
                 border-left: 4px solid var(--accent);
                 scroll-margin-top: 16px;
             }
+            #s13 {
+                scroll-margin-top: 16px;
+            }
             p,
             ul,
             ol {
@@ -316,11 +319,20 @@
             @media (max-width: 900px) {
                 .sidebar {
                     transform: translateX(-100%);
-                    transition: transform 0.2s;
+                    visibility: hidden;
+                    pointer-events: none;
+                    transition:
+                        transform 0.2s,
+                        visibility 0s linear 0.2s;
                     box-shadow: none;
                 }
                 .sidebar.open {
                     transform: none;
+                    visibility: visible;
+                    pointer-events: auto;
+                    transition:
+                        transform 0.2s,
+                        visibility 0s;
                     box-shadow: 4px 0 24px rgba(30, 42, 59, 0.2);
                 }
                 .nav-toggle {
@@ -340,11 +352,25 @@
                 h2 {
                     font-size: 20px;
                 }
+                h2,
+                h3,
+                #s13 {
+                    scroll-margin-top: 64px;
+                }
             }
         </style>
     </head>
     <body>
-        <button class="nav-toggle" id="navToggle" aria-label="目次を開く">☰ 目次</button>
+        <button
+            class="nav-toggle"
+            id="navToggle"
+            type="button"
+            aria-label="目次"
+            aria-controls="sidebar"
+            aria-expanded="false"
+        >
+            ☰ 目次
+        </button>
         <aside class="sidebar" id="sidebar">
             <div class="side-title">ISO/IEC TS 42119-2<br /><span>初学者向けガイド</span></div>
             <ul>
@@ -3180,6 +3206,9 @@
                     </g>
                 </svg>
             </div>
+            <p>
+                この流れでは、まずリスクを洗い出し、発生可能性と影響度で評価して優先順位をつけたうえで、リスクに応じたテスト手法と工数を決めてテストを実行し、その結果から残留リスクを評価します。残留リスクが受容できない場合は「リスクに応じたテスト手法と工数を決める」工程へ戻り、受容できる場合は「リリース判断」へ進みます。
+            </p>
             <h3 id="43-ai特有のリスク例-">4.3 AI特有のリスク例 🟡</h3>
             <div class="table-scroll">
                 <table>
@@ -5555,8 +5584,10 @@
                             <td>入力を意味が変わらない程度に変換し、出力が一貫するか確認</td>
                         </tr>
                         <tr class="even">
-                            <td>探索的テスト</td>
-                            <td>想定外の入力や使い方で挙動を観察</td>
+                            <td>探索的テスト（テスト実践）</td>
+                            <td>
+                                テスト設計技法ではなく実践アプローチとして、想定外の入力や使い方で挙動を観察
+                            </td>
                         </tr>
                         <tr class="odd">
                             <td>カバレッジ指標</td>
@@ -7365,7 +7396,7 @@
                 </table>
             </div>
 
-            <h2 id="12-用語集">12. 用語集</h2>
+            <h2 id="12-用語集"><span id="s13" aria-hidden="true"></span>12. 用語集</h2>
             <div class="table-scroll">
                 <table>
                     <thead>
@@ -7405,7 +7436,9 @@
                         </tr>
                         <tr class="even">
                             <td>ドリフト</td>
-                            <td>運用環境の変化によるモデル性能の劣化</td>
+                            <td>
+                                運用環境の変化などに伴い入力データの分布が変化する現象（モデル性能の低下につながる場合があるが、性能低下の有無自体は定義に含まれない）
+                            </td>
                         </tr>
                         <tr class="odd">
                             <td>敵対的テスト</td>
@@ -7680,43 +7713,147 @@
             (function () {
                 var sb = document.getElementById('sidebar');
                 var tg = document.getElementById('navToggle');
-                tg.addEventListener('click', function () {
-                    sb.classList.toggle('open');
-                });
+                var mq = window.matchMedia('(max-width: 900px)');
                 var links = Array.prototype.slice.call(
                     document.querySelectorAll('.sidebar a[data-target]'),
                 );
+                var headings = Array.prototype.slice.call(document.querySelectorAll('h2[id]'));
+
+                function syncSidebarState(open) {
+                    var isMobile = mq.matches;
+                    var isOpen = isMobile ? Boolean(open) : false;
+                    sb.classList.toggle('open', isOpen);
+                    tg.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+                    var hidden = isMobile && !isOpen;
+                    sb.inert = hidden;
+                    if (hidden) {
+                        sb.setAttribute('aria-hidden', 'true');
+                    } else {
+                        sb.removeAttribute('aria-hidden');
+                    }
+                }
+
+                syncSidebarState(false);
+
+                if (mq.addEventListener) {
+                    mq.addEventListener('change', function () {
+                        syncSidebarState(sb.classList.contains('open'));
+                    });
+                } else if (mq.addListener) {
+                    mq.addListener(function () {
+                        syncSidebarState(sb.classList.contains('open'));
+                    });
+                }
+
+                tg.addEventListener('click', function () {
+                    var willOpen = !sb.classList.contains('open');
+                    if (!willOpen && sb.contains(document.activeElement)) {
+                        tg.focus();
+                    }
+                    syncSidebarState(willOpen);
+                });
+
+                document.addEventListener('keydown', function (ev) {
+                    if (ev.key === 'Escape' && mq.matches && sb.classList.contains('open')) {
+                        if (sb.contains(document.activeElement)) {
+                            tg.focus();
+                        }
+                        syncSidebarState(false);
+                    }
+                });
+
                 links.forEach(function (a) {
                     a.addEventListener('click', function () {
-                        sb.classList.remove('open');
+                        if (mq.matches && sb.classList.contains('open')) {
+                            var targetId = a.getAttribute('data-target');
+                            var target = targetId ? document.getElementById(targetId) : null;
+                            if (target) {
+                                if (!target.hasAttribute('tabindex')) {
+                                    target.setAttribute('tabindex', '-1');
+                                }
+                                target.focus({ preventScroll: true });
+                            } else if (sb.contains(document.activeElement)) {
+                                tg.focus();
+                            }
+                            syncSidebarState(false);
+                        }
                     });
                 });
+
                 var map = {};
                 links.forEach(function (a) {
                     map[a.getAttribute('data-target')] = a;
                 });
+
+                var activeId = null;
+                function setActive(id) {
+                    if (!id || activeId === id) {
+                        return;
+                    }
+                    activeId = id;
+                    links.forEach(function (a) {
+                        a.classList.remove('active');
+                    });
+                    var a = map[id];
+                    if (a) {
+                        a.classList.add('active');
+                        if (!sb.inert) {
+                            a.scrollIntoView({ block: 'nearest' });
+                        }
+                    }
+                }
+
+                function updateActiveFromScroll() {
+                    if (!headings.length) {
+                        return;
+                    }
+                    var atBottom =
+                        window.innerHeight + window.scrollY >=
+                        document.documentElement.scrollHeight - 4;
+                    if (atBottom) {
+                        setActive(headings[headings.length - 1].id);
+                        return;
+                    }
+                    var cutoff = Math.max(window.innerHeight * 0.2, 80);
+                    var current = headings[0];
+                    for (var i = 0; i < headings.length; i++) {
+                        if (headings[i].getBoundingClientRect().top <= cutoff) {
+                            current = headings[i];
+                        } else {
+                            break;
+                        }
+                    }
+                    setActive(current.id);
+                }
+
                 if ('IntersectionObserver' in window) {
                     var io = new IntersectionObserver(
-                        function (es) {
-                            es.forEach(function (e) {
-                                if (e.isIntersecting) {
-                                    links.forEach(function (a) {
-                                        a.classList.remove('active');
-                                    });
-                                    var a = map[e.target.id];
-                                    if (a) {
-                                        a.classList.add('active');
-                                        a.scrollIntoView({ block: 'nearest' });
-                                    }
-                                }
-                            });
+                        function () {
+                            updateActiveFromScroll();
                         },
                         { rootMargin: '-15% 0px -75% 0px' },
                     );
-                    document.querySelectorAll('h2[id]').forEach(function (h) {
+                    headings.forEach(function (h) {
                         io.observe(h);
                     });
                 }
+
+                var rafId = 0;
+                window.addEventListener(
+                    'scroll',
+                    function () {
+                        if (rafId) {
+                            return;
+                        }
+                        rafId = window.requestAnimationFrame(function () {
+                            rafId = 0;
+                            updateActiveFromScroll();
+                        });
+                    },
+                    { passive: true },
+                );
+
+                updateActiveFromScroll();
             })();
         </script>
     </body>
