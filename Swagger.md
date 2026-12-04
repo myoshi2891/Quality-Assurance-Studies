@@ -1,5 +1,7 @@
 # Swagger 入門ガイド（初学者向け）
 
+(最終更新日: 2026-12-03)
+
 > OpenAPI と Swagger（Editor / UI / Codegen）を、手を動かしながら一歩ずつ学ぶ解説書
 
 | 項目 | 内容 |
@@ -71,11 +73,11 @@ flowchart LR
 |---|---|---|
 | OpenAPI Specification の最新版 | **3.2.1**（2026-09-10 公開。3.2.0 の修正・明確化を行うパッチリリース） | 公式仕様ページ spec.openapis.org |
 | 初の 3.2 系 | 3.2.0（2025-09-19 公開） | 公式仕様ページ |
-| Swagger UI の最新版 | **5.35.1**（2026-11-19） | 複数リポジトリの Dependabot ログ、springdoc-openapi 3.2.1 リリースノート |
+| Swagger UI の最新版 | **5.36.0**（2026-11-23） | Swagger UI リリース（npm / GitHub） |
 | OpenAPI 3.2 への Swagger 対応 | Swagger UI / Client / Editor / ApiDOM が 3.2.0 に対応（2026-04-10 発表） | swagger.io 公式ブログ |
 | springdoc-openapi（Spring Boot 用） | **3.2.1**（2026-11-20、Spring Boot 4.2 系） | springdoc GitHub リリース |
 
-> ⚠️ **情報の鮮度に関する注意**　Wikipedia や swagger.io の旧仕様ページなど、一部のページは「最新版は 3.2.0」と表示したままです。仕様の最新版は **spec.openapis.org の一次情報** で確認してください。また、Swagger UI の GitHub Releases ページを取得した際に 5.32.15（2026-09-04）までしか表示されない場合がありました。実際には 5.35 系まで公開されているため、導入時は npm か GitHub で最新を確認してください。
+> ⚠️ **情報の鮮度に関する注意**　Wikipedia や swagger.io の旧仕様ページなど、一部のページは「最新版は 3.2.0」と表示したままです。仕様の最新版は **spec.openapis.org の一次情報** で確認してください。また、Swagger UI の GitHub Releases ページを取得した際に 5.32.15（2026-09-04）までしか表示されない場合がありました。実際には 5.36 系（5.36.0）まで公開されているため、導入時は npm か GitHub で最新を確認してください。
 
 ---
 
@@ -218,6 +220,7 @@ OpenAPI は**ベンダー中立の標準**なので、Swagger 以外のツール
 | パーサー | Scalar の OpenAPI パーサー | OpenAPI Initiative のニュースレターで注目事例として紹介 |
 
 ---
+
 ## 第4章 OpenAPI ドキュメントを一から書く（8ステップ）
 
 この章では、シンプルな「TODO 管理 API」を題材に、OpenAPI ファイルを少しずつ育てます。形式は YAML（JSON でも書けます）。第5章の Swagger Editor に貼り付けながら読み進めると理解が早まります。
@@ -671,7 +674,7 @@ flowchart LR
 |---|---|---|
 | ① | ブラウザで https://editor.swagger.io/ を開く | 左にサンプル、右にプレビューが表示される |
 | ② | 左側のサンプルをすべて削除する | 右側が空になる |
-| ③ | 第4章ステップ8の完成版 YAML を貼り付ける | 右側に **Todo API** と 3 つの操作が現れる |
+| ③ | 第4章ステップ8の完成版 YAML を貼り付ける | 右側に **Todo API** と 4 つの操作（`/todos` の GET・POST、`/todos/{todoId}` の GET・DELETE）が現れる |
 | ④ | 右側の `GET /todos` をクリックして展開する | パラメータ `status`・`limit` と、レスポンス例が見える |
 | ⑤ | 画面右上の **Authorize** を押す | 認証入力ダイアログが開く（Bearer トークン用） |
 | ⑥ | 左側の `openapi: 3.1.0` を `openapi: 9.9.9` に変えてみる | エラー表示が出る（元に戻す） |
@@ -1408,8 +1411,8 @@ flowchart LR
 
 | 区分 | 内容 | URL |
 |---|---|---|
-| Swagger 公式 | トップページ（製品群・OSS ツール・AI 関連の案内） | https://swagger.io/ |
-| Swagger 公式 | OpenAPI 3.2.0 対応の発表（2026-04-10、Robert Hebel 氏） | https://swagger.io/blog/swagger-launches-support-for-openapi-3-2-0/ |
+| Swagger 公式 | トップページ（製品群・OSS ツール・AI 関連の案内） | <a href="https://swagger.io/" target="_blank" rel="noopener noreferrer">https://swagger.io/</a> |
+| Swagger 公式 | OpenAPI 3.2.0 対応の発表（2026-04-10、Robert Hebel 氏） | <a href="https://swagger.io/blog/swagger-launches-support-for-openapi-3-2-0/" target="_blank" rel="noopener noreferrer">https://swagger.io/blog/swagger-launches-support-for-openapi-3-2-0/</a> |
 | Swagger 公式 | 新世代 Swagger Editor の技術解説（2025-12-05、Oliwia Rogala 氏） | https://swagger.io/blog/inside-the-new-swagger-editor/ |
 | Swagger 公式 | 新しい Swagger Editor の紹介（2022-09-07） | https://swagger.io/blog/introducing-the-new-swagger-editor |
 | Swagger 公式 | OpenAPI と Swagger の説明ドキュメント | https://swagger.io/docs/specification/about/ |
@@ -1463,7 +1466,7 @@ flowchart LR
 |---|---|
 | OAS の最新版は 3.2.1（2026-09-10） | spec.openapis.org の v3.2.1 ページの改訂履歴、GitHub のリリースノート |
 | Swagger の元の仕様は SmartBear が 2015 年に寄贈し OpenAPI になった | learn.openapis.org の導入、API7.ai、Wikipedia |
-| Swagger UI の最新は 5.35.1（2026-11-19） | 複数リポジトリの Dependabot 記録、springdoc-openapi 3.2.1 の依存関係表記 |
+| Swagger UI の最新は 5.36.0（2026-11-23） | Swagger UI 公式リリース（npm / GitHub） |
 | Swagger の OSS が 3.2.0 に対応（2026-04-10） | swagger.io 公式ブログ |
 | 新 Editor は Monaco ベース、OpenAPI 2.0 / 3.0.x / 3.1.0 と AsyncAPI 2.x に対応 | swagger.io の Editor 解説ブログ（2025-12） |
 | springdoc の世代対応（Boot 4 → v3、Boot 3 → v2、Boot 2 以前 → v1.8.0） | springdoc-openapi の README・公式ドキュメント |
@@ -1478,7 +1481,7 @@ flowchart LR
 
 | 項目 | 状況 | 推奨する対応 |
 |---|---|---|
-| Swagger UI のリリース一覧 | 取得結果が 5.32.15（2026-09-04）で止まっていた。5.35.1 は複数の間接情報で確認 | 導入時に npm（`swagger-ui-dist`）で最新を確認 |
+| Swagger UI のリリース一覧 | 一部の取得経路では 5.32.15（2026-09-04）で止まって表示される場合がある（スナップショット時点の最新は 5.36.0） | 導入時に npm（`swagger-ui-dist`）で最新を確認 |
 | Swagger Editor のメニュー名 | 版によって異なる可能性がある | 画面で確認 |
 | `kind` の値 | レジストリで管理され、本ガイドでは網羅していない | OAI のレジストリを確認 |
 | Swagger Codegen の最新版・対応仕様 | 今回は詳細を確認できなかった | 公式リポジトリで確認 |
