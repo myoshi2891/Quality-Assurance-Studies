@@ -602,6 +602,20 @@ describe.each(SCANS)('PII 検査: %s', (_label, source, index) => {
             }
           }
         }
+
+        // BOM なし UTF-16LE で旧ファイルの BE 解釈にパス相当の文字列があっても、LE で新規追加されたパスを抑制しない
+        const newlyAdded = `/${USERS}/bob/project`;
+        const oppositeEndianPayload = Buffer.from(utf16be(newlyAdded, false));
+        const baseLe = Buffer.concat([utf16le('existing safe line', false), oppositeEndianPayload]);
+        writeFileSync(target, baseLe);
+        git('add', 'utf16.txt');
+        git('commit', '-q', '--allow-empty', '-m', 'bomless-le-opposite-endian-payload');
+
+        writeFileSync(target, Buffer.concat([baseLe, utf16le(newlyAdded, false)]));
+        git('add', 'utf16.txt');
+        const leAdded = spawnSync('bash', [scriptPath], { cwd: repo, encoding: 'utf8', env: isolatedGitEnv() });
+        expect(leAdded.status).toBe(1);
+        expect(leAdded.stdout).toContain(newlyAdded);
       } finally {
         rmSync(repo, { recursive: true, force: true });
       }

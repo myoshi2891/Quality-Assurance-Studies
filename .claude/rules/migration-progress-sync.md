@@ -190,7 +190,16 @@ while read -r old_blob new_blob; do
             exit 1
           fi
         done
-        if ! awk 'FILENAME == ARGV[1] { seen[$0] = 1; next } $0 in seen' "$added_cross" "$added_same" >> "$new_dec"; then
+        if ! same_count=$(wc -l < "$added_same") || ! cross_count=$(wc -l < "$added_cross"); then
+          echo "UTF-16 diff extraction failed — abort commit" >&2
+          exit 1
+        fi
+        if [ "$((cross_count))" -lt "$((same_count))" ]; then
+          chosen_added=$added_cross
+        else
+          chosen_added=$added_same
+        fi
+        if ! cat "$chosen_added" >> "$new_dec"; then
           echo "UTF-16 diff extraction failed — abort commit" >&2
           exit 1
         fi
@@ -449,7 +458,16 @@ while read -r old_blob new_blob; do
             exit 1
           fi
         done
-        if ! awk 'FILENAME == ARGV[1] { seen[$0] = 1; next } $0 in seen' "$added_cross" "$added_same" >> "$new_dec"; then
+        if ! same_count=$(wc -l < "$added_same") || ! cross_count=$(wc -l < "$added_cross"); then
+          echo "UTF-16 diff extraction failed — abort commit" >&2
+          exit 1
+        fi
+        if [ "$((cross_count))" -lt "$((same_count))" ]; then
+          chosen_added=$added_cross
+        else
+          chosen_added=$added_same
+        fi
+        if ! cat "$chosen_added" >> "$new_dec"; then
           echo "UTF-16 diff extraction failed — abort commit" >&2
           exit 1
         fi
