@@ -47,7 +47,7 @@ if ! (set -o pipefail; git diff --cached --no-color --no-ext-diff --no-textconv 
 fi
 # UTF-16 のファイルは 1 文字が 2 バイトのため、差分の追加行のままではパスの文字列として一致しない
 # NUL を含むステージ済み blob は git cat-file でオブジェクト ID から直接読み出し（textconv・フィルター・パス名の解釈に依存しない）、変更前 blob との復号差分から追加行だけを走査対象へ加える
-# 復号は iconv を使わず od と awk で行い、環境による差をなくす。BOM があればそのバイト順だけ、なければ LE・BE の両方を使い、変更前 blob との差分は新しい復号結果ごとに同じバイト順・反対のバイト順の両方の変更前復号結果と比較し、両方で追加行となった行だけを走査対象にする（バイト順を変換しても未変更の行は保持する。BOM 付きの変更前 blob は反対のバイト順を復号しないため空との比較で全行が追加行となり、誤ったバイト順の解釈が追加行を打ち消さない）
+# 復号は iconv を使わず od と awk で行い、環境による差をなくす。BOM があればそのバイト順だけ、なければ LE・BE の両方を使い、変更前 blob との差分は BOM 等で変更前バイト順が確定する場合はその復号結果との追加行を採用し、双方を復号した場合は追加行数が少ない側を採用する（同数で曖昧な場合は両方の追加行を保持し、追加されたパスを黙って落とさない）
 # 復号時は有効なサロゲートペアを UTF-8 の 4 バイト文字へ結合し、孤立サロゲートは U+FFFD へ置換する。各文字を保持して変更前との差分で異なる文字の変更も検出できるようにし、追加行のみ ASCII 以外を ? に正規化してパス走査へ渡す。サブモジュール（160000）は blob ではないため除外する
 if ! blobs=$(set -o pipefail; git diff --cached --raw --no-abbrev --no-renames --diff-filter=d | awk '$1 ~ /^:/ && $2 != "160000" {print ($1 == ":160000" ? "0" : $3), $4}'); then
   echo "staged blob listing failed — abort commit" >&2
@@ -163,14 +163,36 @@ while read -r old_blob new_blob; do
           echo "UTF-16 diff extraction failed — abort commit" >&2
           exit 1
         fi
-        if [ "$((cross_count))" -lt "$((same_count))" ]; then
-          chosen_added=$added_cross
+        if [ -s "$same_part" ] && [ ! -s "$cross_part" ]; then
+          if ! cat "$added_same" >> "$new_dec"; then
+            echo "UTF-16 diff extraction failed — abort commit" >&2
+            exit 1
+          fi
+        elif [ -s "$cross_part" ] && [ ! -s "$same_part" ]; then
+          if ! cat "$added_cross" >> "$new_dec"; then
+            echo "UTF-16 diff extraction failed — abort commit" >&2
+            exit 1
+          fi
+        elif [ "$((cross_count))" -lt "$((same_count))" ]; then
+          if ! cat "$added_cross" >> "$new_dec"; then
+            echo "UTF-16 diff extraction failed — abort commit" >&2
+            exit 1
+          fi
+        elif [ "$((same_count))" -lt "$((cross_count))" ]; then
+          if ! cat "$added_same" >> "$new_dec"; then
+            echo "UTF-16 diff extraction failed — abort commit" >&2
+            exit 1
+          fi
+        elif cmp -s "$added_same" "$added_cross"; then
+          if ! cat "$added_same" >> "$new_dec"; then
+            echo "UTF-16 diff extraction failed — abort commit" >&2
+            exit 1
+          fi
         else
-          chosen_added=$added_same
-        fi
-        if ! cat "$chosen_added" >> "$new_dec"; then
-          echo "UTF-16 diff extraction failed — abort commit" >&2
-          exit 1
+          if ! cat "$added_same" "$added_cross" >> "$new_dec"; then
+            echo "UTF-16 diff extraction failed — abort commit" >&2
+            exit 1
+          fi
         fi
       done
       ;;
