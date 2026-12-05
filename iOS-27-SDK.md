@@ -407,7 +407,7 @@ App Store Connect（アプリを App Store に出すための Apple の管理サ
 | 2027年4月から | iOS・iPadOS アプリは iOS 27・iPadOS 27 SDK 以降でビルドする。tvOS・visionOS・watchOS も各 27 SDK 以降 | 【公式】2026年9月9日のニュース |
 | 2027年4月から | iOS・iPadOS アプリは iOS 15 以降を対象にする | 【公式】Apple の提出ページの抜粋、【報道】Mac Observer |
 
-最後の2行の「iOS 13 以降」「iOS 15 以降」は、報道が Apple の提出ページを引用したものです。提出前に Apple の「アプリの提出」ページで再確認してください【要確認】。
+2027年4月からの「iOS 15 以降」は Apple の提出ページの抜粋でも確認できる公式要件です【公式】。2026年9月9日からの「iOS 13 以降」は報道（Mac Observer）が Apple の提出ページを引用したものです。いずれも提出前に Apple の「アプリの提出」ページで最新情報を再確認してください。
 
 ### 5.3 提出判断の流れ
 
@@ -481,15 +481,15 @@ iOS 27 SDK のリリースノートには、「最新 SDK でビルドしたア�
 
 ```mermaid
 flowchart LR
-    NEWSDK["iOS 27 NEWSDK の新機能"] --> NUI["画面とデザイン"]
-    NEWSDK --> NAI["NAI と Siri 連携"]
+    NEWSDK["iOS 27 SDK の新機能"] --> NUI["画面とデザイン"]
+    NEWSDK --> NAI["AI と Siri 連携"]
     NEWSDK --> NSW["SwiftUI と UIKit の変更"]
     NEWSDK --> NDATA["データ 配信 計測"]
     NEWSDK --> NDEV["開発ツール"]
     NUI --> NUI1["Liquid Glass 透明度スライダー"]
     NUI --> NUI2["iPhone アプリのサイズ変更対応"]
     NAI --> NAI1["Foundation Models"]
-    NAI --> NAI2["Core NAI"]
+    NAI --> NAI2["Core AI"]
     NAI --> NAI3["App Intents"]
     NSW --> NSW1["State がマクロに"]
     NSW --> NSW2["Document API"]
@@ -531,6 +531,7 @@ import FoundationModels
 // 端末内の言語モデルに質問を送り、文字列の回答を受け取る関数。
 // async（非同期）にするのは、モデルの応答に時間がかかり、
 // その間に画面が固まらないようにするため。
+@available(iOS 26, *)
 func askModel() async throws -> String {
     // セッション（会話の単位）を作る。会話の履歴はこのセッションが覚える。
     let session = LanguageModelSession()
@@ -540,6 +541,18 @@ func askModel() async throws -> String {
 
     // 回答の本文だけを取り出して返す。
     return response.content
+}
+
+// 呼び出し側では #available で OS バージョンを確認し、iOS 26 未満や失敗時の代替表示を用意する。
+func fetchAnswer() async -> String {
+    guard #available(iOS 26, *) else {
+        return "この機能は iOS 26 以降で利用できます。"
+    }
+    do {
+        return try await askModel()
+    } catch {
+        return "現在、端末内モデルを利用できません。"
+    }
 }
 ```
 
@@ -695,7 +708,7 @@ flowchart TD
 **E. 提出に関わる項目**
 
 - [ ] iOS 27 SDK 以降でビルドしているか（2027年4月に向けて）
-- [ ] デプロイメントターゲットを iOS 15 以上にしているか（2027年4月に向けて）【報道・要確認】
+- [ ] デプロイメントターゲットを iOS 15 以上にしているか（2027年4月に向けて）【公式】
 - [ ] 年齢制限の質問に回答したか（ソーシャルメディア機能の申告を含む）
 
 ### 7.4 つまずいたときの調べ方
