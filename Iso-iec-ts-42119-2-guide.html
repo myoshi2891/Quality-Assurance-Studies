@@ -7771,7 +7771,14 @@
                     if (mq.matches && !willOpen && sb.contains(document.activeElement)) {
                         tg.focus();
                     }
+                    var shouldFocusSidebar = !mq.matches && document.activeElement === tg;
                     syncSidebarState(willOpen);
+                    if (shouldFocusSidebar) {
+                        var activeLink = (activeId && map[activeId]) || links[0];
+                        if (activeLink) {
+                            activeLink.focus();
+                        }
+                    }
                 }
 
                 if (mq.addEventListener) {
