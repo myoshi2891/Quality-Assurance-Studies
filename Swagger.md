@@ -9,7 +9,7 @@
 | 対象読者 | API を「作る人」「使う人」「テストする人」のすべて。Swagger を初めて触る方 |
 | 前提知識 | HTTP の基本（GET / POST、ステータスコード）、JSON を読める程度。プログラミング経験は必須ではありません |
 | 情報基準日 | 2026年11月29日 |
-| 主な参照元 | https://swagger.io/ ・ OpenAPI Initiative 公式仕様 ・ 各ツールの公式リポジトリ（第15章に全 URL） |
+| 主な参照元 | <a href="https://swagger.io/" target="_blank" rel="noopener noreferrer">https://swagger.io/</a> ・ OpenAPI Initiative 公式仕様 ・ 各ツールの公式リポジトリ（第15章に全 URL） |
 | 図解の方針 | フローチャートは Mermaid、図解・比較は Markdown の表で表現しています |
 | ゴール | 読み終えたときに「OpenAPI を書ける」「Swagger UI で API を試せる」「自分のフレームワークで自動生成できる」「本番公開の注意点を説明できる」状態になること |
 
@@ -673,7 +673,7 @@ flowchart LR
 
 | 手順 | 操作 | 期待する結果 |
 |---|---|---|
-| ① | ブラウザで https://editor.swagger.io/ を開く | 左にサンプル、右にプレビューが表示される |
+| ① | ブラウザで <a href="https://editor.swagger.io/" target="_blank" rel="noopener noreferrer">https://editor.swagger.io/</a> を開く | 左にサンプル、右にプレビューが表示される |
 | ② | 左側のサンプルをすべて削除する | 右側が空になる |
 | ③ | 第4章ステップ8の完成版 YAML を貼り付ける | 右側に **Todo API** と 4 つの操作（`/todos` の GET・POST、`/todos/{todoId}` の GET・DELETE）が現れる |
 | ④ | 右側の `GET /todos` をクリックして展開する | パラメータ `status`・`limit` と、レスポンス例が見える |
@@ -1428,52 +1428,52 @@ flowchart LR
 |---|---|---|
 | Swagger 公式 | トップページ（製品群・OSS ツール・AI 関連の案内） | <a href="https://swagger.io/" target="_blank" rel="noopener noreferrer">https://swagger.io/</a> |
 | Swagger 公式 | OpenAPI 3.2.0 対応の発表（2026-04-10、Robert Hebel 氏） | <a href="https://swagger.io/blog/swagger-launches-support-for-openapi-3-2-0/" target="_blank" rel="noopener noreferrer">https://swagger.io/blog/swagger-launches-support-for-openapi-3-2-0/</a> |
-| Swagger 公式 | 新世代 Swagger Editor の技術解説（2025-12-05、Oliwia Rogala 氏） | https://swagger.io/blog/inside-the-new-swagger-editor/ |
-| Swagger 公式 | 新しい Swagger Editor の紹介（2022-09-07） | https://swagger.io/blog/introducing-the-new-swagger-editor |
-| Swagger 公式 | OpenAPI と Swagger の説明ドキュメント | https://swagger.io/docs/specification/about/ |
-| Swagger 公式 | OpenAPI 仕様ページ | https://swagger.io/specification/ |
-| OAI 公式 | OpenAPI Specification v3.2.1（正式版の HTML、改訂履歴） | https://spec.openapis.org/oas/v3.2.1.html |
-| OAI 公式 | 仕様のバージョン一覧とスキーマの反復 | https://spec.openapis.org/oas/ |
-| OAI 公式 | GitHub リリース（3.2.1 のリリースノート） | https://github.com/OAI/OpenAPI-Specification/releases |
-| OAI 公式 | 学習サイト：はじめに | https://learn.openapis.org/ |
-| OAI 公式 | 学習サイト：導入（OAS とは） | https://learn.openapis.org/introduction |
-| OAI 公式 | 学習サイト：3.1 から 3.2 への移行ガイド | https://learn.openapis.org/upgrading/v3.1-to-v3.2.html |
-| OAI 公式 | ニュースレター（3.2.0 の機能紹介） | https://www.openapis.org/?p=4078 |
-| OAI 公式 | ニュースレター（3.2.0 / 3.1.2 リリースと貢献者） | https://www.openapis.org/?p=4090 |
-| OAI 公式 | ニュースレター（3.2 への反響と今後） | https://www.openapis.org/?p=4135 |
-| Swagger UI | リポジトリ（README・互換性表） | https://github.com/swagger-api/swagger-ui |
-| Swagger UI | リリース一覧 | https://github.com/swagger-api/swagger-ui/releases |
-| Swagger Client | リポジトリ（3.37.x と対応する仕様の表） | https://github.com/swagger-api/swagger-client |
-| OpenAPI Generator | 移行ガイド（Swagger Codegen からのフォークの経緯） | https://raw.githubusercontent.com/OpenAPITools/openapi-generator/master/docs/migration-from-swagger-codegen.md |
-| OpenAPI Generator | フォークの理由を説明する Q&A | https://github.com/OpenAPITools/openapi-generator/blob/master/docs/qna.md |
+| Swagger 公式 | 新世代 Swagger Editor の技術解説（2025-12-05、Oliwia Rogala 氏） | <a href="https://swagger.io/blog/inside-the-new-swagger-editor/" target="_blank" rel="noopener noreferrer">https://swagger.io/blog/inside-the-new-swagger-editor/</a> |
+| Swagger 公式 | 新しい Swagger Editor の紹介（2022-09-07） | <a href="https://swagger.io/blog/introducing-the-new-swagger-editor" target="_blank" rel="noopener noreferrer">https://swagger.io/blog/introducing-the-new-swagger-editor</a> |
+| Swagger 公式 | OpenAPI と Swagger の説明ドキュメント | <a href="https://swagger.io/docs/specification/about/" target="_blank" rel="noopener noreferrer">https://swagger.io/docs/specification/about/</a> |
+| Swagger 公式 | OpenAPI 仕様ページ | <a href="https://swagger.io/specification/" target="_blank" rel="noopener noreferrer">https://swagger.io/specification/</a> |
+| OAI 公式 | OpenAPI Specification v3.2.1（正式版の HTML、改訂履歴） | <a href="https://spec.openapis.org/oas/v3.2.1.html" target="_blank" rel="noopener noreferrer">https://spec.openapis.org/oas/v3.2.1.html</a> |
+| OAI 公式 | 仕様のバージョン一覧とスキーマの反復 | <a href="https://spec.openapis.org/oas/" target="_blank" rel="noopener noreferrer">https://spec.openapis.org/oas/</a> |
+| OAI 公式 | GitHub リリース（3.2.1 のリリースノート） | <a href="https://github.com/OAI/OpenAPI-Specification/releases" target="_blank" rel="noopener noreferrer">https://github.com/OAI/OpenAPI-Specification/releases</a> |
+| OAI 公式 | 学習サイト：はじめに | <a href="https://learn.openapis.org/" target="_blank" rel="noopener noreferrer">https://learn.openapis.org/</a> |
+| OAI 公式 | 学習サイト：導入（OAS とは） | <a href="https://learn.openapis.org/introduction" target="_blank" rel="noopener noreferrer">https://learn.openapis.org/introduction</a> |
+| OAI 公式 | 学習サイト：3.1 から 3.2 への移行ガイド | <a href="https://learn.openapis.org/upgrading/v3.1-to-v3.2.html" target="_blank" rel="noopener noreferrer">https://learn.openapis.org/upgrading/v3.1-to-v3.2.html</a> |
+| OAI 公式 | ニュースレター（3.2.0 の機能紹介） | <a href="https://www.openapis.org/?p=4078" target="_blank" rel="noopener noreferrer">https://www.openapis.org/?p=4078</a> |
+| OAI 公式 | ニュースレター（3.2.0 / 3.1.2 リリースと貢献者） | <a href="https://www.openapis.org/?p=4090" target="_blank" rel="noopener noreferrer">https://www.openapis.org/?p=4090</a> |
+| OAI 公式 | ニュースレター（3.2 への反響と今後） | <a href="https://www.openapis.org/?p=4135" target="_blank" rel="noopener noreferrer">https://www.openapis.org/?p=4135</a> |
+| Swagger UI | リポジトリ（README・互換性表） | <a href="https://github.com/swagger-api/swagger-ui" target="_blank" rel="noopener noreferrer">https://github.com/swagger-api/swagger-ui</a> |
+| Swagger UI | リリース一覧 | <a href="https://github.com/swagger-api/swagger-ui/releases" target="_blank" rel="noopener noreferrer">https://github.com/swagger-api/swagger-ui/releases</a> |
+| Swagger Client | リポジトリ（3.37.x と対応する仕様の表） | <a href="https://github.com/swagger-api/swagger-client" target="_blank" rel="noopener noreferrer">https://github.com/swagger-api/swagger-client</a> |
+| OpenAPI Generator | 移行ガイド（Swagger Codegen からのフォークの経緯） | <a href="https://raw.githubusercontent.com/OpenAPITools/openapi-generator/master/docs/migration-from-swagger-codegen.md" target="_blank" rel="noopener noreferrer">https://raw.githubusercontent.com/OpenAPITools/openapi-generator/master/docs/migration-from-swagger-codegen.md</a> |
+| OpenAPI Generator | フォークの理由を説明する Q&A | <a href="https://github.com/OpenAPITools/openapi-generator/blob/master/docs/qna.md" target="_blank" rel="noopener noreferrer">https://github.com/OpenAPITools/openapi-generator/blob/master/docs/qna.md</a> |
 
 ### 15-3. 著名な開発者・メンテナーの発信
 
 | 発信者 | 内容 | URL |
 |---|---|---|
-| Lorna Mitchell 氏（OpenAPI の主要貢献者。3.2.0 の貢献者として OAI が名指しし、3.2.1 のリリースも担当） | 3.2.1 のリリースノート | https://github.com/OAI/OpenAPI-Specification/releases |
-| Kin Lane 氏運営の API Evangelist | 3.2.1 の公開経緯と、仕様・スキーマが別系統で公開される運用の解説（2026-09-14 週） | https://newsletters.apievangelist.com/specifications/2026/09/14/week-of-2026-09-13/ |
-| Sebastián Ramírez 氏（FastAPI の作者）の公式ドキュメント | `/docs`・`/redoc`・`/openapi.json` と URL 設定の公式説明 | https://fastapi.tiangolo.com/tutorial/metadata |
-| Bruno Nasslahsen 氏（springdoc-openapi のメンテナー） | v3.2.1（2026-11-20）のリリースノート | https://github.com/springdoc/springdoc-openapi/releases/tag/v3.2.1 |
-| springdoc-openapi チーム | README・導入手順・世代の対応 | https://github.com/springdoc/springdoc-openapi |
-| springdoc-openapi チーム | 公式ドキュメント（v3 系の導入） | https://springdoc.org/v4/ |
+| Lorna Mitchell 氏（OpenAPI の主要貢献者。3.2.0 の貢献者として OAI が名指しし、3.2.1 のリリースも担当） | 3.2.1 のリリースノート | <a href="https://github.com/OAI/OpenAPI-Specification/releases" target="_blank" rel="noopener noreferrer">https://github.com/OAI/OpenAPI-Specification/releases</a> |
+| Kin Lane 氏運営の API Evangelist | 3.2.1 の公開経緯と、仕様・スキーマが別系統で公開される運用の解説（2026-09-14 週） | <a href="https://newsletters.apievangelist.com/specifications/2026/09/14/week-of-2026-09-13/" target="_blank" rel="noopener noreferrer">https://newsletters.apievangelist.com/specifications/2026/09/14/week-of-2026-09-13/</a> |
+| Sebastián Ramírez 氏（FastAPI の作者）の公式ドキュメント | `/docs`・`/redoc`・`/openapi.json` と URL 設定の公式説明 | <a href="https://fastapi.tiangolo.com/tutorial/metadata" target="_blank" rel="noopener noreferrer">https://fastapi.tiangolo.com/tutorial/metadata</a> |
+| Bruno Nasslahsen 氏（springdoc-openapi のメンテナー） | v3.2.1（2026-11-20）のリリースノート | <a href="https://github.com/springdoc/springdoc-openapi/releases/tag/v3.2.1" target="_blank" rel="noopener noreferrer">https://github.com/springdoc/springdoc-openapi/releases/tag/v3.2.1</a> |
+| springdoc-openapi チーム | README・導入手順・世代の対応 | <a href="https://github.com/springdoc/springdoc-openapi" target="_blank" rel="noopener noreferrer">https://github.com/springdoc/springdoc-openapi</a> |
+| springdoc-openapi チーム | 公式ドキュメント（v3 系の導入） | <a href="https://springdoc.org/v4/" target="_blank" rel="noopener noreferrer">https://springdoc.org/v4/</a> |
 
 ### 15-4. 補足資料（解説記事・実装事例）
 
 | 内容 | URL |
 |---|---|
-| OpenAPI 3.2.0 の新機能解説（Nordic APIs） | https://nordicapis.com/whats-new-in-openapi-specification-v3-2-0 |
-| OpenAPI の概要と版の一覧（API7.ai、2026 年 10 月時点の最新を 3.2.1 と記載） | https://api7.ai/learning-center/api-101/openapi-specification |
-| OpenAPI Specification の沿革（Wikipedia。最新版の記載は 3.2.0 のままで古い） | https://en.wikipedia.org/wiki/OpenAPI_Specification |
-| Swagger UI 5.35.x の公開日の確認（依存更新の記録） | https://github.com/cessda/cessda.cvs.two/pull/1541 |
-| Swagger UI 5.35.0 の公開日の確認（依存更新の記録） | https://github.com/BrentIO/SkyFollower/pull/2576 |
-| go-swagger（Swagger 2.0 専用であることの確認） | https://github.com/go-swagger/go-swagger |
-| OpenAPI Generator の概要と比較（Fern） | https://buildwithfern.com/post/openapi-generator-cli-vs-fern |
-| OWASP API9:2023 の解説（Barracuda） | https://blog.barracuda.com/2023/08/08/owasp-top-10-api-improper-inventory-management |
-| OWASP API9:2023 の解説（Palo Alto Networks） | https://www.paloaltonetworks.com/cyberpedia/improper-inventory-management-api9 |
-| 公式 Swagger UI の資産を同梱する理由の実装コメント（Go 製プロダクト） | https://pkg.go.dev/github.com/Azimuthal-HQ/azimuthal/internal/core/api/swaggerui |
-| FastAPI の Swagger UI 資産の既定 CDN を示すプラグインのページ | https://pypi.org/project/fastapi-swagger/0.4.67/ |
-| 3.2 対応の他社製 OpenAPI エディタの紹介（DeveloperHub） | https://developerhub.io/blog/meet-your-new-openapi-editor-a-modern-alternative-to-swagger-editor/ |
+| OpenAPI 3.2.0 の新機能解説（Nordic APIs） | <a href="https://nordicapis.com/whats-new-in-openapi-specification-v3-2-0" target="_blank" rel="noopener noreferrer">https://nordicapis.com/whats-new-in-openapi-specification-v3-2-0</a> |
+| OpenAPI の概要と版の一覧（API7.ai、2026 年 10 月時点の最新を 3.2.1 と記載） | <a href="https://api7.ai/learning-center/api-101/openapi-specification" target="_blank" rel="noopener noreferrer">https://api7.ai/learning-center/api-101/openapi-specification</a> |
+| OpenAPI Specification の沿革（Wikipedia。最新版の記載は 3.2.0 のままで古い） | <a href="https://en.wikipedia.org/wiki/OpenAPI_Specification" target="_blank" rel="noopener noreferrer">https://en.wikipedia.org/wiki/OpenAPI_Specification</a> |
+| Swagger UI 5.35.x の公開日の確認（依存更新の記録） | <a href="https://github.com/cessda/cessda.cvs.two/pull/1541" target="_blank" rel="noopener noreferrer">https://github.com/cessda/cessda.cvs.two/pull/1541</a> |
+| Swagger UI 5.35.0 の公開日の確認（依存更新の記録） | <a href="https://github.com/BrentIO/SkyFollower/pull/2576" target="_blank" rel="noopener noreferrer">https://github.com/BrentIO/SkyFollower/pull/2576</a> |
+| go-swagger（Swagger 2.0 専用であることの確認） | <a href="https://github.com/go-swagger/go-swagger" target="_blank" rel="noopener noreferrer">https://github.com/go-swagger/go-swagger</a> |
+| OpenAPI Generator の概要と比較（Fern） | <a href="https://buildwithfern.com/post/openapi-generator-cli-vs-fern" target="_blank" rel="noopener noreferrer">https://buildwithfern.com/post/openapi-generator-cli-vs-fern</a> |
+| OWASP API9:2023 の解説（Barracuda） | <a href="https://blog.barracuda.com/2023/08/08/owasp-top-10-api-improper-inventory-management" target="_blank" rel="noopener noreferrer">https://blog.barracuda.com/2023/08/08/owasp-top-10-api-improper-inventory-management</a> |
+| OWASP API9:2023 の解説（Palo Alto Networks） | <a href="https://www.paloaltonetworks.com/cyberpedia/improper-inventory-management-api9" target="_blank" rel="noopener noreferrer">https://www.paloaltonetworks.com/cyberpedia/improper-inventory-management-api9</a> |
+| 公式 Swagger UI の資産を同梱する理由の実装コメント（Go 製プロダクト） | <a href="https://pkg.go.dev/github.com/Azimuthal-HQ/azimuthal/internal/core/api/swaggerui" target="_blank" rel="noopener noreferrer">https://pkg.go.dev/github.com/Azimuthal-HQ/azimuthal/internal/core/api/swaggerui</a> |
+| FastAPI の Swagger UI 資産の既定 CDN を示すプラグインのページ | <a href="https://pypi.org/project/fastapi-swagger/0.4.67/" target="_blank" rel="noopener noreferrer">https://pypi.org/project/fastapi-swagger/0.4.67/</a> |
+| 3.2 対応の他社製 OpenAPI エディタの紹介（DeveloperHub） | <a href="https://developerhub.io/blog/meet-your-new-openapi-editor-a-modern-alternative-to-swagger-editor/" target="_blank" rel="noopener noreferrer">https://developerhub.io/blog/meet-your-new-openapi-editor-a-modern-alternative-to-swagger-editor/</a> |
 
 ### 15-5. 主な主張と根拠の対応表
 
@@ -1501,7 +1501,7 @@ flowchart LR
 | `kind` の値 | レジストリで管理され、本ガイドでは網羅していない | OAI のレジストリを確認 |
 | Swagger Codegen の最新版・対応仕様 | 今回は詳細を確認できなかった | 公式リポジトリで確認 |
 | OpenAPI Lint ツールの詳細 | 本ガイドでは概念の説明にとどめた | 採用ツールの公式を確認 |
-| OWASP の一次ページ | 今回は解説記事経由で確認 | https://owasp.org/ の API Security Top 10 を参照 |
+| OWASP の一次ページ | 今回は解説記事経由で確認 | <a href="https://owasp.org/" target="_blank" rel="noopener noreferrer">https://owasp.org/</a> の API Security Top 10 を参照 |
 
 ---
 
