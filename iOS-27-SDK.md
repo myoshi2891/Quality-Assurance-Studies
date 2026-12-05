@@ -143,7 +143,7 @@ Xcode のバージョンごとに、使える macOS、含まれる SDK、動か�
 この表から分かることが3つあります。
 
 1. **27 系の Xcode は macOS Tahoe 26.6 以降が必須です。** Mac が古い OS のままだと Xcode 27 は入りません。
-2. **Xcode 27 は、iOS 15・16 の実機やシミュレータでのデバッグができません。** アプリの対象としては iOS 15 まで指定できますが、動作確認ができるのは iOS 17 以降です。iOS 15・16 の端末で確認したい場合は、Xcode 26.x が必要です。
+2. **Xcode 27 は、iOS 15・16 の実機やシミュレータでのデバッグができません。** アプリの対象としては iOS 15 まで指定できますが、動作確認ができるのは iOS 17 以降です。iOS 15・16 の端末でデバッグしたい場合は Xcode 26.x が必要ですが、Swift 6.4 の新構文や iOS 27 SDK の API を使うソースはそのままではビルドできず、Xcode 26 で作ったビルドは Xcode 27 で生成したバイナリの検証にはなりません。Xcode 27 のバイナリを iOS 15・16 の実機で検証するには、4.4 の TestFlight を使う方法を参照してください。
 3. **今日時点の安定版は Xcode 27.2 です。** 新規の学習や開発では、安定版の Xcode 27.2 を使います。
 
 ### 2.3 「27.1 RC」という表記について
@@ -250,13 +250,15 @@ xcodebuild -version
 # iOS・iPadOS・macOS などの行が並び、iOS の行に 27.2 が含まれることを確認する。
 xcodebuild -showsdks
 
-# 実機向けの iOS SDK の版だけを表示する。
-# 提出要件（iOS 27 SDK 以降）を満たすかを、1行で確かめるために使う。
+# ローカルで現在選択されている Xcode の、実機向け iOS SDK の版だけを表示する。
+# 手元のコマンドライン環境の確認に使う（提出物の SDK 確認は下の注意を参照）。
 xcrun --sdk iphoneos --show-sdk-version
 
 # Swift コンパイラの版を表示する。6.4 系であれば Xcode 27 系を使えている。
 swift --version
 ```
+
+> 注意：`xcrun --sdk iphoneos --show-sdk-version` が示すのは、ローカルのコマンドラインで現在選ばれている SDK です。提出要件（iOS 27 SDK 以降）を満たしているかは、実際に提出するアーカイブのビルドに使われた SDK（アーカイブ内の `Info.plist` の `DTSDKName` や、Xcode・CI・Xcode Cloud のビルド設定）で確認してください。
 
 **手順5：Xcode が複数入っている場合は、使う版を切り替えます。**
 
@@ -418,7 +420,7 @@ flowchart TD
     PStart["アプリを提出したい"] --> PQ1{"Xcode 26 以降でビルドしたか"}
     PQ1 -->|いいえ| NG1["今は提出できない Xcode を更新する"]
     PQ1 -->|はい| PQ2{"今日は2027年3月以前か"}
-    PQ2 -->|はい| OK1["現行ルールで提出できる"]
+    PQ2 -->|はい| OK1["現行の SDK 要件を満たす（デプロイメントターゲットや5.5・5.6の提出条件も別途確認）"]
     PQ2 -->|いいえ| PQ3{"iOS 27 SDK 以降でビルドしたか"}
     PQ3 -->|はい| OK2["2027年4月以降の SDK 要件を満たす（デプロイメントターゲット iOS 15 以降も別途確認）"]
     PQ3 -->|いいえ| NG2["Xcode 27 系で再ビルドする"]
@@ -455,7 +457,7 @@ iOS 27 SDK のリリースノートには、「最新 SDK でビルドしたア�
 | 条件 | 内容 |
 |---|---|
 | 起動画面（Launch Screen）が必須 | 27.0 SDK でビルドする iOS・iPadOS アプリは、Info.plist に `UILaunchStoryboardName`、`UILaunchStoryboards`、`UILaunchScreen`、`UILaunchScreens` のいずれかが必要。ない場合、App Store が 27.0 SDK でビルドしたアプリの受付を始めた時点で拒否される |
-| シーンベースのライフサイクルが必須 | 最新 SDK でビルドしたアプリは、UIKit の「シーンベースのライフサイクル」に移行していないと起動に失敗する |
+| シーンベースのライフサイクルが必須 | iOS 27 SDK でビルドしたアプリは、UIKit の「シーンベースのライフサイクル」に移行していないと iOS 27 以降で起動に失敗する（iOS 26 以前では未移行のままでも起動できる） |
 
 📖 このセクションで登場した用語
 
@@ -680,7 +682,7 @@ flowchart TD
 
 **A. 起動に関わる項目（最優先）**
 
-- [ ] UIKit を使っている場合、シーンベースのライフサイクルに移行済みか。未移行だと、最新 SDK でビルドしたアプリは起動に失敗する
+- [ ] UIKit を使っている場合、シーンベースのライフサイクルに移行済みか。未移行だと、iOS 27 SDK でビルドしたアプリは iOS 27 以降で起動に失敗する（iOS 26 以前では起動できる）
 - [ ] Info.plist に `UILaunchScreen` などの起動画面のキーがあるか
 - [ ] `canOpenURL:` を使っていないか。非推奨になった。URL を開いて失敗を処理する形に置き換える。ユニバーサルリンクを使えば、事前確認自体が不要になる
 
@@ -1115,7 +1117,7 @@ Xcode 27 の Live Previews にあるサイズ変更のハンドルで、プレ�
 | 質問 | 答え |
 |---|---|
 | 画面に表示された iOS のバージョンは、何の数字か | 実行しているシミュレータまたは端末の iOS（3つの数字のうちの「利用者の端末」） |
-| ビルドに使った SDK の版は、どこで確かめるか | `xcrun --sdk iphoneos --show-sdk-version`（第3章） |
+| ビルドに使った SDK の版は、どこで確かめるか | 提出用アーカイブの `Info.plist`（`DTSDKName`）やビルド設定で確認する。ローカル CLI で選択中の SDK は `xcrun --sdk iphoneos --show-sdk-version`（第3章） |
 | iOS 17 より古い端末を対象にしたい場合、何が増えるか | `@Observable` を使えなくなる。別の書き方が必要になる |
 
 📖 このセクションで登場した用語
@@ -1140,60 +1142,60 @@ Xcode 27 の Live Previews にあるサイズ変更のハンドルで、プレ�
 
 | 内容 | URL |
 |---|---|
-| SDK およびシステム要件（Xcode のバージョン表）★指定ページ | https://developer.apple.com/jp/xcode/system-requirements/ |
-| SDK の今後の最低要件（2026年2月3日）★指定ページ | https://developer.apple.com/jp/news/?id=ueeok6yw |
-| App Store 提出が最新 OS 向けに開始（2026年9月9日） | https://developer.apple.com/news?id=k1mtkt1k |
-| 近日適用開始の要件（一覧） | https://developer.apple.com/news/upcoming-requirements/ |
-| アプリの提出（最低要件のまとめ） | https://developer.apple.com/app-store/submissions/ |
-| iOS & iPadOS 27 リリースノート | https://developer.apple.com/documentation/ios-ipados-release-notes/ios-ipados-27-release-notes |
-| Xcode 27.1 リリースノート | https://developer.apple.com/documentation/xcode-release-notes/xcode-27_1-release-notes |
-| Xcode の What's new | https://developer.apple.com/xcode/whats-new/ |
-| iOS 27 の What's new（WWDC26 ガイド） | https://developer.apple.com/wwdc26/guides/ios/ |
-| SwiftUI の What's new（WWDC26 ガイド） | https://developer.apple.com/wwdc26/guides/swiftui/ |
-| Swift の What's new（WWDC26 ガイド） | https://developer.apple.com/wwdc26/guides/swift/ |
-| WWDC26 セッション：What's new in Xcode 27 | https://developer.apple.com/videos/play/wwdc2026/258/ |
-| WWDC26 セッション：What's new in SwiftUI | https://developer.apple.com/videos/play/wwdc2026/269/ |
-| WWDC26 セッション：What's new in Swift | https://developer.apple.com/videos/play/wwdc2026/262/ |
-| iPhone Duo 対応の3ステップ | https://developer.apple.com/iphone-duo/prepare/ |
-| Tech Talk：Prepare your app for iPhone Duo | https://developer.apple.com/videos/play/tech-talks/111461/ |
-| iPhone Duo Group Lab のまとめ（Forums） | https://developer.apple.com/forums/thread/847644 |
-| 提出要件の正確な日付についての質問（Forums） | https://developer.apple.com/forums/thread/839939 |
-| Xcode Cloud の既定の Xcode についての報告（Forums） | https://developer.apple.com/forums/thread/852601 |
-| Apple ニュースルーム：新しいインテリジェンスフレームワークと Xcode 27（2026年6月8日） | https://www.apple.com/newsroom/2026/06/apple-aids-app-development-with-new-intelligence-frameworks-and-advanced-tools/ |
+| SDK およびシステム要件（Xcode のバージョン表）★指定ページ | <a href="https://developer.apple.com/jp/xcode/system-requirements/" target="_blank" rel="noopener noreferrer">https://developer.apple.com/jp/xcode/system-requirements/</a> |
+| SDK の今後の最低要件（2026年2月3日）★指定ページ | <a href="https://developer.apple.com/jp/news/?id=ueeok6yw" target="_blank" rel="noopener noreferrer">https://developer.apple.com/jp/news/?id=ueeok6yw</a> |
+| App Store 提出が最新 OS 向けに開始（2026年9月9日） | <a href="https://developer.apple.com/news?id=k1mtkt1k" target="_blank" rel="noopener noreferrer">https://developer.apple.com/news?id=k1mtkt1k</a> |
+| 近日適用開始の要件（一覧） | <a href="https://developer.apple.com/news/upcoming-requirements/" target="_blank" rel="noopener noreferrer">https://developer.apple.com/news/upcoming-requirements/</a> |
+| アプリの提出（最低要件のまとめ） | <a href="https://developer.apple.com/app-store/submissions/" target="_blank" rel="noopener noreferrer">https://developer.apple.com/app-store/submissions/</a> |
+| iOS & iPadOS 27 リリースノート | <a href="https://developer.apple.com/documentation/ios-ipados-release-notes/ios-ipados-27-release-notes" target="_blank" rel="noopener noreferrer">https://developer.apple.com/documentation/ios-ipados-release-notes/ios-ipados-27-release-notes</a> |
+| Xcode 27.1 リリースノート | <a href="https://developer.apple.com/documentation/xcode-release-notes/xcode-27_1-release-notes" target="_blank" rel="noopener noreferrer">https://developer.apple.com/documentation/xcode-release-notes/xcode-27_1-release-notes</a> |
+| Xcode の What's new | <a href="https://developer.apple.com/xcode/whats-new/" target="_blank" rel="noopener noreferrer">https://developer.apple.com/xcode/whats-new/</a> |
+| iOS 27 の What's new（WWDC26 ガイド） | <a href="https://developer.apple.com/wwdc26/guides/ios/" target="_blank" rel="noopener noreferrer">https://developer.apple.com/wwdc26/guides/ios/</a> |
+| SwiftUI の What's new（WWDC26 ガイド） | <a href="https://developer.apple.com/wwdc26/guides/swiftui/" target="_blank" rel="noopener noreferrer">https://developer.apple.com/wwdc26/guides/swiftui/</a> |
+| Swift の What's new（WWDC26 ガイド） | <a href="https://developer.apple.com/wwdc26/guides/swift/" target="_blank" rel="noopener noreferrer">https://developer.apple.com/wwdc26/guides/swift/</a> |
+| WWDC26 セッション：What's new in Xcode 27 | <a href="https://developer.apple.com/videos/play/wwdc2026/258/" target="_blank" rel="noopener noreferrer">https://developer.apple.com/videos/play/wwdc2026/258/</a> |
+| WWDC26 セッション：What's new in SwiftUI | <a href="https://developer.apple.com/videos/play/wwdc2026/269/" target="_blank" rel="noopener noreferrer">https://developer.apple.com/videos/play/wwdc2026/269/</a> |
+| WWDC26 セッション：What's new in Swift | <a href="https://developer.apple.com/videos/play/wwdc2026/262/" target="_blank" rel="noopener noreferrer">https://developer.apple.com/videos/play/wwdc2026/262/</a> |
+| iPhone Duo 対応の3ステップ | <a href="https://developer.apple.com/iphone-duo/prepare/" target="_blank" rel="noopener noreferrer">https://developer.apple.com/iphone-duo/prepare/</a> |
+| Tech Talk：Prepare your app for iPhone Duo | <a href="https://developer.apple.com/videos/play/tech-talks/111461/" target="_blank" rel="noopener noreferrer">https://developer.apple.com/videos/play/tech-talks/111461/</a> |
+| iPhone Duo Group Lab のまとめ（Forums） | <a href="https://developer.apple.com/forums/thread/847644" target="_blank" rel="noopener noreferrer">https://developer.apple.com/forums/thread/847644</a> |
+| 提出要件の正確な日付についての質問（Forums） | <a href="https://developer.apple.com/forums/thread/839939" target="_blank" rel="noopener noreferrer">https://developer.apple.com/forums/thread/839939</a> |
+| Xcode Cloud の既定の Xcode についての報告（Forums） | <a href="https://developer.apple.com/forums/thread/852601" target="_blank" rel="noopener noreferrer">https://developer.apple.com/forums/thread/852601</a> |
+| Apple ニュースルーム：新しいインテリジェンスフレームワークと Xcode 27（2026年6月8日） | <a href="https://www.apple.com/newsroom/2026/06/apple-aids-app-development-with-new-intelligence-frameworks-and-advanced-tools/" target="_blank" rel="noopener noreferrer">https://www.apple.com/newsroom/2026/06/apple-aids-app-development-with-new-intelligence-frameworks-and-advanced-tools/</a> |
 
 ### 12.3 Swift 公式
 
 | 内容 | URL |
 |---|---|
-| Swift 6.4 Released | https://www.swift.org/blog/swift-6.4-released/ |
-| What's new in Swift: June 2026 Edition | https://swift.org/blog/whats-new-in-swift-june-2026/ |
+| Swift 6.4 Released | <a href="https://www.swift.org/blog/swift-6.4-released/" target="_blank" rel="noopener noreferrer">https://www.swift.org/blog/swift-6.4-released/</a> |
+| What's new in Swift: June 2026 Edition | <a href="https://swift.org/blog/whats-new-in-swift-june-2026/" target="_blank" rel="noopener noreferrer">https://swift.org/blog/whats-new-in-swift-june-2026/</a> |
 
 ### 12.4 著名で国際的な開発者・技術メディア
 
 | 発信者 | 内容 | URL |
 |---|---|---|
-| Michael Tsai | Swift 6.4 の解説をまとめた記事。Antoine van der Lee、Khoa Pham、Wade Tregaskis、Matt Massicotte の記事を引用 | https://mjtsai.com/blog/2026/06/24/swift-6-4/ |
-| Antoine van der Lee（SwiftLee） | Swift 6.4 の並行処理の変更（※原文は上記 Michael Tsai の記事経由で内容を確認） | https://www.avanderlee.com/concurrency/swift-6-4-whats-new-in-concurrency/ |
-| SwiftLee Weekly | #346：Swift 6.4 のパッケージ管理者向け変更、Xcode 27.2 beta の新 CLI など | https://swiftlee-weekly.com/issues/346/ |
-| Khoa Pham | Swift 6.4 の WWDC26 での新機能（※Michael Tsai の記事経由） | https://onmyway133.com/posts/whats-new-in-swift-6.4-at-wwdc26/ |
-| Wade Tregaskis | Swift 6.4 で来るもの（※Michael Tsai の記事経由） | https://wadetregaskis.com/whats-coming-in-swift-6-4/ |
-| Matt Massicotte | WWDC26 で選ばれなかった Q&A への回答（※Michael Tsai の記事経由） | https://www.massicotte.org/blog/wwdc26-unanswered-qa/ |
-| John Gruber（Daring Fireball） | iPhone Duo 対応の SDK 公開の遅れについて | https://daringfireball.net/linked/2026/09/16/xcode-27-iphone-duo |
-| Kodeco（Mani Ramezan） | What's New in Swift 6.4? | https://www.kodeco.com/53754585-what-s-new-in-swift-6-4 |
-| InfoQ | Swift 6.4 リリースの解説 | https://www.infoq.com/news/2026/09/swift-6-4-released/ |
-| InfoQ | Swift 6.4 ベータの解説 | https://infoq.com/news/2026/06/swift-6-4-beta-features |
-| DEV Community（ArshTechPro） | WWDC26 の SwiftUI の新機能の解説 | https://dev.to/arshtechpro/wwdc26-whats-new-in-swiftui-a-developers-breakdown-1333 |
-| Paul Hudson（Hacking with Swift） | WWDC26 直後に開催した「What's new in iOS 27?」イベントの告知（記事ではなくイベント情報） | https://luma.com/bwg9eoer |
+| Michael Tsai | Swift 6.4 の解説をまとめた記事。Antoine van der Lee、Khoa Pham、Wade Tregaskis、Matt Massicotte の記事を引用 | <a href="https://mjtsai.com/blog/2026/06/24/swift-6-4/" target="_blank" rel="noopener noreferrer">https://mjtsai.com/blog/2026/06/24/swift-6-4/</a> |
+| Antoine van der Lee（SwiftLee） | Swift 6.4 の並行処理の変更（※原文は上記 Michael Tsai の記事経由で内容を確認） | <a href="https://www.avanderlee.com/concurrency/swift-6-4-whats-new-in-concurrency/" target="_blank" rel="noopener noreferrer">https://www.avanderlee.com/concurrency/swift-6-4-whats-new-in-concurrency/</a> |
+| SwiftLee Weekly | #346：Swift 6.4 のパッケージ管理者向け変更、Xcode 27.2 beta の新 CLI など | <a href="https://swiftlee-weekly.com/issues/346/" target="_blank" rel="noopener noreferrer">https://swiftlee-weekly.com/issues/346/</a> |
+| Khoa Pham | Swift 6.4 の WWDC26 での新機能（※Michael Tsai の記事経由） | <a href="https://onmyway133.com/posts/whats-new-in-swift-6.4-at-wwdc26/" target="_blank" rel="noopener noreferrer">https://onmyway133.com/posts/whats-new-in-swift-6.4-at-wwdc26/</a> |
+| Wade Tregaskis | Swift 6.4 で来るもの（※Michael Tsai の記事経由） | <a href="https://wadetregaskis.com/whats-coming-in-swift-6-4/" target="_blank" rel="noopener noreferrer">https://wadetregaskis.com/whats-coming-in-swift-6-4/</a> |
+| Matt Massicotte | WWDC26 で選ばれなかった Q&A への回答（※Michael Tsai の記事経由） | <a href="https://www.massicotte.org/blog/wwdc26-unanswered-qa/" target="_blank" rel="noopener noreferrer">https://www.massicotte.org/blog/wwdc26-unanswered-qa/</a> |
+| John Gruber（Daring Fireball） | iPhone Duo 対応の SDK 公開の遅れについて | <a href="https://daringfireball.net/linked/2026/09/16/xcode-27-iphone-duo" target="_blank" rel="noopener noreferrer">https://daringfireball.net/linked/2026/09/16/xcode-27-iphone-duo</a> |
+| Kodeco（Mani Ramezan） | What's New in Swift 6.4? | <a href="https://www.kodeco.com/53754585-what-s-new-in-swift-6-4" target="_blank" rel="noopener noreferrer">https://www.kodeco.com/53754585-what-s-new-in-swift-6-4</a> |
+| InfoQ | Swift 6.4 リリースの解説 | <a href="https://www.infoq.com/news/2026/09/swift-6-4-released/" target="_blank" rel="noopener noreferrer">https://www.infoq.com/news/2026/09/swift-6-4-released/</a> |
+| InfoQ | Swift 6.4 ベータの解説 | <a href="https://infoq.com/news/2026/06/swift-6-4-beta-features" target="_blank" rel="noopener noreferrer">https://infoq.com/news/2026/06/swift-6-4-beta-features</a> |
+| DEV Community（ArshTechPro） | WWDC26 の SwiftUI の新機能の解説 | <a href="https://dev.to/arshtechpro/wwdc26-whats-new-in-swiftui-a-developers-breakdown-1333" target="_blank" rel="noopener noreferrer">https://dev.to/arshtechpro/wwdc26-whats-new-in-swiftui-a-developers-breakdown-1333</a> |
+| Paul Hudson（Hacking with Swift） | WWDC26 直後に開催した「What's new in iOS 27?」イベントの告知（記事ではなくイベント情報） | <a href="https://luma.com/bwg9eoer" target="_blank" rel="noopener noreferrer">https://luma.com/bwg9eoer</a> |
 
 ### 12.5 報道
 
 | 内容 | URL |
 |---|---|
-| Xcode 27.1 リリース（2026年10月15日、ビルド 27A9275） | https://www.macobserver.com/news/xcode-27-1-swift-6-4-release/ |
-| 提出時の iOS 13 以降・iOS 15 以降の要件 | https://www.macobserver.com/?p=493897 |
-| 2027年4月の SDK 要件の解説 | https://www.macobserver.com/news/april-2027-sdk-requirement-five-platforms/ |
-| Xcode 27.1 ベータと iPhone Duo（2026年9月18日） | https://9to5mac.com/2026/09/18/apple-releases-xcode-27-1-beta-enabling-iphone-duo-app-development/ |
-| iOS 27 の配信日（9月14日） | https://www.mactech.com/2026/09/10/app-store-submissions-now-open-for-the-latest-os-releases/amp/ |
+| Xcode 27.1 リリース（2026年10月15日、ビルド 27A9275） | <a href="https://www.macobserver.com/news/xcode-27-1-swift-6-4-release/" target="_blank" rel="noopener noreferrer">https://www.macobserver.com/news/xcode-27-1-swift-6-4-release/</a> |
+| 提出時の iOS 13 以降・iOS 15 以降の要件 | <a href="https://www.macobserver.com/?p=493897" target="_blank" rel="noopener noreferrer">https://www.macobserver.com/?p=493897</a> |
+| 2027年4月の SDK 要件の解説 | <a href="https://www.macobserver.com/news/april-2027-sdk-requirement-five-platforms/" target="_blank" rel="noopener noreferrer">https://www.macobserver.com/news/april-2027-sdk-requirement-five-platforms/</a> |
+| Xcode 27.1 ベータと iPhone Duo（2026年9月18日） | <a href="https://9to5mac.com/2026/09/18/apple-releases-xcode-27-1-beta-enabling-iphone-duo-app-development/" target="_blank" rel="noopener noreferrer">https://9to5mac.com/2026/09/18/apple-releases-xcode-27-1-beta-enabling-iphone-duo-app-development/</a> |
+| iOS 27 の配信日（9月14日） | <a href="https://www.mactech.com/2026/09/10/app-store-submissions-now-open-for-the-latest-os-releases/amp/" target="_blank" rel="noopener noreferrer">https://www.mactech.com/2026/09/10/app-store-submissions-now-open-for-the-latest-os-releases/amp/</a> |
 
 ### 12.6 このガイドの限界
 
