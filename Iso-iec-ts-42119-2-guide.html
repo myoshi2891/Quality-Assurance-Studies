@@ -16,7 +16,7 @@
                 --surface: #fff;
                 --text: #1e2a3b;
                 --dim: #4a5a73;
-                --faint: #6b7a93;
+                --faint: #5a687f;
                 --accent: #2f5bd6;
                 --accent-soft: #eaf0ff;
                 --line: #dbe3f0;
@@ -2375,7 +2375,7 @@
             <ol type="1">
                 <li><strong>最初にリスクを見る</strong>（リスクベース）</li>
                 <li>
-                    <strong>運用後も回り続ける</strong>（ドリフト監視から再学習・再テストへ戻る）
+                    <strong>運用後も回り続ける</strong>（運用監視・ドリフトテストで性能の劣化を検知した場合はデータ品質テストへ、新たなリスクを発見した場合はリスクの特定と分析へ戻る）
                 </li>
             </ol>
             <p>
@@ -7460,7 +7460,7 @@
                         <tr class="odd">
                             <td>コンセプトドリフト</td>
                             <td>
-                                入力データの分布自体は変わらないまま、入力と正解ラベルの関係（対象とする概念）が変化する現象。Step 6 での区別は一般的な機械学習用語に基づく整理であり、発行版 TS の 3.6 項におけるコンセプトドリフトの定義とは異なる
+                                入力データの分布が変わるかどうかにかかわらず、入力と正解ラベルの関係（対象とする概念）が変化する現象。Step 6 での区別は一般的な機械学習用語に基づく整理であり、発行版 TS の 3.6 項におけるコンセプトドリフトの定義とは異なる
                             </td>
                         </tr>
                         <tr class="even">
@@ -7766,14 +7766,18 @@
 
                 syncSidebarState(false);
 
+                function handleBreakpointChange() {
+                    var willOpen = sb.classList.contains('open');
+                    if (mq.matches && !willOpen && sb.contains(document.activeElement)) {
+                        tg.focus();
+                    }
+                    syncSidebarState(willOpen);
+                }
+
                 if (mq.addEventListener) {
-                    mq.addEventListener('change', function () {
-                        syncSidebarState(sb.classList.contains('open'));
-                    });
+                    mq.addEventListener('change', handleBreakpointChange);
                 } else if (mq.addListener) {
-                    mq.addListener(function () {
-                        syncSidebarState(sb.classList.contains('open'));
-                    });
+                    mq.addListener(handleBreakpointChange);
                 }
 
                 tg.addEventListener('click', function () {
@@ -7818,10 +7822,12 @@
                     activeId = id;
                     links.forEach(function (a) {
                         a.classList.remove('active');
+                        a.removeAttribute('aria-current');
                     });
                     var a = map[id];
                     if (a) {
                         a.classList.add('active');
+                        a.setAttribute('aria-current', 'location');
                         if (!sb.inert) {
                             a.scrollIntoView({ block: 'nearest' });
                         }
