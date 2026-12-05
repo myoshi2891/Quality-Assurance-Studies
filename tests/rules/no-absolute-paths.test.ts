@@ -394,7 +394,7 @@ describe.each(SCANS)('PII 検査: %s', (_label, source, index) => {
 
     it('U+0080 未満の制御文字を 1 バイト UTF-8 で出力し、NUL を安全に処理しつつ U+0080..U+07FF の 2 バイト符号化を維持する', () => {
       const outPath = join(repository, 'ascii-ctrl.out');
-      const ctrlLine = 'a\u0001\u001b\u001f\u007fb';
+      const ctrlLine = 'a\u0001\u000b\u000c\u001b\u001f\u007fb';
       const nulPrefixedPath = `prefix\u0000${detected}`;
       const twoByteLine = '\u0080\u00e9\u07ff';
       try {
@@ -418,6 +418,40 @@ describe.each(SCANS)('PII 検査: %s', (_label, source, index) => {
         expect(decodedLines).toContain(twoByteLine);
         expect(raw.includes(Buffer.from([0xc2, 0x80, 0xc3, 0xa9, 0xdf, 0xbf]))).toBe(true);
         expect(raw.includes(0x00)).toBe(false);
+      } finally {
+        rmSync(outPath, { force: true });
+      }
+    });
+
+    it('垂直タブ（VT）やフォームフィード（FF）を含むパスを走査入力で正規化して検出しつつ PII_SCAN_UTF16_OUT は保持する', () => {
+      const outPath = join(repository, 'vt-ff.out');
+      const vtBypass = `/${USERS}/johndoe\u000b/../${OTHER}/project`;
+      const ffBypass = `/${USERS}/johndoe\u000c/project`;
+      try {
+        // UTF-8 差分
+        for (const payload of [vtBypass, ffBypass]) {
+          const result = scan(payload);
+          expect(result.status).toBe(1);
+          expect(result.stderr).toContain('PII detected');
+        }
+
+        // UTF-16 差分（PII_SCAN_UTF16_OUT には元の VT/FF を保持する）
+        rmSync(outPath, { force: true });
+        writeFileSync(join(repository, 'staged.txt'), utf16le(`${vtBypass}\n${ffBypass}`, true));
+        const added = spawnSync('git', ['add', 'staged.txt'], { cwd: repository, encoding: 'utf8', env: isolatedGitEnv() });
+        if (added.status !== 0) throw new Error(added.stderr);
+
+        const utf16Result = spawnSync('bash', [scriptPath], {
+          cwd: repository,
+          encoding: 'utf8',
+          env: isolatedGitEnv({ PII_SCAN_UTF16_OUT: outPath }),
+        });
+        expect(utf16Result.status).toBe(1);
+        expect(utf16Result.stderr).toContain('PII detected');
+
+        const decodedLines = readFileSync(outPath, 'utf8').split('\n');
+        expect(decodedLines).toContain(vtBypass);
+        expect(decodedLines).toContain(ffBypass);
       } finally {
         rmSync(outPath, { force: true });
       }

@@ -189,7 +189,7 @@ if ! scan_input=$(mktemp); then
 fi
 old_le=$(mktemp) && old_be=$(mktemp) && new_le=$(mktemp) && new_be=$(mktemp) && new_dec=$(mktemp) && added_dec=$(mktemp) && added_same=$(mktemp) && added_cross=$(mktemp) || { echo "temp file creation failed — abort commit" >&2; exit 1; }
 trap 'rm -f "$scan_input" "$old_le" "$old_be" "$new_le" "$new_be" "$new_dec" "$added_dec" "$added_same" "$added_cross"' EXIT
-if ! (set -o pipefail; git diff --cached --no-color --no-ext-diff --no-textconv --text | tr '\000' ' ' | awk '/^diff --/{h=1; next} /^@@/{h=0; next} h{next} /^\+/{print substr($0, 2)}') > "$scan_input"; then
+if ! (set -o pipefail; git diff --cached --no-color --no-ext-diff --no-textconv --text | tr '\000\013\014' ' ??' | awk '/^diff --/{h=1; next} /^@@/{h=0; next} h{next} /^\+/{print substr($0, 2)}') > "$scan_input"; then
   echo "diff extraction failed — abort commit" >&2
   exit 1
 fi
@@ -352,12 +352,12 @@ while read -r old_blob new_blob; do
       ;;
   esac
   if [ -n "${PII_SCAN_UTF16_OUT:-}" ]; then
-    if ! (set -o pipefail; tee -a "$PII_SCAN_UTF16_OUT" < "$new_dec" | tr '\200-\377' '?') >> "$scan_input"; then
+    if ! (set -o pipefail; tee -a "$PII_SCAN_UTF16_OUT" < "$new_dec" | tr '\013\014\200-\377' '?') >> "$scan_input"; then
       echo "UTF-16 output failed — abort commit" >&2
       exit 1
     fi
   else
-    if ! tr '\200-\377' '?' < "$new_dec" >> "$scan_input"; then
+    if ! tr '\013\014\200-\377' '?' < "$new_dec" >> "$scan_input"; then
       echo "UTF-16 output failed — abort commit" >&2
       exit 1
     fi
