@@ -192,6 +192,8 @@
                 border-left: 4px solid var(--accent);
                 scroll-margin-top: 16px;
             }
+            #s4,
+            #s5-2,
             #s13 {
                 scroll-margin-top: 16px;
             }
@@ -354,8 +356,21 @@
                 }
                 h2,
                 h3,
+                #s4,
+                #s5-2,
                 #s13 {
                     scroll-margin-top: 64px;
+                }
+            }
+            @media print {
+                .sidebar,
+                .nav-toggle {
+                    display: none;
+                }
+                .main {
+                    margin-left: 0;
+                    width: 100%;
+                    max-width: none;
                 }
             }
         </style>
@@ -371,7 +386,7 @@
         >
             ☰ 目次
         </button>
-        <aside class="sidebar" id="sidebar">
+        <nav class="sidebar" id="sidebar" aria-label="目次">
             <div class="side-title">ISO/IEC TS 42119-2<br /><span>初学者向けガイド</span></div>
             <ul>
                 <li>
@@ -470,7 +485,7 @@
                     >
                 </li>
             </ul>
-        </aside>
+        </nav>
         <main class="main">
             <header class="hero">
                 <span class="eyebrow">AIシステムのテスト ・ 初学者向けステップバイステップ</span>
@@ -595,7 +610,9 @@
                         <tr class="even">
                             <td><strong>TS</strong></td>
                             <td><strong>Technical Specification</strong></td>
-                            <td>技術が発展途上で、将来 IS 化を見据えて先行発行される文書</td>
+                            <td>
+                                技術が発展途上である場合や、国際規格（IS）としての合意がまだ得られない場合などに発行される文書（将来 IS 化される可能性がある）
+                            </td>
                         </tr>
                         <tr class="odd">
                             <td>TR</td>
@@ -1484,7 +1501,7 @@
                 の見解であり、本規格自体が法令適合を保証するものではありません。
             </p>
 
-            <h2 id="3-全体の流れをつかむstep-3">3. 全体の流れをつかむ（Step 3）</h2>
+            <h2 id="3-全体の流れをつかむstep-3"><span id="s4" aria-hidden="true"></span>3. 全体の流れをつかむ（Step 3）</h2>
             <p>
                 AIのテストは「作って終わり」ではなく、データ準備から運用監視まで
                 <strong>ライフサイクル全体</strong> に及びます。
@@ -2379,7 +2396,7 @@
                 >
                 配分します。なお、目次には附属書C「リスクアセスメントの例」があり、具体例を示す構成になっています。
             </p>
-            <h3 id="42-リスクベーステストの流れ-">4.2 リスクベーステストの流れ 🟡</h3>
+            <h3 id="42-リスクベーステストの流れ-"><span id="s5-2" aria-hidden="true"></span>4.2 リスクベーステストの流れ 🟡</h3>
             <div class="mermaid-diagram" id="mermaid-diagram-2">
                 <svg
                     id="mmd2"
@@ -7136,18 +7153,18 @@
                                     <rect
                                         class="basic label-container"
                                         style=""
-                                        x="-99.2265625"
+                                        x="-115"
                                         y="-50"
-                                        width="198.453125"
+                                        width="230"
                                         height="100"
                                     ></rect>
                                     <g
                                         class="label"
                                         style=""
-                                        transform="translate(-71.2265625, -36)"
+                                        transform="translate(-95, -36)"
                                     >
                                         <rect></rect>
-                                        <foreignObject width="142.453125" height="72"
+                                        <foreignObject width="190" height="72"
                                             ><div
                                                 xmlns="http://www.w3.org/1999/xhtml"
                                                 style="
@@ -7160,7 +7177,7 @@
                                             >
                                                 <span class="nodeLabel"
                                                     ><p>
-                                                        2025年4月<br />CDが承認されDISへ<br />最終テキスト受領
+                                                        2025年4月<br />CD 承認（30.99）<br />ISO/IEC DTS 42119-2 投票へ
                                                     </p></span
                                                 >
                                             </div></foreignObject
@@ -7435,20 +7452,26 @@
                             <td>学習済みモデルの性能やリスクを確認するテスト</td>
                         </tr>
                         <tr class="even">
-                            <td>ドリフト</td>
+                            <td>データドリフト</td>
                             <td>
-                                運用環境の変化などに伴い入力データの分布が変化する現象（モデル性能の低下につながる場合があるが、性能低下の有無自体は定義に含まれない）
+                                運用環境の変化などに伴い入力データの分布が変化する現象（モデル性能の低下につながる場合があるが、性能低下の有無自体は定義に含まれない）。Step 6 でのデータドリフト／コンセプトドリフトの区別は一般的な機械学習用語に基づく整理であり、発行版 TS の 3.6 項におけるコンセプトドリフトの定義とは異なる
                             </td>
                         </tr>
                         <tr class="odd">
+                            <td>コンセプトドリフト</td>
+                            <td>
+                                入力データの分布自体は変わらないまま、入力と正解ラベルの関係（対象とする概念）が変化する現象。Step 6 での区別は一般的な機械学習用語に基づく整理であり、発行版 TS の 3.6 項におけるコンセプトドリフトの定義とは異なる
+                            </td>
+                        </tr>
+                        <tr class="even">
                             <td>敵対的テスト</td>
                             <td>モデルを誤作動させる意図的な入力に対する耐性の確認</td>
                         </tr>
-                        <tr class="even">
+                        <tr class="odd">
                             <td>V&amp;V</td>
                             <td>Verification and Validation（検証と妥当性確認）</td>
                         </tr>
-                        <tr class="odd">
+                        <tr class="even">
                             <td>リスクベーステスト</td>
                             <td>リスクの優先度に基づいてテストの内容と工数を決める戦略</td>
                         </tr>
@@ -7718,6 +7741,11 @@
                     document.querySelectorAll('.sidebar a[data-target]'),
                 );
                 var headings = Array.prototype.slice.call(document.querySelectorAll('h2[id]'));
+                var map = {};
+                links.forEach(function (a) {
+                    map[a.getAttribute('data-target')] = a;
+                });
+                var activeId = null;
 
                 function syncSidebarState(open) {
                     var isMobile = mq.matches;
@@ -7730,6 +7758,9 @@
                         sb.setAttribute('aria-hidden', 'true');
                     } else {
                         sb.removeAttribute('aria-hidden');
+                    }
+                    if (isOpen && activeId && map[activeId]) {
+                        map[activeId].scrollIntoView({ block: 'nearest' });
                     }
                 }
 
@@ -7780,12 +7811,6 @@
                     });
                 });
 
-                var map = {};
-                links.forEach(function (a) {
-                    map[a.getAttribute('data-target')] = a;
-                });
-
-                var activeId = null;
                 function setActive(id) {
                     if (!id || activeId === id) {
                         return;
@@ -7839,19 +7864,17 @@
                 }
 
                 var rafId = 0;
-                window.addEventListener(
-                    'scroll',
-                    function () {
-                        if (rafId) {
-                            return;
-                        }
-                        rafId = window.requestAnimationFrame(function () {
-                            rafId = 0;
-                            updateActiveFromScroll();
-                        });
-                    },
-                    { passive: true },
-                );
+                function scheduleActiveUpdate() {
+                    if (rafId) {
+                        return;
+                    }
+                    rafId = window.requestAnimationFrame(function () {
+                        rafId = 0;
+                        updateActiveFromScroll();
+                    });
+                }
+                window.addEventListener('scroll', scheduleActiveUpdate, { passive: true });
+                window.addEventListener('resize', scheduleActiveUpdate, { passive: true });
 
                 updateActiveFromScroll();
             })();
