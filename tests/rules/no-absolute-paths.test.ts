@@ -457,6 +457,41 @@ describe.each(SCANS)('PII 検査: %s', (_label, source, index) => {
       }
     });
 
+    it('UTF-16 の差分比較では NUL と空白を区別し、NUL を空白に置換した行を検出する', () => {
+      const repo = mkdtempSync(join(tmpdir(), 'pii-scan-utf16-nul-diff-'));
+      try {
+        const git = (...args: string[]) => {
+          const r = spawnSync('git', args, { cwd: repo, encoding: 'utf8', env: isolatedGitEnv() });
+          if (r.status !== 0) throw new Error(r.stderr);
+          return r;
+        };
+        git('init', '-q');
+        git('config', 'user.email', 'test@example.com');
+        git('config', 'user.name', 'Test');
+
+        const target = join(repo, 'utf16-nul.txt');
+        writeFileSync(target, utf16le(`prefix\u0000${detected}`, true));
+        git('add', 'utf16-nul.txt');
+        git('commit', '-qm', 'initial-nul');
+
+        // 変更なし（NUL のまま）は差分なしとして許可
+        writeFileSync(target, utf16le(`prefix\u0000${detected}`, true));
+        git('add', 'utf16-nul.txt');
+        const unchanged = spawnSync('bash', [scriptPath], { cwd: repo, encoding: 'utf8', env: isolatedGitEnv() });
+        expect(unchanged.status).toBe(0);
+        expect(unchanged.stdout).toContain('PII check passed');
+
+        // NUL を空白へ置換した行は差分として検出
+        writeFileSync(target, utf16le(`prefix ${detected}`, true));
+        git('add', 'utf16-nul.txt');
+        const nulToSpace = spawnSync('bash', [scriptPath], { cwd: repo, encoding: 'utf8', env: isolatedGitEnv() });
+        expect(nulToSpace.status).toBe(1);
+        expect(nulToSpace.stderr).toContain('PII detected');
+      } finally {
+        rmSync(repo, { recursive: true, force: true });
+      }
+    });
+
     it('UTF-16 の差分比較はバイト順変換で内容が完全一致する場合は許可し、新規追記がある場合は検出する', () => {
       const repo = mkdtempSync(join(tmpdir(), 'pii-scan-utf16-endian-diff-'));
       try {

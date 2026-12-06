@@ -90,8 +90,8 @@ decode_utf16='
   }
   function put(o, u) {
     if (u >= 55296 && u <= 57343) u = 65533
-    if (u == 0) u = 32
-    if (u < 128) buf[o] = buf[o] sprintf("%c", u)
+    if (u == 0) buf[o] = buf[o] sprintf("%c", 255)
+    else if (u < 128) buf[o] = buf[o] sprintf("%c", u)
     else if (u < 2048) buf[o] = buf[o] sprintf("%c%c", 192 + int(u / 64), 128 + (u % 64))
     else if (u < 65536) buf[o] = buf[o] sprintf("%c%c%c", 224 + int(u / 4096), 128 + int((u % 4096) / 64), 128 + (u % 64))
     else buf[o] = buf[o] sprintf("%c%c%c%c", 240 + int(u / 262144), 128 + int(u / 4096) % 64, 128 + int(u / 64) % 64, 128 + (u % 64))
@@ -230,12 +230,12 @@ while read -r old_blob new_blob; do
       ;;
   esac
   if [ -n "${PII_SCAN_UTF16_OUT:-}" ]; then
-    if ! (set -o pipefail; tee -a "$PII_SCAN_UTF16_OUT" < "$new_dec" | tr '\013\014\200-\377' '?') >> "$scan_input"; then
+    if ! (set -o pipefail; tr '\377' ' ' < "$new_dec" | tee -a "$PII_SCAN_UTF16_OUT" | tr '\013\014\200-\377' '?') >> "$scan_input"; then
       echo "UTF-16 output failed — abort commit" >&2
       exit 1
     fi
   else
-    if ! tr '\013\014\200-\377' '?' < "$new_dec" >> "$scan_input"; then
+    if ! (set -o pipefail; tr '\377' ' ' < "$new_dec" | tr '\013\014\200-\377' '?') >> "$scan_input"; then
       echo "UTF-16 output failed — abort commit" >&2
       exit 1
     fi
