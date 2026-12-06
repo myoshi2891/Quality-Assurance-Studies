@@ -327,6 +327,76 @@ describe.each(SCANS)('PII 検査: %s', (_label, source, index) => {
       }
     });
 
+    it('BOM なし UTF-16 ファイルは既定で両方のバイト順を走査し、PII_SCAN_UTF16_ENDIAN 指定時は指定側のみ使用する（BOM 付きは BOM を優先）', () => {
+      // BOM なし UTF-16BE のバイト列は BE 解釈で PII になるが LE 解釈では非 ASCII 文字のみ
+      writeFileSync(join(repository, 'staged.txt'), utf16be(detected, false));
+      const addedBe = spawnSync('git', ['add', 'staged.txt'], { cwd: repository, encoding: 'utf8', env: isolatedGitEnv() });
+      if (addedBe.status !== 0) throw new Error(addedBe.stderr);
+
+      const defaultBoth = spawnSync('bash', [scriptPath], { cwd: repository, encoding: 'utf8', env: isolatedGitEnv() });
+      expect(defaultBoth.status).toBe(1);
+      expect(defaultBoth.stderr).toContain('PII detected');
+
+      const onlyLe = spawnSync('bash', [scriptPath], {
+        cwd: repository,
+        encoding: 'utf8',
+        env: isolatedGitEnv({ PII_SCAN_UTF16_ENDIAN: 'le' }),
+      });
+      expect(onlyLe.status).toBe(0);
+      expect(onlyLe.stdout).toContain('PII check passed');
+
+      const onlyBe = spawnSync('bash', [scriptPath], {
+        cwd: repository,
+        encoding: 'utf8',
+        env: isolatedGitEnv({ PII_SCAN_UTF16_ENDIAN: 'be' }),
+      });
+      expect(onlyBe.status).toBe(1);
+      expect(onlyBe.stderr).toContain('PII detected');
+
+      // BOM なし UTF-16LE のバイト列は BE 指定で誤検出を避けつつ、LE 指定では検出する
+      writeFileSync(join(repository, 'staged.txt'), utf16le(detected, false));
+      const addedLe = spawnSync('git', ['add', 'staged.txt'], { cwd: repository, encoding: 'utf8', env: isolatedGitEnv() });
+      if (addedLe.status !== 0) throw new Error(addedLe.stderr);
+
+      const skipOppositeLe = spawnSync('bash', [scriptPath], {
+        cwd: repository,
+        encoding: 'utf8',
+        env: isolatedGitEnv({ PII_SCAN_UTF16_ENDIAN: 'be' }),
+      });
+      expect(skipOppositeLe.status).toBe(0);
+      expect(skipOppositeLe.stdout).toContain('PII check passed');
+
+      const detectLe = spawnSync('bash', [scriptPath], {
+        cwd: repository,
+        encoding: 'utf8',
+        env: isolatedGitEnv({ PII_SCAN_UTF16_ENDIAN: 'le' }),
+      });
+      expect(detectLe.status).toBe(1);
+      expect(detectLe.stderr).toContain('PII detected');
+
+      // BOM 付きファイルでは PII_SCAN_UTF16_ENDIAN より BOM のバイト順を優先する
+      writeFileSync(join(repository, 'staged.txt'), utf16be(detected, true));
+      const addedBomBe = spawnSync('git', ['add', 'staged.txt'], { cwd: repository, encoding: 'utf8', env: isolatedGitEnv() });
+      if (addedBomBe.status !== 0) throw new Error(addedBomBe.stderr);
+
+      const bomWins = spawnSync('bash', [scriptPath], {
+        cwd: repository,
+        encoding: 'utf8',
+        env: isolatedGitEnv({ PII_SCAN_UTF16_ENDIAN: 'le' }),
+      });
+      expect(bomWins.status).toBe(1);
+      expect(bomWins.stderr).toContain('PII detected');
+
+      // 不正な PII_SCAN_UTF16_ENDIAN 値は fail closed で拒否する
+      const invalidEndian = spawnSync('bash', [scriptPath], {
+        cwd: repository,
+        encoding: 'utf8',
+        env: isolatedGitEnv({ PII_SCAN_UTF16_ENDIAN: 'invalid' }),
+      });
+      expect(invalidEndian.status).toBe(1);
+      expect(invalidEndian.stderr).toContain('PII_SCAN_UTF16_ENDIAN');
+    });
+
     it('UTF-16 サロゲートペアを正しい UTF-8 に結合して PII_SCAN_UTF16_OUT へ出力し検出する', () => {
       const outPath = join(repository, 'surrogate.out');
       const supplementaryPath = `/${USERS}/\u{20BB7}\u91ce/\u{1F600}/project`;
@@ -487,6 +557,47 @@ describe.each(SCANS)('PII 検査: %s', (_label, source, index) => {
         const nulToSpace = spawnSync('bash', [scriptPath], { cwd: repo, encoding: 'utf8', env: isolatedGitEnv() });
         expect(nulToSpace.status).toBe(1);
         expect(nulToSpace.stderr).toContain('PII detected');
+      } finally {
+        rmSync(repo, { recursive: true, force: true });
+      }
+    });
+
+    it('NUL 非含有の旧ファイルに含まれる生の 0xff バイトと UTF-16 の U+0000 を区別して検出し、旧ファイルの生バイト比較を保持する', () => {
+      const repo = mkdtempSync(join(tmpdir(), 'pii-scan-utf16-ff-nul-'));
+      try {
+        const git = (...args: string[]) => {
+          const r = spawnSync('git', args, { cwd: repo, encoding: 'utf8', env: isolatedGitEnv() });
+          if (r.status !== 0) throw new Error(r.stderr);
+          return r;
+        };
+        git('init', '-q');
+        git('config', 'user.email', 'test@example.com');
+        git('config', 'user.name', 'Test');
+        git('config', 'core.autocrlf', 'true');
+
+        const target = join(repo, 'mixed.txt');
+        // 旧ファイルは NUL 非含有で生の 0xff バイトを含む
+        writeFileSync(target, Buffer.concat([Buffer.from('prefix'), Buffer.from([0xff]), Buffer.from(`${detected}\n`)]));
+        git('add', 'mixed.txt');
+        git('commit', '-qm', 'initial-raw-ff');
+
+        // 0xff の位置を UTF-16 の U+0000 へ変更 → 変更行として検出する
+        writeFileSync(target, utf16le(`prefix\u0000${detected}`, true));
+        git('add', 'mixed.txt');
+        const ffToNul = spawnSync('bash', [scriptPath], { cwd: repo, encoding: 'utf8', env: isolatedGitEnv() });
+        expect(ffToNul.status).toBe(1);
+        expect(ffToNul.stderr).toContain('PII detected');
+
+        // 行末直前に U+0000 を追加した場合も autocrlf=true 下で CRLF 正規化されず検出する
+        writeFileSync(target, Buffer.from(`${detected}\n`));
+        git('add', 'mixed.txt');
+        git('commit', '-qm', 'plain-eol');
+
+        writeFileSync(target, utf16le(`${detected}\u0000`, true));
+        git('add', 'mixed.txt');
+        const eolNul = spawnSync('bash', [scriptPath], { cwd: repo, encoding: 'utf8', env: isolatedGitEnv() });
+        expect(eolNul.status).toBe(1);
+        expect(eolNul.stderr).toContain('PII detected');
       } finally {
         rmSync(repo, { recursive: true, force: true });
       }
