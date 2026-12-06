@@ -11,6 +11,7 @@
 | 情報基準日 | 2026年11月29日 |
 | 主な参照元 | <a href="https://swagger.io/" target="_blank" rel="noopener noreferrer">https://swagger.io/</a> ・ OpenAPI Initiative 公式仕様 ・ 各ツールの公式リポジトリ（第15章に全 URL） |
 | 図解の方針 | フローチャートは Mermaid、図解・比較は Markdown の表で表現しています |
+| 外部リンクの表記方針 | 本ガイドの外部リンク（上の「主な参照元」および本文・第15章の外部 URL）は、`CLAUDE.md` の「移行作業ルール > 外部リンク」（`target="_blank" rel="noopener noreferrer"` の付与）を優先し、標準 Markdown 記法原則の例外として `.markdownlint.json` の `MD033` で許可されたインライン HTML の `<a>` タグを使用しています |
 | ゴール | 読み終えたときに「OpenAPI を書ける」「Swagger UI で API を試せる」「自分のフレームワークで自動生成できる」「本番公開の注意点を説明できる」状態になること |
 
 ---
@@ -424,6 +425,27 @@ components:
         dueDate:
           type: [string, "null"]
           format: date
+    TodoCreate:
+      type: object
+      required: [title]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        dueDate:
+          type: [string, "null"]
+          format: date
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          examples: [validation_error]
+        message:
+          type: string
+          examples: [title は必須です]
 ```
 
 ```mermaid
@@ -448,15 +470,20 @@ flowchart LR
 
 ### ステップ7：認証（security）を宣言する
 
-「Bearer トークン（JWT など）で認証する」ことを宣言します。
+「Bearer トークン（JWT など）で認証する」ことを宣言します。`securitySchemes` はトップレベルの `components:` を重複定義せず、**ステップ6 で書いた既存の `components:` 配下（`schemas:` と同じ階層）に追加**して既存のスキーマ定義を保持します。
 
 ```yaml
-components:
+  # ステップ6 の既存 components: 配下（schemas: と同じ 2 スペース字下げ）に追加
   securitySchemes:
     bearerAuth:
       type: http
       scheme: bearer
       bearerFormat: JWT
+```
+
+続けて、トップレベルに `security` を追加します。
+
+```yaml
 security:
   - bearerAuth: []
 ```
