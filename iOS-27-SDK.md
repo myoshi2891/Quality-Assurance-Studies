@@ -138,12 +138,12 @@ Xcode のバージョンごとに、使える macOS、含まれる SDK、動か�
 | 27.1 | macOS Tahoe 26.6 以降 | iOS 27.1 | iOS 15〜27 | iOS 17 以降 | 6.4 |
 | 27 | macOS Tahoe 26.6 以降 | iOS 27 | iOS 15〜27 | iOS 17 以降 | 6.4 |
 | 26.6 | macOS Tahoe 26.2〜26.x | iOS 26.5 | iOS 15〜26.5 | iOS 15 以降 | 6.3 |
-| 26 | macOS Sequoia 15.6 以降 | iOS 26 | iOS 15〜26 | iOS 15 | 6.2 |
+| 26 | macOS Sequoia 15.6〜macOS Tahoe 26.x | iOS 26 | iOS 15〜26 | iOS 15 以降 | 6.2 |
 
 この表から分かることが3つあります。
 
 1. **27 系の Xcode は macOS Tahoe 26.6 以降が必須です。** Mac が古い OS のままだと Xcode 27 は入りません。
-2. **Xcode 27 は、iOS 15・16 の実機やシミュレータでのデバッグができません。** アプリの対象としては iOS 15 まで指定できますが、動作確認ができるのは iOS 17 以降です。iOS 15・16 の端末でデバッグしたい場合は Xcode 26.x が必要ですが、Swift 6.4 の新構文や iOS 27 SDK の API を使うソースはそのままではビルドできず、Xcode 26 で作ったビルドは Xcode 27 で生成したバイナリの検証にはなりません。Xcode 27 のバイナリを iOS 15・16 の実機で検証するには、4.4 の TestFlight を使う方法を参照してください。
+2. **Xcode 27 は、iOS 15・16 の実機やシミュレータでのデバッグができません。** アプリの対象としては iOS 15 まで指定できますが、動作確認ができるのは iOS 17 以降です。iOS 15・16 の端末でデバッグしたい場合は Xcode 26.x が必要ですが、Swift 6.4 の新構文や iOS 27 SDK の API を使うソースはそのままではビルドできず、Xcode 26 で作ったビルドは Xcode 27 で生成したバイナリの検証にはなりません。Xcode 27 のバイナリを iOS 15・16 の実機で検証するには 4.4 を参照してください（現行の TestFlight アプリは iOS 16 以降が必要なため、iOS 15 端末では対応版の TestFlight がすでに利用できるかを確認し、利用できない場合は Ad Hoc 配布などの代替配布手段を使います）。
 3. **今日時点の安定版は Xcode 27.2 です。** 新規の学習や開発では、安定版の Xcode 27.2 を使います。
 
 ### 2.3 「27.1 RC」という表記について
@@ -261,7 +261,7 @@ xcrun --sdk iphoneos --show-sdk-version
 swift --version
 ```
 
-> 注意：`xcrun --sdk iphoneos --show-sdk-version` が示すのは、ローカルのコマンドラインで現在選ばれている SDK です。提出要件（iOS 27 SDK 以降）を満たしているかは、実際に提出するアーカイブのビルドに使われた SDK（アーカイブ内の `Info.plist` の `DTSDKName` や、Xcode・CI・Xcode Cloud のビルド設定）で確認してください。
+> 注意：`xcrun --sdk iphoneos --show-sdk-version` が示すのは、ローカルのコマンドラインで現在選ばれている SDK です。提出要件（iOS 27 SDK 以降）を満たしているかは、実際に提出するアーカイブのビルドに使われた SDK（アーカイブ直下の `Info.plist` ではなく、ビルド済みアプリ内の `Products/Applications/<App>.app/Info.plist` に記録される `DTSDKName` や、Xcode・CI・Xcode Cloud のビルド設定）で確認してください。
 
 **手順5：Xcode が複数入っている場合は、使う版を切り替えます。**
 
@@ -281,7 +281,7 @@ sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
 |---|---|---|
 | Xcode が起動しない | macOS が 26.6 より古い | macOS を更新する |
 | `xcodebuild -version` が古い版を返す | 古い Xcode が選ばれている | `xcode-select -s` で切り替える |
-| iOS 15・16 の実機で動作確認できない | Xcode 27 は実機デバッグが iOS 17 以降（また Xcode 26.6 は macOS 27 では非対応） | Xcode 26 でデバッグする場合は対応する macOS 26 環境を維持するか、Xcode 27 のビルドを TestFlight 経由で実機実行（デバッグなし）で確認する【公式】 |
+| iOS 15・16 の実機で動作確認できない | Xcode 27 は実機デバッグが iOS 17 以降（また Xcode 26.6 は macOS 27 では非対応） | Xcode 26 でデバッグする場合は対応する macOS 26 環境を維持するか、Xcode 27 のビルドを TestFlight（現行アプリは iOS 16 以降必須。iOS 15 端末で対応版が使えない場合は Ad Hoc 配布）経由で実機実行（デバッグなし）で確認する（4.4 参照）【公式】 |
 | Xcode Cloud で 27.1 SDK が使われない | 既定の環境が 27.0 のままの時期があった | ワークフローで環境を 27.1 に手動指定する【開発者フォーラム：2026年10月の報告】 |
 
 最後の行は、Apple Developer Forums に投稿された事例です。Xcode Cloud の既定環境は変わる可能性があるため、現在の状態はワークフロー設定画面で確認してください【要確認】。
@@ -343,7 +343,7 @@ Apple 公式の表から、Xcode 27 系の数字を読み取ります【公式�
 | 実機デバッグ | iOS 17 以降 | 動作確認ができる端末の iOS |
 | シミュレータ | iOS 17 以降 | Mac 上で動作確認できる iOS |
 
-ここで注意してください。「iOS 15 を最低対応にできる」ことと、「iOS 15 の端末で Xcode 27 から動作確認できる」ことは別です。iOS 15・16 の端末まで対応する場合は、動作確認に別の手段（Xcode 26.x の併用や、TestFlight での実機配布など）を用意する必要があります。
+ここで注意してください。「iOS 15 を最低対応にできる」ことと、「iOS 15 の端末で Xcode 27 から動作確認できる」ことは別です。iOS 15・16 の端末まで対応する場合は、動作確認に別の手段（Xcode 26.x の併用や、TestFlight・Ad Hoc 配布での実機検証など）を用意する必要があります。なお、現行の TestFlight アプリは iOS 16 以降が必要です。iOS 15 端末で Xcode 27 のバイナリを確認する場合は、対応版の TestFlight がすでに利用できるかを確認し、利用できない場合は Ad Hoc 配布（UDID 登録済み端末向けに書き出した `.ipa` を Finder や Apple Configurator などでインストールする方法）を代替手段として使ってください。
 
 ### 4.5 コードで見る：利用可否の分岐
 
@@ -459,7 +459,7 @@ iOS 27 SDK のリリースノートには、「最新 SDK でビルドしたア�
 
 | 条件 | 内容 |
 |---|---|
-| 起動画面（Launch Screen）が必須 | 27.0 SDK でビルドする iOS・iPadOS アプリは、Info.plist に `UILaunchStoryboardName`、`UILaunchStoryboards`、`UILaunchScreen`、`UILaunchScreens` のいずれかが必要。ない場合、App Store が 27.0 SDK でビルドしたアプリの受付を始めた時点で拒否される |
+| 起動画面（Launch Screen）が必須 | iOS 27.0 SDK 以降（27.2 SDK を含む）でビルドする iOS・iPadOS アプリは、Info.plist に `UILaunchStoryboardName`、`UILaunchStoryboards`、`UILaunchScreen`、`UILaunchScreens` のいずれかが必要。ない場合、App Store が iOS 27.0 SDK 以降でビルドしたアプリの受付を始めた時点で拒否される |
 | シーンベースのライフサイクルが必須 | iOS 27 SDK でビルドしたアプリは、UIKit の「シーンベースのライフサイクル」に移行していないと iOS 27 以降で起動に失敗する（iOS 26 以前では未移行のままでも起動できる） |
 
 📖 このセクションで登場した用語
@@ -1120,7 +1120,7 @@ Xcode 27 の Live Previews にあるサイズ変更のハンドルで、プレ�
 | 質問 | 答え |
 |---|---|
 | 画面に表示された iOS のバージョンは、何の数字か | 実行しているシミュレータまたは端末の iOS（3つの数字のうちの「利用者の端末」） |
-| ビルドに使った SDK の版は、どこで確かめるか | 提出用アーカイブの `Info.plist`（`DTSDKName`）やビルド設定で確認する。ローカル CLI で選択中の SDK は `xcrun --sdk iphoneos --show-sdk-version`（第3章） |
+| ビルドに使った SDK の版は、どこで確かめるか | 提出用アーカイブ内アプリの `Products/Applications/<App>.app/Info.plist`（`DTSDKName`。アーカイブ直下の `Info.plist` ではない）やビルド設定で確認する。ローカル CLI で選択中の SDK は `xcrun --sdk iphoneos --show-sdk-version`（第3章） |
 | iOS 17 より古い端末を対象にしたい場合、何が増えるか | `@Observable` を使えなくなる。別の書き方が必要になる |
 
 📖 このセクションで登場した用語
