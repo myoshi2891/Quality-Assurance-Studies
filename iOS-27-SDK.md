@@ -207,7 +207,9 @@ Xcode は容量が大きく、インストールに時間がかかります。�
 
 ```mermaid
 flowchart TD
-    S1["Step 1 Mac の macOS バージョンを確認"] --> EQ1{"macOS Tahoe 26.6 以降か"}
+    S1["Step 1 Mac のチップと macOS バージョンを確認"] --> EQ0{"Apple シリコン搭載の Mac か"}
+    EQ0 -->|いいえ Intel Mac| NOINTEL["別のビルド用マシン（Apple シリコン Mac など）を用意"]
+    EQ0 -->|はい| EQ1{"macOS Tahoe 26.6 以降か"}
     EQ1 -->|はい| S2["Step 2 Xcode 27.2 をインストール"]
     EQ1 -->|いいえ| S1B["macOS をアップデート"]
     S1B --> S2
@@ -221,15 +223,16 @@ flowchart TD
 
 各ノードの意味：
 
-- 「macOS Tahoe 26.6 以降か」（ひし形）：Xcode 27 系の必須条件を判定します【公式】
+- 「Apple シリコン搭載の Mac か」（ひし形）：Xcode 27 の実行環境を確認します。Intel Mac では Xcode 27 を利用できないため、別のビルド用マシンが必要です
+- 「macOS Tahoe 26.6 以降か」（ひし形）：Apple シリコン搭載 Mac が Xcode 27 系の macOS 必須条件を満たすか判定します【公式】
 - 「Xcode 27.2 をインストール」：Mac App Store、または Apple Developer のダウンロードページから入れます
 - 「初回起動でコンポーネントを導入」：初めて起動すると、追加部品の導入を求められるので許可します
 - 「xcode-select で切り替える」：Xcode を複数入れている場合に、どの Xcode を使うか指定します
 
 ### 3.3 手順（ステップバイステップ）
 
-**手順1：Mac の macOS バージョンを確認します。**
-画面左上の Apple メニューから「このMacについて」を開き、macOS のバージョンを見ます。26.6 より古い場合は「システム設定」の「一般」にある「ソフトウェアアップデート」で更新します。
+**手順1：Mac のチップと macOS バージョンを確認します。**
+画面左上の Apple メニューから「このMacについて」を開き、チップが Apple シリコンであることと macOS のバージョンを見ます。Intel Mac の場合は Xcode 27 を入れられないため、別のビルド用マシンを用意してください。Apple シリコン搭載 Mac で macOS が 26.6 より古い場合は、「システム設定」の「一般」にある「ソフトウェアアップデート」で更新します。
 
 **手順2：Xcode 27.2 をインストールします。**
 Apple 公式ページの案内では、Xcode は Mac App Store から入れます。ベータ版を試したい場合は、Apple Developer の「ダウンロード」ページを使います【公式】。
@@ -278,7 +281,7 @@ sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
 |---|---|---|
 | Xcode が起動しない | macOS が 26.6 より古い | macOS を更新する |
 | `xcodebuild -version` が古い版を返す | 古い Xcode が選ばれている | `xcode-select -s` で切り替える |
-| iOS 15・16 の実機で動作確認できない | Xcode 27 は実機デバッグが iOS 17 以降 | Xcode 26.x を別に入れて使い分ける【公式】 |
+| iOS 15・16 の実機で動作確認できない | Xcode 27 は実機デバッグが iOS 17 以降（また Xcode 26.6 は macOS 27 では非対応） | Xcode 26 でデバッグする場合は対応する macOS 26 環境を維持するか、Xcode 27 のビルドを TestFlight 経由で実機実行（デバッグなし）で確認する【公式】 |
 | Xcode Cloud で 27.1 SDK が使われない | 既定の環境が 27.0 のままの時期があった | ワークフローで環境を 27.1 に手動指定する【開発者フォーラム：2026年10月の報告】 |
 
 最後の行は、Apple Developer Forums に投稿された事例です。Xcode Cloud の既定環境は変わる可能性があるため、現在の状態はワークフロー設定画面で確認してください【要確認】。
@@ -448,7 +451,7 @@ flowchart TD
 | App Store の素材 | 新しい製品ページのヘッダと検索結果用の素材が用意されている |
 | macOS 27 | Apple シリコン専用。Intel Mac と Rosetta をサポートする最後の版は macOS 26 |
 
-また、iPhone Duo 向けのスクリーンショットが2027年4月以降の提出で必要になるという記述が、開発者コミュニティの資料にあります。ただし、私が確認できた範囲では Apple の公式ページに明記を見つけられていません【要確認】。
+また、2027年4月以降の提出では、iOS 27.1 SDK 以降を使用してビルドしたアプリについて iPhone Duo 向けのスクリーンショットが必要になります【公式】。
 
 ### 5.6 iOS 27 SDK でビルドしたアプリに必要な追加の条件
 
@@ -571,7 +574,7 @@ Apple Intelligence の機能は、対応する地域・端末でのみ使えま�
 |---|---|---|
 | `@State` がマクロになった | 初期値の式（例：`Model()`）を、画面が作り直されるたびに実行しなくなる | iOS 17 相当まで同じ動作になる【公式】 |
 | `ViewBuilder` が `ContentBuilder` に | ビルド時間の短縮が目的 | 名前の変更に伴う互換性の注意が TN3211 にある【公式】 |
-| Document API の拡張 | `ReadableDocument` `WritableDocument` `Document` が追加。`FileDocument` は非推奨に | 新規アプリは新しい方を使う【公式】 |
+| Document API の拡張 | `ReadableDocument` `WritableDocument` `Document` が追加。`FileDocument` は非推奨に | `Document` は iOS 27 以降で利用可能なため、古い iOS を対象とするアプリでは無条件に `FileDocument` を置き換えられない。古い対象では既存の Document API を維持するか、別実装を用意する【公式】 |
 | ツールバー | `visibilityPriority`、`topBarPinnedTrailing` などが追加 | 狭い画面で重要なボタンを残す用途【公式：WWDC26】 |
 | `AsyncImage` | ダウンロードした画像を HTTP キャッシュの規則で自動保存する | 画像が更新されない場合、サーバー側のキャッシュ設定も確認する【公式】 |
 | `TabView` | 選択中のタブが「見えているタブ」でないとクラッシュしうる | 非表示タブを選択状態にしない【公式】 |
@@ -624,7 +627,7 @@ struct StickerPageView: View {
 | 領域 | 変更 | 補足 |
 |---|---|---|
 | Background Assets | 言語ごとのアセットパック（追加データのまとまり）を、利用者の言語に合わせて配信 | 容量削減に役立つ【公式】 |
-| On Demand Resources | 非推奨になり、Background Assets への移行が案内された | 既存アプリで使っていれば移行を計画する【公式】 |
+| On Demand Resources | 非推奨になり、Background Assets への移行が案内された。2027年初頭から、新規アプリおよび同機能を一度も使ったことがないアプリでは On Demand Resources を含むアップロードが App Store Connect で拒否される | 新規アプリや未使用アプリでは採用しない。すでに使用している既存アプリは Background Assets への移行を計画する【公式】 |
 | MetricKit | Swift 向けの新しい `MetricManager` が追加。従来の `MXMetricManager` は新規採用が非推奨 | `AsyncStream` で計測レポートを受け取れる【公式】 |
 | StoreKit | 定期購入のバンドルやスイートの型、コード引き換え完了時の `VerificationResult` | アプリ内課金を扱う場合に確認【公式】 |
 | ネットワーク | 一部のシステム処理で、TLS 1.2 以上と ATS 要件を満たすサーバーのみ接続可 | MDM 管理環境などに影響【公式】 |
@@ -1107,7 +1110,7 @@ Xcode の上部で iPhone のシミュレータを選び、実行ボタン（⌘
 Xcode 27 の Live Previews にあるサイズ変更のハンドルで、プレビューの大きさを変えます。縦長・横長・正方形に近い形で、文字が切れないか確認します【公式：WWDC26「What's new in SwiftUI」】。
 
 **手順6：利用可否の分岐を追加します。**
-第4章の `View` 拡張（`glassCard()` と `adaptiveCard()` の両方）を `ContentView.swift` の末尾に追加し、カウント表示に `.adaptiveCard()` を付けてみます。デプロイメントターゲットを下げた場合の動作の違いを、コンパイルエラーと実行結果で確かめられます。
+第4章の `View` 拡張（`glassCard()` と `adaptiveCard()` の両方）を `ContentView.swift` の末尾に追加し、カウント表示に `.adaptiveCard()` を付けてみます。`#available` の分岐はデプロイメントターゲットではなく**実行時の OS** で決まるため、デプロイメントターゲットを下げたうえで iOS 17〜25 のシミュレータと iOS 26 以降のシミュレータの両方で実行し、`#available` の両分岐（従来の素材表示と `glassCard()`）を確かめます（iOS 27 シミュレータ上で実行するだけでは、デプロイメントターゲットを下げても `glassCard()` 側が選ばれます）。
 
 **手順7：Git に保存します。**
 動いた状態を記録しておくと、後で実験を戻せます。
