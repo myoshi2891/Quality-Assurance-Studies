@@ -823,7 +823,7 @@ docker run -p 8080:8080 \
 |---|---|---|
 | `docExpansion` | 初期の展開状態（`list` / `full` / `none`） | 大きな API は `none` で見通しを良くする |
 | `persistAuthorization` | リロードしても認証入力を保持する | 開発中のトークン入力の手間を減らす |
-| `supportedSubmitMethods` | Try it out を許可するメソッドを制限する | `delete` を無効にして誤操作を防ぐ |
+| `supportedSubmitMethods` | Try it out を許可するメソッドを制限する | `delete` を無効にして誤操作を防ぐ。公開用本番ドキュメント（第11章 S5）では空リスト `[]` を指定して Try it out を無効化する |
 | `tryItOutEnabled` | 最初から Try it out を有効にする | 検証用ページ |
 
 > ℹ️ **補足**　OpenAPI 3.2 の `query` メソッドが、Swagger UI の `supportedSubmitMethods` 既定値に含まれるよう修正されたのは 5.32.15（2026-09-04）です。新機能は**ツールの版**によって利用可否が変わる典型例です。
@@ -1159,7 +1159,7 @@ paths:
           description: 検索結果
 ```
 
-> ℹ️ **補足**　`kind` に入れられる値は、OpenAPI Initiative の登録簿（レジストリ）で管理されます。具体的な値は最新のレジストリで確認してください。
+> ℹ️ **補足**　OpenAPI 3.2.1 では `kind` に任意の文字列を指定できます。OpenAPI Initiative の登録簿（レジストリ）は許可される値を制限するものではなく、一般的な値を一覧化したものです。代表的な値は最新のレジストリで確認してください。
 
 ### 10-3. 3.1 から 3.2 へ上げる手順
 
@@ -1214,7 +1214,7 @@ flowchart TB
     S2{"ドキュメントの読者は<br/>誰か"}:::q
     S3["無効化する<br/>または認証の背後に置く"]:::ng
     S4["社内 SSO・VPN 越しに公開<br/>読み取り専用で運用"]:::mid
-    S5["公開用に切り出した<br/>OpenAPI だけを公開"]:::ok
+    S5["公開用に切り出した<br/>OpenAPI だけを公開<br/>supportedSubmitMethods: [] で Try it out 無効"]:::ok
     S6["非公開の開発・検証環境のみ<br/>Try it out を許可"]:::ok
     S1 -- "はい（本番環境）" --> S2
     S1 -- "いいえ（開発・検証環境）" --> S1b
