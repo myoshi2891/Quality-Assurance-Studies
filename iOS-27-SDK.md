@@ -1,5 +1,7 @@
 # iOS 最新SDK 入門ガイド（Xcode 27.2 / iOS 27.2 SDK / Swift 6.4）
 
+(最終更新日: 2026-12-08)
+
 > **情報基準日：2026年12月3日**
 > 対象読者：iOSアプリ開発をこれから始める方、または Xcode 26 から Xcode 27 へ移行する方
 > 読み終えたときのゴール：「SDKとは何か」を説明でき、Xcode 27 の環境を整え、2027年4月の提出要件に向けて何をすべきか判断できる
@@ -610,8 +612,8 @@ struct StickerPageView: View {
     let title: String
 
     init(title: String) {
-        self.page = StickerPage(title: title)
         self.title = title
+        self.page = StickerPage(title: title)
     }
 
     var body: some View {
