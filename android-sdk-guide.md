@@ -1,5 +1,7 @@
 # Android 最新 SDK 完全ガイド（初学者向け・2026年12月3日時点）
 
+(最終更新日: 2026-12-08)
+
 > **このガイドの目的**
 > Android の「最新 SDK」とは何か、いま何が最新なのか、アプリ開発者は何をすればよいのかを、ステップバイステップで理解できるようにします。
 >
@@ -19,7 +21,7 @@
 6. [Google Play のターゲット API 要件](#6-google-play-のターゲット-api-要件)
 7. [SDK Platform-Tools 37.0.x と adb](#7-sdk-platform-tools-370x-と-adb)
 8. [SDK Platform リリースノートの読み方と注意点](#8-sdk-platform-リリースノートの読み方と注意点)
-9. [Android Management API（AMAPI）SDK](#9-android-management-apiamapi-sdk)
+9. [Android Management API（AMAPI）SDK](#9-android-management-apiamapisdk)
 10. [開発環境の最新状況](#10-開発環境の最新状況)
 11. [ハンズオン: Android 17 に対応する8ステップ](#11-ハンズオン-android-17-に対応する8ステップ)
 12. [QA 観点チェックリスト](#12-qa-観点チェックリスト)
@@ -271,7 +273,7 @@ Android Developers Blog は、Android 17 を「**オペレーティングシス�
 | 項目 | 内容 |
 |---|---|
 | **アプリのメモリ上限** | 端末の総 RAM に基づく上限が導入される。全アプリに影響（targetSdk を問わない） |
-| 影響の確認方法 | `ApplicationExitInfo.getDescription` に `MemoryLimiter:AnonSwap` が含まれるか確認 |
+| 影響の確認方法 | Android 17.0 / 17.1（API 37.0 / 37.1）では `ApplicationExitInfo.getDescription()` に `MemoryLimiter:AnonSwap` が含まれるかを確認できる。Android 17 QPR2 以降（API 37.2 以上）では説明文テキストに依存せず、`ApplicationExitInfo.getReason()` が `REASON_MEMORY_LIMITER` を返すことで判定する |
 | テスト方法 | `adb` の `am memory-limiter` コマンド群で上限の調整や無視ができる |
 | **ProfilingManager の新トリガー** | システムの強制措置（メモリ超過による終了など）の**直前**にデバッグデータを収集できる |
 | **JobDebugInfo** | JobScheduler のジョブが「なぜ動かないか」「どれだけ動いたか」を調べやすくなる |
@@ -299,7 +301,7 @@ Android Developers Blog は、Android 17 を「**オペレーティングシス�
 
 | 変更 | 内容 |
 |---|---|
-| **SMS ワンタイムパスワード保護の拡大** | SMS Retriever 形式に加えて **WebOTP 形式**にも保護が適用される。SMS を直接読んで OTP を取り出しているアプリは、**SMS Retriever または SMS User Consent API** へ移行が必要 |
+| **SMS ワンタイムパスワード保護の拡大** | SMS Retriever 形式や **WebOTP 形式**に加えて、API 37 の変更ではどちらの形式にも該当しない通常の OTP メッセージも、受信後 **3 時間**は多くのアプリから参照できなくなる場合がある。SMS を直接読んで OTP を取り出しているアプリは、**SMS Retriever または SMS User Consent API** へ移行が必要 |
 | **Android Keystore のキー数制限** | API 37 対象の非システムアプリは **5万個**、それ以外は 20万個まで |
 | **クロスプロファイルのループバック通信** | 既定で**ブロック** |
 | **暗黙的な URI 権限付与の制限** | Android 18 以降はシステムが自動付与しなくなる予定。明示的な付与を推奨 |
@@ -706,7 +708,7 @@ Step 4〜6 で確認した項目に加えて、**API 37 を対象にしたとき
 |---|---|
 | 内部テスト → クローズドテスト | 少人数で先に検証。Android Studio からテストトラックへアップロードする機能（プレビュー系列）もある |
 | 段階的ロールアウト | 少しずつ公開範囲を広げる |
-| 監視 | クラッシュ率、ANR、メモリ関連の終了（`MemoryLimiter:AnonSwap`）を確認 |
+| 監視 | クラッシュ率、ANR、メモリ関連の終了（API 37.0 / 37.1 では `MemoryLimiter:AnonSwap`、API 37.2 以降では `REASON_MEMORY_LIMITER`）を確認 |
 
 ---
 
