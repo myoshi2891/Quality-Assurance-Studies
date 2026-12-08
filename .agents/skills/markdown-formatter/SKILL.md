@@ -189,24 +189,51 @@ if ! scan_input=$(mktemp); then
 fi
 old_le=$(mktemp) && old_be=$(mktemp) && new_le=$(mktemp) && new_be=$(mktemp) && new_dec=$(mktemp) && added_dec=$(mktemp) && added_same=$(mktemp) && added_cross=$(mktemp) || { echo "temp file creation failed — abort commit" >&2; exit 1; }
 trap 'rm -f "$scan_input" "$old_le" "$old_be" "$new_le" "$new_be" "$new_dec" "$added_dec" "$added_same" "$added_cross"' EXIT
-if ! (set -o pipefail; git diff --cached --no-color --no-ext-diff --no-textconv --text | tr '\000\013\014' ' ??' | awk '/^diff --/{h=1; next} /^@@/{h=0; next} h{next} /^\+/{print substr($0, 2)}') > "$scan_input"; then
+if ! (set -o pipefail; git diff --cached --no-color --no-ext-diff --no-textconv --text | tr '\000' ' ' | awk '/^diff --/{h=1; next} /^@@/{h=0; next} h{next} /^\+/{s=substr($0, 2); gsub(/[\013\014]/, "?\n", s); print s}') > "$scan_input"; then
   echo "diff extraction failed — abort commit" >&2
   exit 1
 fi
 # UTF-16 のファイルは 1 文字が 2 バイトのため、差分の追加行のままではパスの文字列として一致しない
 # NUL を含むステージ済み blob は git cat-file でオブジェクト ID から直接読み出し（textconv・フィルター・パス名の解釈に依存しない）、変更前 blob との復号差分から追加行だけを走査対象へ加える
-# 復号は iconv を使わず od と awk で行い、環境による差をなくす。BOM があればそのバイト順だけ、なければ既定では LE・BE の両方を使い（曖昧な BOM なしファイルの誤検出を避けたい場合は PII_SCAN_UTF16_ENDIAN=le|be でバイト順を明示できる）、変更前 blob との差分は BOM 等で変更前バイト順が確定する場合はその復号結果との追加行を採用し、双方を復号した場合は追加行数が少ない側を採用する（同数で曖昧な場合は両方の追加行を保持し、追加されたパスを黙って落とさない）
-# 復号時は有効なサロゲートペアを UTF-8 の 4 バイト文字へ結合し、孤立サロゲートは U+FFFD へ置換する。U+0000 は NUL 非含有の変更前 blob に残る生の 0xff バイト等と衝突せず CRLF 正規化も受けない CR+0xff（\015\377）で表して差分比較し、追加行の走査出力時のみ空白へ戻す。各文字を保持して変更前との差分で異なる文字の変更も検出できるようにし、追加行のみ ASCII 以外を ? に正規化してパス走査へ渡す。サブモジュール（160000）は blob ではないため除外する
-case "${PII_SCAN_UTF16_ENDIAN:-both}" in
-  both|BOTH) utf16_endian=both ;;
-  le|LE) utf16_endian=le ;;
-  be|BE) utf16_endian=be ;;
-  *)
-    echo "invalid PII_SCAN_UTF16_ENDIAN (expected le, be, or both) — abort commit" >&2
-    exit 1
-    ;;
-esac
-if ! blobs=$(set -o pipefail; git diff --cached --raw --no-abbrev --no-renames --diff-filter=d | awk '$1 ~ /^:/ && $2 != "160000" {print ($1 == ":160000" ? "0" : $3), $4}'); then
+# 復号は iconv を使わず od と awk で行い、環境による差をなくす。BOM があればそのバイト順だけ、なければ既定では LE・BE の両方を使う（曖昧な BOM なしファイルの誤検出を避けたい場合は PII_SCAN_UTF16_ENDIAN に path=le|be|both を改行区切りで指定すると該当ファイルだけに適用され、他ファイルは両方のバイト順で走査する。単一値 le|be は複数の BOM なしファイルがステージされている混在入力を拒否する）。変更前 blob との差分は BOM 等で変更前バイト順が確定する場合はその復号結果との追加行を採用し、双方を復号した場合は追加行数が少ない側を採用する（同数で曖昧な場合は両方の追加行を保持し、追加されたパスを黙って落とさない）
+# 復号時は有効なサロゲートペアを UTF-8 の 4 バイト文字へ結合する。U+0000 は NUL 非含有の変更前 blob に残る生の 0xff バイト等と衝突せず CRLF 正規化も受けない CR+0xff（\015\377）で表し、孤立サロゲートも同様にリテラル U+FFFD や生のバイト列と区別できる CR+4桁16進（\015d800〜\015dfff）で表して差分比較し、追加行の復号出力時のみ U+0000 は空白・孤立サロゲートは U+FFFD へ変換する。各文字を保持して変更前との差分で異なる文字の変更も検出できるようにし、追加行のみ ASCII 以外を ? に正規化し VT/FF は ?+改行 で区切ってパス走査へ渡す。サブモジュール（160000）は blob ではないため除外する
+tab=$(printf '\t')
+if ! utf16_endian_parsed=$(PII_ENDIAN_SPEC="${PII_SCAN_UTF16_ENDIAN-}" awk '
+  BEGIN {
+    spec = ENVIRON["PII_ENDIAN_SPEC"]
+    if (spec == "") { print "global\tboth"; exit 0 }
+    low = tolower(spec)
+    if (low == "both" || low == "le" || low == "be") { print "global\t" low; exit 0 }
+    n = split(spec, lines, "\n")
+    valid = 0
+    for (i = 1; i <= n; i++) {
+      line = lines[i]
+      if (line == "") continue
+      eq = 0
+      for (j = length(line); j >= 1; j--) {
+        if (substr(line, j, 1) == "=") { eq = j; break }
+      }
+      if (eq <= 1) exit 1
+      p = substr(line, 1, eq - 1)
+      while (sub(/^\.\//, "", p)) {}
+      if (p == "") exit 1
+      v = tolower(substr(line, eq + 1))
+      if (v != "le" && v != "be" && v != "both") exit 1
+      if ((p in seen) && seen[p] != v) exit 1
+      seen[p] = v
+      valid++
+    }
+    if (valid == 0) exit 1
+    print "scoped\tboth"
+  }
+'); then
+  echo "invalid PII_SCAN_UTF16_ENDIAN (expected le, be, both, or path=le|be|both) — abort commit" >&2
+  exit 1
+fi
+IFS="$tab" read -r utf16_endian_scope utf16_endian_global <<EOF
+$utf16_endian_parsed
+EOF
+if ! blobs=$(set -o pipefail; git -c core.quotepath=false diff --cached --raw --no-abbrev --no-renames --diff-filter=d | awk -F'\t' '{ split($1, m, " "); if (m[1] ~ /^:/ && m[2] != "160000") print (m[1] == ":160000" ? "0" : m[3]) "\t" m[4] "\t" substr($0, index($0, "\t") + 1) }'); then
   echo "staged blob listing failed — abort commit" >&2
   exit 1
 fi
@@ -220,8 +247,8 @@ decode_utf16='
     cnt[o] = 0; buf[o] = ""
   }
   function put(o, u) {
-    if (u >= 55296 && u <= 57343) u = 65533
-    if (u == 0) buf[o] = buf[o] sprintf("%c%c", 13, 255)
+    if (u >= 55296 && u <= 57343) buf[o] = buf[o] sprintf("%c%04x", 13, u)
+    else if (u == 0) buf[o] = buf[o] sprintf("%c%c", 13, 255)
     else if (u < 128) buf[o] = buf[o] sprintf("%c", u)
     else if (u < 2048) buf[o] = buf[o] sprintf("%c%c", 192 + int(u / 64), 128 + (u % 64))
     else if (u < 65536) buf[o] = buf[o] sprintf("%c%c%c", 224 + int(u / 4096), 128 + int((u % 4096) / 64), 128 + (u % 64))
@@ -231,14 +258,14 @@ decode_utf16='
   function emit(o, u) {
     if (u == 65279 && n == 1) return
     if (u >= 55296 && u <= 56319) {
-      if (hi[o]) put(o, 65533)
+      if (hi[o]) put(o, hi[o])
       hi[o] = u; return
     }
     if (u >= 56320 && u <= 57343 && hi[o]) {
       put(o, 65536 + (hi[o] - 55296) * 1024 + (u - 56320))
       hi[o] = 0; return
     }
-    if (hi[o]) { put(o, 65533); hi[o] = 0 }
+    if (hi[o]) { put(o, hi[o]); hi[o] = 0 }
     if (u == 10 || u == 13) { flush(o); return }
     put(o, u)
   }
@@ -256,23 +283,60 @@ decode_utf16='
     }
   }
   END {
-    if (hi["le"]) { put("le", 65533); hi["le"] = 0 }
-    if (hi["be"]) { put("be", 65533); hi["be"] = 0 }
+    if (hi["le"]) { put("le", hi["le"]); hi["le"] = 0 }
+    if (hi["be"]) { put("be", hi["be"]); hi["be"] = 0 }
     if (cnt["le"] > 0 || buf["le"] != "") flush("le")
     if (cnt["be"] > 0 || buf["be"] != "") flush("be")
+    print (head == "fffe" || head == "feff") ? "bom" : "bomless"
   }
 '
-while read -r old_blob new_blob; do
+bomless_count=0
+while IFS="$tab" read -r old_blob new_blob blob_path; do
   [ -n "$new_blob" ] || continue
   if ! size=$(git cat-file -s "$new_blob") || ! kept=$(set -o pipefail; git cat-file blob "$new_blob" | tr -d '\000' | wc -c); then
     echo "staged blob read failed — abort commit" >&2
     exit 1
   fi
   [ "$((size))" -ne "$((kept))" ] || continue
+  if [ "$utf16_endian_scope" = "scoped" ]; then
+    if ! file_endian=$(PII_ENDIAN_SPEC="${PII_SCAN_UTF16_ENDIAN-}" PII_TARGET_PATH="$blob_path" awk '
+      BEGIN {
+        spec = ENVIRON["PII_ENDIAN_SPEC"]
+        target = ENVIRON["PII_TARGET_PATH"]
+        while (sub(/^\.\//, "", target)) {}
+        n = split(spec, lines, "\n")
+        out = "both"
+        for (i = 1; i <= n; i++) {
+          line = lines[i]
+          if (line == "") continue
+          eq = 0
+          for (j = length(line); j >= 1; j--) {
+            if (substr(line, j, 1) == "=") { eq = j; break }
+          }
+          p = substr(line, 1, eq - 1)
+          while (sub(/^\.\//, "", p)) {}
+          if (p == target) out = tolower(substr(line, eq + 1))
+        }
+        print out
+      }
+    '); then
+      echo "UTF-16 endian lookup failed — abort commit" >&2
+      exit 1
+    fi
+  else
+    file_endian=$utf16_endian_global
+  fi
   : > "$new_le" && : > "$new_be" && : > "$new_dec" || { echo "UTF-16 decoding failed — abort commit" >&2; exit 1; }
-  if ! (set -o pipefail; git cat-file blob "$new_blob" | od -An -v -tx1 | PII_LE_OUT="$new_le" PII_BE_OUT="$new_be" PII_UTF16_ENDIAN="$utf16_endian" awk "$decode_utf16"); then
+  if ! blob_kind=$(set -o pipefail; git cat-file blob "$new_blob" | od -An -v -tx1 | PII_LE_OUT="$new_le" PII_BE_OUT="$new_be" PII_UTF16_ENDIAN="$file_endian" awk "$decode_utf16"); then
     echo "UTF-16 decoding failed — abort commit" >&2
     exit 1
+  fi
+  if [ "$blob_kind" = "bomless" ]; then
+    bomless_count=$((bomless_count + 1))
+    if [ "$utf16_endian_scope" = "global" ] && [ "$utf16_endian_global" != "both" ] && [ "$bomless_count" -gt 1 ]; then
+      echo "ambiguous PII_SCAN_UTF16_ENDIAN across multiple BOM-less UTF-16 files (specify path=le|be per file or both) — abort commit" >&2
+      exit 1
+    fi
   fi
   case "$old_blob" in
     *[!0]*)
@@ -282,7 +346,7 @@ while read -r old_blob new_blob; do
       fi
       : > "$old_le" && : > "$old_be" || { echo "previous blob read failed — abort commit" >&2; exit 1; }
       if [ "$((old_size))" -ne "$((old_kept))" ]; then
-        if ! (set -o pipefail; git cat-file blob "$old_blob" | od -An -v -tx1 | PII_LE_OUT="$old_le" PII_BE_OUT="$old_be" PII_UTF16_ENDIAN="$utf16_endian" awk "$decode_utf16"); then
+        if ! (set -o pipefail; git cat-file blob "$old_blob" | od -An -v -tx1 | PII_LE_OUT="$old_le" PII_BE_OUT="$old_be" PII_UTF16_ENDIAN="$file_endian" awk "$decode_utf16" > /dev/null); then
           echo "UTF-16 decoding failed — abort commit" >&2
           exit 1
         fi
@@ -362,12 +426,12 @@ while read -r old_blob new_blob; do
       ;;
   esac
   if [ -n "${PII_SCAN_UTF16_OUT:-}" ]; then
-    if ! (set -o pipefail; tr -d '\377' < "$new_dec" | tr '\015' ' ' | tee -a "$PII_SCAN_UTF16_OUT" | tr '\013\014\200-\377' '?') >> "$scan_input"; then
+    if ! (set -o pipefail; awk '{ gsub(/\015\377/, " "); gsub(/\015d[89a-f][0-9a-f][0-9a-f]/, "\357\277\275"); print }' "$new_dec" | tee -a "$PII_SCAN_UTF16_OUT" | tr '\200-\377' '?' | awk '{ gsub(/[\013\014]/, "?\n"); print }') >> "$scan_input"; then
       echo "UTF-16 output failed — abort commit" >&2
       exit 1
     fi
   else
-    if ! (set -o pipefail; tr -d '\377' < "$new_dec" | tr '\015' ' ' | tr '\013\014\200-\377' '?') >> "$scan_input"; then
+    if ! (set -o pipefail; awk '{ gsub(/\015\377/, " "); gsub(/\015d[89a-f][0-9a-f][0-9a-f]/, "\357\277\275"); print }' "$new_dec" | tr '\200-\377' '?' | awk '{ gsub(/[\013\014]/, "?\n"); print }') >> "$scan_input"; then
       echo "UTF-16 output failed — abort commit" >&2
       exit 1
     fi

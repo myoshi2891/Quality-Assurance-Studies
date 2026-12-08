@@ -130,9 +130,17 @@ const GIT_REPO_ENV_VARS = [
   'GIT_REPLACE_REF_BASE',
 ] as const;
 
-function isolatedGitEnv(overrides?: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+const INHERITED_SCAN_ENV_VARS = [
+  'PII_SCAN_UTF16_ENDIAN',
+  'PII_SCAN_UTF16_OUT',
+] as const;
+
+function isolatedGitEnv(overrides?: Partial<NodeJS.ProcessEnv>): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = { ...process.env };
   for (const key of GIT_REPO_ENV_VARS) {
+    delete env[key];
+  }
+  for (const key of INHERITED_SCAN_ENV_VARS) {
     delete env[key];
   }
   return overrides ? { ...env, ...overrides } : env;
@@ -388,13 +396,63 @@ describe.each(SCANS)('PII 検査: %s', (_label, source, index) => {
       expect(bomWins.stderr).toContain('PII detected');
 
       // 不正な PII_SCAN_UTF16_ENDIAN 値は fail closed で拒否する
-      const invalidEndian = spawnSync('bash', [scriptPath], {
+      for (const bad of ['invalid', '=le', 'staged.txt=bad', 'staged.txt=le\nstaged.txt=be', 'le\nstaged.txt=be']) {
+        const invalidEndian = spawnSync('bash', [scriptPath], {
+          cwd: repository,
+          encoding: 'utf8',
+          env: isolatedGitEnv({ PII_SCAN_UTF16_ENDIAN: bad }),
+        });
+        expect(invalidEndian.status).toBe(1);
+        expect(invalidEndian.stderr).toContain('PII_SCAN_UTF16_ENDIAN');
+      }
+
+      // 複数 BOM なし UTF-16 ファイルが混在するとき、ファイル指定の上書きは対象ファイルだけに効き、グローバル単一指定は拒否する
+      writeFileSync(join(repository, 'staged.txt'), utf16be(detected, false));
+      writeFileSync(join(repository, 'staged-be.txt'), utf16be(detected, false));
+      const addedMixed = spawnSync('git', ['add', 'staged.txt', 'staged-be.txt'], {
         cwd: repository,
         encoding: 'utf8',
-        env: isolatedGitEnv({ PII_SCAN_UTF16_ENDIAN: 'invalid' }),
+        env: isolatedGitEnv(),
       });
-      expect(invalidEndian.status).toBe(1);
-      expect(invalidEndian.stderr).toContain('PII_SCAN_UTF16_ENDIAN');
+      if (addedMixed.status !== 0) throw new Error(addedMixed.stderr);
+      try {
+        // グローバル le 指定は複数 BOM なしファイルで黙って BE を飛ばさず拒否する
+        const globalMixed = spawnSync('bash', [scriptPath], {
+          cwd: repository,
+          encoding: 'utf8',
+          env: isolatedGitEnv({ PII_SCAN_UTF16_ENDIAN: 'le' }),
+        });
+        expect(globalMixed.status).toBe(1);
+        expect(globalMixed.stderr).toContain('PII_SCAN_UTF16_ENDIAN');
+
+        // staged.txt=le は staged.txt のみに適用され、未指定の staged-be.txt は both で BE の PII を検出する
+        const scopedOne = spawnSync('bash', [scriptPath], {
+          cwd: repository,
+          encoding: 'utf8',
+          env: isolatedGitEnv({ PII_SCAN_UTF16_ENDIAN: 'staged.txt=le' }),
+        });
+        expect(scopedOne.status).toBe(1);
+        expect(scopedOne.stderr).toContain('PII detected');
+
+        // staged.txt=le と staged-be.txt=be を個別に指定すると、両方がそれぞれのバイト順で走査される
+        writeFileSync(join(repository, 'staged-be.txt'), utf16le(detected, false));
+        const addedSwap = spawnSync('git', ['add', 'staged-be.txt'], {
+          cwd: repository,
+          encoding: 'utf8',
+          env: isolatedGitEnv(),
+        });
+        if (addedSwap.status !== 0) throw new Error(addedSwap.stderr);
+
+        const scopedBoth = spawnSync('bash', [scriptPath], {
+          cwd: repository,
+          encoding: 'utf8',
+          env: isolatedGitEnv({ PII_SCAN_UTF16_ENDIAN: 'staged.txt=le\nstaged-be.txt=be' }),
+        });
+        expect(scopedBoth.status).toBe(0);
+        expect(scopedBoth.stdout).toContain('PII check passed');
+      } finally {
+        spawnSync('git', ['rm', '-qf', 'staged-be.txt'], { cwd: repository, env: isolatedGitEnv() });
+      }
     });
 
     it('UTF-16 サロゲートペアを正しい UTF-8 に結合して PII_SCAN_UTF16_OUT へ出力し検出する', () => {
@@ -497,17 +555,23 @@ describe.each(SCANS)('PII 検査: %s', (_label, source, index) => {
       const outPath = join(repository, 'vt-ff.out');
       const vtBypass = `/${USERS}/johndoe\u000b/../${OTHER}/project`;
       const ffBypass = `/${USERS}/johndoe\u000c/project`;
+      const vtInnerUsername = `/${USERS}/john\u000bdoe/project`;
+      const ffInnerUsername = `/${USERS}/john\u000cdoe/project`;
+      const vtSeparateOpt = `/${USERS}/johndoe/project\u000b/${OPT}/${OTHER}`;
+      const ffSeparateOpt = `/${USERS}/johndoe/project\u000c/${OPT}/${OTHER}`;
       try {
-        // UTF-8 差分
-        for (const payload of [vtBypass, ffBypass]) {
+        // UTF-8 差分（ユーザー名内の VT/FF で偽プレースホルダー一致せず、VT/FF 区切り後の /${OPT}/${OTHER} も別パスとして検出する）
+        for (const payload of [vtBypass, ffBypass, vtInnerUsername, ffInnerUsername, vtSeparateOpt, ffSeparateOpt]) {
           const result = scan(payload);
           expect(result.status).toBe(1);
           expect(result.stderr).toContain('PII detected');
         }
+        expect(scan(vtSeparateOpt).stdout).toContain(`/${OPT}/${OTHER}`);
+        expect(scan(ffSeparateOpt).stdout).toContain(`/${OPT}/${OTHER}`);
 
-        // UTF-16 差分（PII_SCAN_UTF16_OUT には元の VT/FF を保持する）
+        // UTF-16 差分（PII_SCAN_UTF16_OUT には元の VT/FF を保持しつつ /${OPT}/${OTHER} も別パスとして検出する）
         rmSync(outPath, { force: true });
-        writeFileSync(join(repository, 'staged.txt'), utf16le(`${vtBypass}\n${ffBypass}`, true));
+        writeFileSync(join(repository, 'staged.txt'), utf16le(`${vtBypass}\n${ffBypass}\n${vtSeparateOpt}\n${ffSeparateOpt}`, true));
         const added = spawnSync('git', ['add', 'staged.txt'], { cwd: repository, encoding: 'utf8', env: isolatedGitEnv() });
         if (added.status !== 0) throw new Error(added.stderr);
 
@@ -518,12 +582,76 @@ describe.each(SCANS)('PII 検査: %s', (_label, source, index) => {
         });
         expect(utf16Result.status).toBe(1);
         expect(utf16Result.stderr).toContain('PII detected');
+        expect(utf16Result.stdout).toContain(`/${OPT}/${OTHER}`);
 
         const decodedLines = readFileSync(outPath, 'utf8').split('\n');
         expect(decodedLines).toContain(vtBypass);
         expect(decodedLines).toContain(ffBypass);
+        expect(decodedLines).toContain(vtSeparateOpt);
+        expect(decodedLines).toContain(ffSeparateOpt);
       } finally {
         rmSync(outPath, { force: true });
+      }
+    });
+
+    it('UTF-16 の差分比較では孤立上位サロゲートとリテラル U+FFFD を区別し、出力時のみ U+FFFD へ変換する', () => {
+      const repo = mkdtempSync(join(tmpdir(), 'pii-scan-utf16-surrogate-diff-'));
+      const outPath = join(repo, 'surrogate-diff.out');
+      try {
+        const git = (...args: string[]) => {
+          const r = spawnSync('git', args, { cwd: repo, encoding: 'utf8', env: isolatedGitEnv() });
+          if (r.status !== 0) throw new Error(r.stderr);
+          return r;
+        };
+        git('init', '-q');
+        git('config', 'user.email', 'test@example.com');
+        git('config', 'user.name', 'Test');
+
+        const target = join(repo, 'utf16-surrogate.txt');
+        const literalFffd = Buffer.concat([
+          Buffer.from([0xff, 0xfe]),
+          Buffer.from(`\uFFFD ${detected}\n`, 'utf16le'),
+        ]);
+        const unpairedHigh = Buffer.concat([
+          Buffer.from([0xff, 0xfe]),
+          Buffer.from([0x00, 0xd8]), // 孤立上位サロゲート U+D800
+          Buffer.from(` ${detected}\n`, 'utf16le'),
+        ]);
+
+        // リテラル U+FFFD を含む既存行をコミット
+        writeFileSync(target, literalFffd);
+        git('add', 'utf16-surrogate.txt');
+        git('commit', '-qm', 'initial-fffd');
+
+        // リテラル U+FFFD を孤立上位サロゲートへ変更 → 変更行として検出し、出力では U+FFFD に変換される
+        writeFileSync(target, unpairedHigh);
+        git('add', 'utf16-surrogate.txt');
+        const toUnpaired = spawnSync('bash', [scriptPath], {
+          cwd: repo,
+          encoding: 'utf8',
+          env: isolatedGitEnv({ PII_SCAN_UTF16_OUT: outPath }),
+        });
+        expect(toUnpaired.status).toBe(1);
+        expect(toUnpaired.stderr).toContain('PII detected');
+        const decodedText = new TextDecoder('utf-8', { fatal: true }).decode(readFileSync(outPath));
+        expect(decodedText.split('\n')).toContain(`\uFFFD ${detected}`);
+
+        // 逆に孤立上位サロゲートをコミット後にリテラル U+FFFD へ変更した場合も変更行として検出する
+        git('commit', '-qm', 'unpaired-high');
+        rmSync(outPath, { force: true });
+        writeFileSync(target, literalFffd);
+        git('add', 'utf16-surrogate.txt');
+        const toLiteral = spawnSync('bash', [scriptPath], {
+          cwd: repo,
+          encoding: 'utf8',
+          env: isolatedGitEnv({ PII_SCAN_UTF16_OUT: outPath }),
+        });
+        expect(toLiteral.status).toBe(1);
+        expect(toLiteral.stderr).toContain('PII detected');
+        const decodedLiteral = new TextDecoder('utf-8', { fatal: true }).decode(readFileSync(outPath));
+        expect(decodedLiteral.split('\n')).toContain(`\uFFFD ${detected}`);
+      } finally {
+        rmSync(repo, { recursive: true, force: true });
       }
     });
 
@@ -829,6 +957,32 @@ describe.each(SCANS)('PII 検査: %s', (_label, source, index) => {
   });
 });
 
+describe('isolatedGitEnv', () => {
+  it('親環境の PII_SCAN_UTF16_ENDIAN と PII_SCAN_UTF16_OUT を除去しつつ明示的な overrides は保持する', () => {
+    const prevEndian = process.env.PII_SCAN_UTF16_ENDIAN;
+    const prevOut = process.env.PII_SCAN_UTF16_OUT;
+    process.env.PII_SCAN_UTF16_ENDIAN = 'be';
+    process.env.PII_SCAN_UTF16_OUT = '/tmp/inherited.out';
+    try {
+      const cleaned = isolatedGitEnv();
+      expect(cleaned.PII_SCAN_UTF16_ENDIAN).toBeUndefined();
+      expect(cleaned.PII_SCAN_UTF16_OUT).toBeUndefined();
+
+      const overridden = isolatedGitEnv({
+        PII_SCAN_UTF16_ENDIAN: 'le',
+        PII_SCAN_UTF16_OUT: '/tmp/explicit.out',
+      });
+      expect(overridden.PII_SCAN_UTF16_ENDIAN).toBe('le');
+      expect(overridden.PII_SCAN_UTF16_OUT).toBe('/tmp/explicit.out');
+    } finally {
+      if (prevEndian === undefined) delete process.env.PII_SCAN_UTF16_ENDIAN;
+      else process.env.PII_SCAN_UTF16_ENDIAN = prevEndian;
+      if (prevOut === undefined) delete process.env.PII_SCAN_UTF16_OUT;
+      else process.env.PII_SCAN_UTF16_OUT = prevOut;
+    }
+  });
+});
+
 describe('PII 検査の同期', () => {
   it('.claude と .gemini のルールが一致する', () => {
     const [claude, gemini] = SOURCES.slice(0, 2).map(([source]) => readFileSync(source));
@@ -907,6 +1061,39 @@ describe('pre-commit フックのトランケートマーカー検査', () => {
     const result = runHook(content);
 
     expect(result.status).toBe(0);
+  });
+
+  it('UTF-16 のリテラル U+FFFD を孤立上位サロゲートへ変えたトランケートマーカー行も差分として検出する', () => {
+    const repo = mkdtempSync(join(tmpdir(), 'pre-commit-surrogate-trunc-'));
+    try {
+      const git = (...args: string[]) => {
+        const r = spawnSync('git', args, { cwd: repo, encoding: 'utf8', env: isolatedGitEnv() });
+        if (r.status !== 0) throw new Error(r.stderr);
+        return r;
+      };
+      git('init', '-q');
+      git('config', 'user.email', 'test@example.com');
+      git('config', 'user.name', 'Test');
+      mkdirSync(join(repo, '.claude', 'rules'), { recursive: true });
+      copyFileSync(canonicalRule, join(repo, CANONICAL));
+
+      const target = join(repo, 'utf16.txt');
+      writeFileSync(target, Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(`\uFFFD ${markerBracket}\n`, 'utf16le')]));
+      git('add', CANONICAL, 'utf16.txt');
+      git('commit', '-qm', 'initial');
+
+      // リテラル U+FFFD を孤立上位サロゲートへ変更 → 変更行としてトランケートマーカーを検出する
+      writeFileSync(
+        target,
+        Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from([0x00, 0xd8]), Buffer.from(` ${markerBracket}\n`, 'utf16le')]),
+      );
+      git('add', 'utf16.txt');
+      const result = spawnSync('bash', [preCommitHook], { cwd: repo, encoding: 'utf8', env: isolatedGitEnv() });
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain('トランケート');
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
   });
 
   it('ワーキングツリーの未ステージ改ざんでは PII 検査をバイパスできない', () => {
