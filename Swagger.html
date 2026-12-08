@@ -106,11 +106,18 @@ pre code{background:none;border:0;padding:0;color:inherit;font-size:inherit;over
 .err{color:inherit}
 
 /* ---------- mermaid (static svg) ---------- */
+.diagram-figure{margin:0 0 24px}
 .mermaid-diagram{display:block;overflow-x:auto;margin:0 0 24px;padding:20px 16px;border:1px solid var(--line);border-radius:12px;background:#08172a}
+.diagram-figure .mermaid-diagram{margin:0;border-bottom-left-radius:0;border-bottom-right-radius:0}
 .mermaid-diagram svg{display:block;margin-left:auto;margin-right:auto;max-width:none;flex-shrink:0}
 .mermaid-diagram p{margin:0;color:inherit}
 .mermaid-diagram foreignObject{overflow:visible}
 .mermaid-diagram foreignObject div,.mermaid-diagram foreignObject span,.mermaid-diagram foreignObject p{white-space:normal !important}
+.diagram-alt{margin:0;padding:12px 16px;border:1px solid var(--line);border-top:0;border-radius:0 0 12px 12px;background:var(--bg2);color:var(--dim);font-size:13.5px;line-height:1.7}
+.diagram-alt p{margin:0 0 6px;color:var(--dim)}
+.diagram-alt p:last-child,.diagram-alt ul:last-child,.diagram-alt ol:last-child{margin-bottom:0}
+.diagram-alt ul,.diagram-alt ol{margin:4px 0 0;padding-left:1.35em}
+.diagram-alt li{margin:2px 0}
 
 /* ---------- checklist ---------- */
 .checklist-card{margin:0 0 22px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:16px 20px}
@@ -129,8 +136,8 @@ pre code{background:none;border:0;padding:0;color:inherit;font-size:inherit;over
 
 @media (max-width:960px){
   .toggle{display:block}
-  .sidebar{transform:translateX(-100%);transition:transform .2s;box-shadow:none}
-  body.nav-open .sidebar{transform:none;box-shadow:0 0 0 100vmax rgba(0,0,0,.55)}
+  .sidebar{transform:translateX(-100%);visibility:hidden;pointer-events:none;transition:transform .2s,visibility 0s linear .2s;box-shadow:none}
+  body.nav-open .sidebar{transform:none;visibility:visible;pointer-events:auto;transition:transform .2s,visibility 0s;box-shadow:0 0 0 100vmax rgba(0,0,0,.55)}
   .main{margin-left:0;padding:0 18px 72px}
   .hero{margin:0 -18px 28px;padding:64px 18px 28px}
   .hero-meta .m{border-right:0;border-bottom:1px solid var(--line);flex-basis:100%}
@@ -141,7 +148,7 @@ pre code{background:none;border:0;padding:0;color:inherit;font-size:inherit;over
 </style>
 </head>
 <body>
-<button class="toggle" id="navToggle" type="button" aria-label="目次を開閉">☰ 目次</button>
+<button class="toggle" id="navToggle" type="button" aria-label="目次を開閉" aria-controls="sidebar" aria-expanded="false">☰ 目次</button>
 <div class="layout">
 <aside class="sidebar" id="sidebar" aria-label="目次">
 <a class="brand" href="#top"><span class="brand-eyebrow">Swagger / OpenAPI</span><span class="brand-title">Swagger 入門ガイド</span></a>
@@ -338,7 +345,8 @@ pre code{background:none;border:0;padding:0;color:inherit;font-size:inherit;over
 </tbody>
 </table></div>
 <h3 id="0-2-このガイドで作る使うもの">0-2. このガイドで作る・使うもの</h3>
-<div aria-label="図1（Mermaid フローチャート）" class="mermaid-diagram" id="mermaid-diagram-1" role="img">
+<figure class="diagram-figure">
+<div aria-label="図1：Swagger Editor から OpenAPI ファイルを経て各ツールへ連携する流れ" aria-describedby="mermaid-diagram-1-desc" class="mermaid-diagram" id="mermaid-diagram-1" role="img">
 <svg id="mmd1" width="601.109375" xmlns="http://www.w3.org/2000/svg" class="flowchart" height="312" viewBox="4 4 601.109375 312" role="graphics-document document" aria-roledescription="flowchart-v2">
 <style>#mmd1{font-family:"Noto Sans JP","Noto Sans CJK JP","Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;font-size:16px;fill:#e6edf7;}
 @keyframes edge-animation-frame{from{stroke-dashoffset:0;}
@@ -525,6 +533,8 @@ pre code{background:none;border:0;padding:0;color:inherit;font-size:inherit;over
 </defs>
 </svg>
 </div>
+<figcaption class="diagram-alt" id="mermaid-diagram-1-desc"><p><strong>図1のテキスト説明：</strong>Swagger Editor（書く・検証する）で <strong>OpenAPI ファイル（<code>openapi.yaml</code>・唯一の情報源）</strong> を作成し、その1つのファイルから次の3系統へ展開します。</p><ul><li>Swagger UI（読む・試す）</li><li>コード生成（SDK・サーバー雛形）</li><li>テスト・モック・Lint（自動化）</li></ul></figcaption>
+</figure>
 <div class="callout callout-practice"><div class="callout-head"><span aria-hidden="true" class="callout-icon">💡</span><span class="callout-title">学習のコツ</span></div><div class="callout-body"><p>　最初から全部を覚える必要はありません。第4章（OpenAPI の書き方）と第6章（Swagger UI）だけでも「API を伝える」目的の 8 割は達成できます。</p></div></div>
 <h3 id="0-3-最新情報のスナップショット2026年11月29日時点">0-3. 最新情報のスナップショット（2026年11月29日時点）</h3>
 <div class="table-scroll"><table>
@@ -596,7 +606,8 @@ pre code{background:none;border:0;padding:0;color:inherit;font-size:inherit;over
 </table></div>
 <p>つまり、<strong>「仕様」は OpenAPI、「その仕様を扱う道具」が Swagger</strong> と覚えれば大きくは間違いません。</p>
 <h3 id="1-2-歴史の流れ">1-2. 歴史の流れ</h3>
-<div aria-label="図2（Mermaid フローチャート）" class="mermaid-diagram" id="mermaid-diagram-2" role="img">
+<figure class="diagram-figure">
+<div aria-label="図2：Swagger 1.0 から OpenAPI Specification 3.2.1 までの歴史" aria-describedby="mermaid-diagram-2-desc" class="mermaid-diagram" id="mermaid-diagram-2" role="img">
 <svg id="mmd2" width="265.859375" xmlns="http://www.w3.org/2000/svg" class="flowchart" height="800" viewBox="4 4 265.859375 800" role="graphics-document document" aria-roledescription="flowchart-v2">
 <style>#mmd2{font-family:"Noto Sans JP","Noto Sans CJK JP","Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;font-size:16px;fill:#e6edf7;}
 @keyframes edge-animation-frame{from{stroke-dashoffset:0;}
@@ -816,6 +827,8 @@ pre code{background:none;border:0;padding:0;color:inherit;font-size:inherit;over
 </defs>
 </svg>
 </div>
+<figcaption class="diagram-alt" id="mermaid-diagram-2-desc"><p><strong>図2のテキスト説明：</strong>2011年8月 Swagger 1.0 公開 → 2014年9月 Swagger 2.0 公開 → 2015年 SmartBear が仕様を Linux Foundation 配下の OpenAPI Initiative に寄贈 → 2016年1月 名称が OpenAPI Specification に変更 → 2017年7月 OAS 3.0.0 → 2021年2月 OAS 3.1.0（JSON Schema と整合）→ 2025年9月 OAS 3.2.0 → 2026年9月 OAS 3.2.1（現時点の最新）。</p></figcaption>
+</figure>
 <h3 id="1-3-バージョン対応表">1-3. バージョン対応表</h3>
 <div class="table-scroll"><table>
 <thead>
@@ -930,7 +943,8 @@ pre code{background:none;border:0;padding:0;color:inherit;font-size:inherit;over
 <h3 id="2-2-機械が読める仕様の威力">2-2. 「機械が読める仕様」の威力</h3>
 <p>OpenAPI が広く使われる最大の理由は、<strong>人間にも機械にも読める共通フォーマット</strong>だからです。OpenAPI Initiative の学習サイト（learn.openapis.org）は、機械可読な API 記述があることでセキュリティ分析などを設計段階から自動化できる点を利点に挙げています。さらに、<strong>特定ベンダーに依存しない形式</strong>であり、<strong>最も充実したツールのエコシステム</strong>を持つことも強みとされています。</p>
 <h3 id="2-3-1つのファイルから広がる使い道">2-3. 1つのファイルから広がる使い道</h3>
-<div aria-label="図3（Mermaid フローチャート）" class="mermaid-diagram" id="mermaid-diagram-3" role="img">
+<figure class="diagram-figure">
+<div aria-label="図3：openapi.yaml から広がる6つの活用先" aria-describedby="mermaid-diagram-3-desc" class="mermaid-diagram" id="mermaid-diagram-3" role="img">
 <svg id="mmd3" width="424.015625" xmlns="http://www.w3.org/2000/svg" class="flowchart" height="648" viewBox="4 4 424.015625 648" role="graphics-document document" aria-roledescription="flowchart-v2">
 <style>#mmd3{font-family:"Noto Sans JP","Noto Sans CJK JP","Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;font-size:16px;fill:#e6edf7;}
 @keyframes edge-animation-frame{from{stroke-dashoffset:0;}
@@ -1135,6 +1149,8 @@ pre code{background:none;border:0;padding:0;color:inherit;font-size:inherit;over
 </defs>
 </svg>
 </div>
+<figcaption class="diagram-alt" id="mermaid-diagram-3-desc"><p><strong>図3のテキスト説明：</strong>1つの <code>openapi.yaml</code> から、対話型ドキュメント（Swagger UI）、多言語のクライアント SDK、サーバー雛形（スタブ）、先行開発用モックサーバー、自動テスト（契約テスト）、Lint・ガバナンス（命名規約チェック）の6用途に展開できます。</p></figcaption>
+</figure>
 
 <h2 id="第3章-swagger-エコシステムの地図">第3章 Swagger エコシステムの地図</h2>
 <h3 id="3-1-オープンソースのツール個人小規模チーム向け">3-1. オープンソースのツール（個人・小規模チーム向け）</h3>
@@ -1270,7 +1286,8 @@ pre code{background:none;border:0;padding:0;color:inherit;font-size:inherit;over
 <h2 id="第4章-openapi-ドキュメントを一から書く8ステップ">第4章 OpenAPI ドキュメントを一から書く（8ステップ）</h2>
 <p>この章では、シンプルな「TODO 管理 API」を題材に、OpenAPI ファイルを少しずつ育てます。形式は YAML（JSON でも書けます）。第5章の Swagger Editor に貼り付けながら読み進めると理解が早まります。</p>
 <h3 id="4-0-全体の構造">4-0. 全体の構造</h3>
-<div aria-label="図4（Mermaid フローチャート）" class="mermaid-diagram" id="mermaid-diagram-4" role="img">
+<figure class="diagram-figure">
+<div aria-label="図4：openapi.yaml のトップレベル構造" aria-describedby="mermaid-diagram-4-desc" class="mermaid-diagram" id="mermaid-diagram-4" role="img">
 <svg id="mmd4" width="937.4375" xmlns="http://www.w3.org/2000/svg" class="flowchart" height="760" viewBox="4 4 937.4375 760" role="graphics-document document" aria-roledescription="flowchart-v2">
 <style>#mmd4{font-family:"Noto Sans JP","Noto Sans CJK JP","Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;font-size:16px;fill:#e6edf7;}
 @keyframes edge-animation-frame{from{stroke-dashoffset:0;}
@@ -1517,6 +1534,8 @@ pre code{background:none;border:0;padding:0;color:inherit;font-size:inherit;over
 </defs>
 </svg>
 </div>
+<figcaption class="diagram-alt" id="mermaid-diagram-4-desc"><p><strong>図4のテキスト説明：</strong><code>openapi.yaml</code> は <code>openapi</code>（仕様のバージョン）、<code>info</code>（タイトル・版数・説明）、<code>servers</code>（接続先 URL）、<code>tags</code>（グループ分け）、<code>paths</code>（エンドポイント一覧 → <code>get</code>・<code>post</code> などの操作 → <code>parameters</code>・<code>requestBody</code>・<code>responses</code>）、<code>components</code>（再利用部品 → <code>schemas</code>・<code>responses</code>・<code>securitySchemes</code>）、<code>security</code>（認証の適用）で構成されます。</p></figcaption>
+</figure>
 <div class="table-scroll"><table>
 <thead>
 <tr class="header">
@@ -1807,8 +1826,30 @@ pre code{background:none;border:0;padding:0;color:inherit;font-size:inherit;over
 <span class="w">          </span><span class="nt">enum</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">open</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">done</span><span class="p p-Indicator">]</span>
 <span class="w">        </span><span class="nt">dueDate</span><span class="p">:</span>
 <span class="w">          </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">string</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"null"</span><span class="p p-Indicator">]</span>
-<span class="w">          </span><span class="nt">format</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">date</span></code></pre></div>
-<div aria-label="図5（Mermaid フローチャート）" class="mermaid-diagram" id="mermaid-diagram-5" role="img">
+<span class="w">          </span><span class="nt">format</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">date</span>
+<span class="w">    </span><span class="nt">TodoCreate</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">object</span>
+<span class="w">      </span><span class="nt">required</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">title</span><span class="p p-Indicator">]</span>
+<span class="w">      </span><span class="nt">properties</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">title</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">string</span>
+<span class="w">          </span><span class="nt">minLength</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
+<span class="w">          </span><span class="nt">maxLength</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">200</span>
+<span class="w">        </span><span class="nt">dueDate</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">string</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"null"</span><span class="p p-Indicator">]</span>
+<span class="w">          </span><span class="nt">format</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">date</span>
+<span class="w">    </span><span class="nt">Error</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">object</span>
+<span class="w">      </span><span class="nt">required</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">code</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">message</span><span class="p p-Indicator">]</span>
+<span class="w">      </span><span class="nt">properties</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">code</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">string</span>
+<span class="w">          </span><span class="nt">examples</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">validation_error</span><span class="p p-Indicator">]</span>
+<span class="w">        </span><span class="nt">message</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">string</span>
+<span class="w">          </span><span class="nt">examples</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">title は必須です</span><span class="p p-Indicator">]</span></code></pre></div>
+<figure class="diagram-figure">
+<div aria-label="図5：paths から components.schemas.Todo を $ref で参照する関係" aria-describedby="mermaid-diagram-5-desc" class="mermaid-diagram" id="mermaid-diagram-5" role="img">
 <svg id="mmd5" width="505.78125" xmlns="http://www.w3.org/2000/svg" class="flowchart" height="200" viewBox="4 4 505.78125 200" role="graphics-document document" aria-roledescription="flowchart-v2">
 <style>#mmd5{font-family:"Noto Sans JP","Noto Sans CJK JP","Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;font-size:16px;fill:#e6edf7;}
 @keyframes edge-animation-frame{from{stroke-dashoffset:0;}
@@ -1983,6 +2024,8 @@ pre code{background:none;border:0;padding:0;color:inherit;font-size:inherit;over
 </defs>
 </svg>
 </div>
+<figcaption class="diagram-alt" id="mermaid-diagram-5-desc"><p><strong>図5のテキスト説明：</strong><code>paths</code> 内の <code>GET /todos</code> と <code>POST /todos</code> の両方が、<code>components.schemas.Todo</code>（1か所だけ定義）を <code>$ref</code> で参照します。</p></figcaption>
+</figure>
 <div class="table-scroll"><table>
 <thead>
 <tr class="header">
@@ -2245,7 +2288,8 @@ pre code{background:none;border:0;padding:0;color:inherit;font-size:inherit;over
 <h2 id="第5章-swagger-editor-で書いて検証する">第5章 Swagger Editor で書いて検証する</h2>
 <h3 id="5-1-swagger-editor-とは">5-1. Swagger Editor とは</h3>
 <p>ブラウザ上で OpenAPI（と AsyncAPI）を書くための編集ツールです。2022 年に登場した新世代の Editor は、VS Code と同じ <strong>Monaco Editor</strong> を土台にしており、補完・構文ハイライト・検証・定義へのジャンプなど IDE 的な機能を備えています。2025 年 12 月の公式ブログでは、OpenAPI 2.0 / 3.0.x / 3.1.0 と AsyncAPI 2.x に標準対応し、プラグインで拡張できる設計だと説明されています。さらに 2026 年 4 月には OpenAPI 3.2.0 への対応が発表されました。</p>
-<div aria-label="図6（Mermaid フローチャート）" class="mermaid-diagram" id="mermaid-diagram-6" role="img">
+<figure class="diagram-figure">
+<div aria-label="図6：Swagger Editor の左右ペインの構成" aria-describedby="mermaid-diagram-6-desc" class="mermaid-diagram" id="mermaid-diagram-6" role="img">
 <svg id="mmd6" width="575.5" xmlns="http://www.w3.org/2000/svg" class="flowchart" height="88" viewBox="4 4 575.5 88" role="graphics-document document" aria-roledescription="flowchart-v2">
 <style>#mmd6{font-family:"Noto Sans JP","Noto Sans CJK JP","Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;font-size:16px;fill:#e6edf7;}
 @keyframes edge-animation-frame{from{stroke-dashoffset:0;}
@@ -2417,6 +2461,8 @@ pre code{background:none;border:0;padding:0;color:inherit;font-size:inherit;over
 </defs>
 </svg>
 </div>
+<figcaption class="diagram-alt" id="mermaid-diagram-6-desc"><p><strong>図6のテキスト説明：</strong>左ペインで補完・エラー表示を見ながら YAML を書くと、Swagger Editor を通じて右ペインの Swagger UI にリアルタイム表示されます。</p></figcaption>
+</figure>
 <h3 id="5-2-ハンズオンtodo-api-を貼り付けて動かす">5-2. ハンズオン：Todo API を貼り付けて動かす</h3>
 <div class="table-scroll"><table>
 <thead>
@@ -2570,7 +2616,8 @@ pre code{background:none;border:0;padding:0;color:inherit;font-size:inherit;over
 </tbody>
 </table></div>
 <h3 id="6-2-try-it-out-の流れ">6-2. Try it out の流れ</h3>
-<div aria-label="図7（Mermaid フローチャート）" class="mermaid-diagram" id="mermaid-diagram-7" role="img">
+<figure class="diagram-figure">
+<div aria-label="図7：Try it out 実行時のブラウザと API サーバーのやり取り" aria-describedby="mermaid-diagram-7-desc" class="mermaid-diagram" id="mermaid-diagram-7" role="img">
 <svg id="mmd7" width="850" xmlns="http://www.w3.org/2000/svg" height="539" viewBox="-50 -10 850 569" role="graphics-document document" aria-roledescription="sequence">
 <g>
 <rect x="600" y="414" fill="#eaeaea" stroke="#666" width="150" height="104" name="A" rx="6" ry="6" class="actor actor-bottom" data-look="neo" filter="url(#mmd7-drop-shadow)">
@@ -2773,6 +2820,8 @@ pre code{background:none;border:0;padding:0;color:inherit;font-size:inherit;over
 </line>
 </svg>
 </div>
+<figcaption class="diagram-alt" id="mermaid-diagram-7-desc"><p><strong>図7のテキスト説明：</strong>開発者がブラウザ上の Swagger UI で「Try it out」を押して値を入力し「Execute」を押すと、Swagger UI が API サーバーへ HTTP リクエストを送信します。API サーバーが HTTP レスポンスを返すと、Swagger UI が curl・URL・ステータス・本文を表示します。</p></figcaption>
+</figure>
 <p><strong>前提：</strong> Swagger UI は API サーバーや認証の仕組み自体は起動しません。<strong>Execute</strong> でリクエストを送る前に、<code>servers</code> に指定した接続先（Todo API の例では <code>http://localhost:8000</code>）で稼働する API サーバーと認証設定が別途用意されている必要があります。認証が必要な操作は、先に画面右上の <strong>Authorize</strong> から認証情報を入力しておきます。</p>
 <div class="table-scroll"><table>
 <thead>
@@ -2979,7 +3028,8 @@ pre code{background:none;border:0;padding:0;color:inherit;font-size:inherit;over
 
 <h2 id="第7章-fastapi-と-spring-boot-で自動生成する">第7章 FastAPI と Spring Boot で自動生成する</h2>
 <h3 id="7-1-コードから-openapi-を自動生成する仕組み">7-1. 「コードから OpenAPI を自動生成する」仕組み</h3>
-<div aria-label="図8（Mermaid フローチャート）" class="mermaid-diagram" id="mermaid-diagram-8" role="img">
+<figure class="diagram-figure">
+<div aria-label="図8：アプリコードから OpenAPI 文書と Swagger UI を自動生成する流れ" aria-describedby="mermaid-diagram-8-desc" class="mermaid-diagram" id="mermaid-diagram-8" role="img">
 <svg id="mmd8" width="804.953125" xmlns="http://www.w3.org/2000/svg" class="flowchart" height="88" viewBox="4 4 804.953125 88" role="graphics-document document" aria-roledescription="flowchart-v2">
 <style>#mmd8{font-family:"Noto Sans JP","Noto Sans CJK JP","Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;font-size:16px;fill:#e6edf7;}
 @keyframes edge-animation-frame{from{stroke-dashoffset:0;}
@@ -3163,6 +3213,8 @@ pre code{background:none;border:0;padding:0;color:inherit;font-size:inherit;over
 </defs>
 </svg>
 </div>
+<figcaption class="diagram-alt" id="mermaid-diagram-8-desc"><p><strong>図8のテキスト説明：</strong>アプリのコード（型・アノテーション）からフレームワーク（FastAPI・springdoc）が OpenAPI 文書（<code>openapi.json</code> など）を生成し、Swagger UI を自動で配信します。</p></figcaption>
+</figure>
 <h3 id="7-2-fastapipython">7-2. FastAPI（Python）</h3>
 <p>FastAPI は、型ヒントと Pydantic モデルから OpenAPI を自動生成します。公式ドキュメントによると、既定で次の 3 つの URL が使えます。</p>
 <div class="table-scroll"><table>
@@ -3254,9 +3306,19 @@ uvicorn<span class="w"> </span>main:app<span class="w"> </span>--reload</code></
 </thead>
 <tbody>
 <tr class="odd">
-<td>4.x</td>
-<td><strong>v3</strong>（最新 3.2.1、2026-11-20 公開）</td>
+<td>4.2.x</td>
+<td><strong>3.2.1</strong>（v3 最新、2026-11-20 公開）</td>
 <td>v3.2.1 は Spring Boot 4.2 系、swagger-core 3.0、Jackson 3、swagger-ui 5.35.1 に基づく</td>
+</tr>
+<tr class="even">
+<td>4.1.x</td>
+<td><strong>3.1.x–3.2.x</strong></td>
+<td>Spring Boot 4.1 系向け（v3 系列）</td>
+</tr>
+<tr class="odd">
+<td>4.0.x</td>
+<td><strong>3.0.x</strong></td>
+<td>Spring Boot 4.0 系向け（3.2.1 ではなく 3.0.x を使用）</td>
 </tr>
 <tr class="even">
 <td>3.x</td>
@@ -3383,7 +3445,8 @@ uvicorn<span class="w"> </span>main:app<span class="w"> </span>--reload</code></
 <h2 id="第8章-設計ファースト-と-コードファースト">第8章 設計ファースト と コードファースト</h2>
 <p>OpenAPI の作り方には 2 つの流派があります。どちらが正解というわけではなく、チームの状況で選びます。</p>
 <h3 id="8-1-2-つの進め方">8-1. 2 つの進め方</h3>
-<div aria-label="図9（Mermaid フローチャート）" class="mermaid-diagram" id="mermaid-diagram-9" role="img">
+<figure class="diagram-figure">
+<div aria-label="図9：設計ファーストとコードファーストの進め方の比較" aria-describedby="mermaid-diagram-9-desc" class="mermaid-diagram" id="mermaid-diagram-9" role="img">
 <svg id="mmd9" width="555.109375" xmlns="http://www.w3.org/2000/svg" class="flowchart" height="355" viewBox="4 4 555.109375 355" role="graphics-document document" aria-roledescription="flowchart-v2">
 <style>#mmd9{font-family:"Noto Sans JP","Noto Sans CJK JP","Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;font-size:16px;fill:#e6edf7;}
 @keyframes edge-animation-frame{from{stroke-dashoffset:0;}
@@ -3605,6 +3668,8 @@ uvicorn<span class="w"> </span>main:app<span class="w"> </span>--reload</code></
 </defs>
 </svg>
 </div>
+<figcaption class="diagram-alt" id="mermaid-diagram-9-desc"><p><strong>図9のテキスト説明：</strong>2つの進め方の違いは次のとおりです。</p><ul><li><strong>設計ファースト：</strong>OpenAPI を先に書く → 関係者でレビュー・合意 → モック・SDK・雛形を生成 → サーバーを実装。</li><li><strong>コードファースト：</strong>コードを先に書く → 注釈・型を付ける → OpenAPI を自動生成 → Swagger UI で公開。</li></ul></figcaption>
+</figure>
 <h3 id="8-2-比較表">8-2. 比較表</h3>
 <div class="table-scroll"><table>
 <thead>
@@ -3648,7 +3713,8 @@ uvicorn<span class="w"> </span>main:app<span class="w"> </span>--reload</code></
 </tbody>
 </table></div>
 <h3 id="8-3-どちらを選ぶか判断フロー">8-3. どちらを選ぶか（判断フロー）</h3>
-<div aria-label="図10（Mermaid フローチャート）" class="mermaid-diagram" id="mermaid-diagram-10" role="img">
+<figure class="diagram-figure">
+<div aria-label="図10：設計ファーストとコードファーストの選択判断フロー" aria-describedby="mermaid-diagram-10-desc" class="mermaid-diagram" id="mermaid-diagram-10" role="img">
 <svg id="mmd10" width="470.40625" xmlns="http://www.w3.org/2000/svg" class="flowchart" height="919.546875" viewBox="4 4 470.40625 919.546875" role="graphics-document document" aria-roledescription="flowchart-v2">
 <style>#mmd10{font-family:"Noto Sans JP","Noto Sans CJK JP","Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;font-size:16px;fill:#e6edf7;}
 @keyframes edge-animation-frame{from{stroke-dashoffset:0;}
@@ -3852,6 +3918,8 @@ uvicorn<span class="w"> </span>main:app<span class="w"> </span>--reload</code></
 </defs>
 </svg>
 </div>
+<figcaption class="diagram-alt" id="mermaid-diagram-10-desc"><p><strong>図10のテキスト説明（判断分岐と推奨）：</strong></p><ul><li>外部公開 API または複数チームで合意が必要な場合 → <strong>設計ファーストを推奨</strong>。</li><li>そうではなく、実装前にフロントエンドが先行したい場合 → <strong>設計ファーストを推奨</strong>。</li><li>実装前のフロント先行も不要な場合 → <strong>コードファーストでも十分</strong>（生成した OpenAPI を Git 管理してレビューする運用を推奨）。</li></ul></figcaption>
+</figure>
 <div class="callout callout-practice"><div class="callout-head"><span aria-hidden="true" class="callout-icon">💡</span><span class="callout-title">ベストプラクティス</span></div><div class="callout-body"><p>　コードファーストでも、<strong>生成された OpenAPI ファイルを Git にコミット</strong>し、変更を差分でレビューすると「うっかり互換性を壊した」を早期発見できます（第12章）。</p></div></div>
 
 <h2 id="第9章-コード生成swagger-codegen-と-openapi-generator">第9章 コード生成（Swagger Codegen と OpenAPI Generator）</h2>
@@ -3923,7 +3991,8 @@ uvicorn<span class="w"> </span>main:app<span class="w"> </span>--reload</code></
 </table></div>
 <p>フォークの理由として、OpenAPI Generator 側の Q&A は「Swagger Codegen 3.0.0 の方向性への意見の相違」「2.x と 3.x の二系統を保守する負担」「より速いリリースサイクル」「コミュニティ主導の開発」などを挙げています。</p>
 <h3 id="9-3-どちらを使うか判断フロー">9-3. どちらを使うか（判断フロー）</h3>
-<div aria-label="図11（Mermaid フローチャート）" class="mermaid-diagram" id="mermaid-diagram-11" role="img">
+<figure class="diagram-figure">
+<div aria-label="図11：Swagger Codegen と OpenAPI Generator の選択判断フロー" aria-describedby="mermaid-diagram-11-desc" class="mermaid-diagram" id="mermaid-diagram-11" role="img">
 <svg id="mmd11" width="621.9140625" xmlns="http://www.w3.org/2000/svg" class="flowchart" height="816.03125" viewBox="4 4 621.9140625 816.03125" role="graphics-document document" aria-roledescription="flowchart-v2">
 <style>#mmd11{font-family:"Noto Sans JP","Noto Sans CJK JP","Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;font-size:16px;fill:#e6edf7;}
 @keyframes edge-animation-frame{from{stroke-dashoffset:0;}
@@ -4128,6 +4197,8 @@ uvicorn<span class="w"> </span>main:app<span class="w"> </span>--reload</code></
 </defs>
 </svg>
 </div>
+<figcaption class="diagram-alt" id="mermaid-diagram-11-desc"><p><strong>図11のテキスト説明（判断分岐と推奨）：</strong></p><ul><li>Swagger Codegen の公式サポートを重視する場合 → <strong>Swagger Codegen を検討</strong>。</li><li>そうではなく、対応言語の幅やコミュニティの更新速度を重視する場合 → <strong>OpenAPI Generator を検討</strong>。</li><li>どちらでもない場合 → <strong>どちらも試して生成コードを比較する</strong>。</li></ul></figcaption>
+</figure>
 <h3 id="9-4-実習typescript-のクライアントを生成する">9-4. 実習：TypeScript のクライアントを生成する</h3>
 <p>OpenAPI Generator の CLI は npm ラッパー経由でも使えます（内部は Java で動くため JVM が必要）。</p>
 <div class="code-card"><div class="code-head"><span>Bash</span><button class="copy" type="button">コピー</button></div><pre><code>npx<span class="w"> </span>@openapitools/openapi-generator-cli<span class="w"> </span>generate<span class="w"> </span><span class="se">\</span>
@@ -4249,7 +4320,8 @@ uvicorn<span class="w"> </span>main:app<span class="w"> </span>--reload</code></
 <div class="callout callout-info"><div class="callout-head"><span aria-hidden="true" class="callout-icon">ℹ</span><span class="callout-title">補足</span></div><div class="callout-body"><p>　OpenAPI 3.2.1 では <code>kind</code> に任意の文字列を指定できます。OpenAPI Initiative の登録簿（レジストリ）は許可される値を制限するものではなく、一般的な値を一覧化したものです。代表的な値は最新のレジストリで確認してください。</p></div></div>
 <h3 id="10-3-31-から-32-へ上げる手順">10-3. 3.1 から 3.2 へ上げる手順</h3>
 <p>OpenAPI の学習サイト learn.openapis.org の移行ガイドは、<strong>3.2 は 3.1 との完全な後方互換性があり、3.0 から 3.1 のときのような破壊的変更はない</strong>と説明しています。</p>
-<div aria-label="図12（Mermaid フローチャート）" class="mermaid-diagram" id="mermaid-diagram-12" role="img">
+<figure class="diagram-figure">
+<div aria-label="図12：OpenAPI 3.2 へ追従する5ステップ" aria-describedby="mermaid-diagram-12-desc" class="mermaid-diagram" id="mermaid-diagram-12" role="img">
 <svg id="mmd12" width="254.09375" xmlns="http://www.w3.org/2000/svg" class="flowchart" height="536" viewBox="4 4 254.09375 536" role="graphics-document document" aria-roledescription="flowchart-v2">
 <style>#mmd12{font-family:"Noto Sans JP","Noto Sans CJK JP","Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;font-size:16px;fill:#e6edf7;}
 @keyframes edge-animation-frame{from{stroke-dashoffset:0;}
@@ -4433,6 +4505,8 @@ uvicorn<span class="w"> </span>main:app<span class="w"> </span>--reload</code></
 </defs>
 </svg>
 </div>
+<figcaption class="diagram-alt" id="mermaid-diagram-12-desc"><p><strong>図12のテキスト説明：</strong>STEP1 使っているツールが 3.2 に対応しているか確認 → STEP2 <code>openapi</code> の値を 3.1.x から 3.2.0 へ変更 → STEP3 Editor や Lint で検証して警告を確認 → STEP4 独自拡張を標準機能へ置き換える → STEP5 新機能を必要な所から採用。</p></figcaption>
+</figure>
 <div class="table-scroll"><table>
 <thead>
 <tr class="header">
@@ -4503,7 +4577,8 @@ uvicorn<span class="w"> </span>main:app<span class="w"> </span>--reload</code></
 <p>Swagger UI や <code>openapi.json</code> を公開するということは、**エンドポイント一覧・パラメータ・データ型という「API の地図」**を相手に渡すことでもあります。OWASP API Security Top 10（2023 年版）は、<strong>API9:2023 不適切なインベントリ管理（Improper Inventory Management）<strong>として、把握できていない API・古い版・文書化されていないエンドポイントが攻撃の足がかりになることを警告しています。OWASP が推奨する対策には、「オープンな標準を使って文書生成を自動化し CI/CD に組み込む」ことと、「本番だけでなく</strong>すべての版</strong>に多層の防御を実装する」ことが含まれます。</p>
 <p>つまり、<strong>OpenAPI による棚卸しは防御に役立つ一方、無防備に公開すると逆に攻撃者の助けになり得ます。</strong></p>
 <h3 id="11-2-公開してよいかの判断フロー">11-2. 公開してよいかの判断フロー</h3>
-<div aria-label="図13（Mermaid フローチャート）" class="mermaid-diagram" id="mermaid-diagram-13" role="img">
+<figure class="diagram-figure">
+<div aria-label="図13：Swagger UI と OpenAPI 文書を公開してよいかの判断フロー" aria-describedby="mermaid-diagram-13-desc" class="mermaid-diagram" id="mermaid-diagram-13" role="img">
 <svg id="mmd13" width="922.44921875" xmlns="http://www.w3.org/2000/svg" class="flowchart" height="1136.046875" viewBox="4 4 922.44921875 1136.046875" role="graphics-document document" aria-roledescription="flowchart-v2">
 <style>#mmd13{font-family:"Noto Sans JP","Noto Sans CJK JP","Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;font-size:16px;fill:#e6edf7;}
 @keyframes edge-animation-frame{from{stroke-dashoffset:0;}
@@ -4737,6 +4812,8 @@ uvicorn<span class="w"> </span>main:app<span class="w"> </span>--reload</code></
 </defs>
 </svg>
 </div>
+<figcaption class="diagram-alt" id="mermaid-diagram-13-desc"><p><strong>図13のテキスト説明（判断分岐と推奨ポリシー）：</strong></p><ul><li><strong>分岐1：本番環境か（社内専用の本番を含む）</strong><ul><li><strong>はい（本番環境）</strong> → 分岐3（ドキュメントの読者別の判断）へ進みます。</li><li><strong>いいえ（開発・検証環境／ステージング環境など）</strong> → 分岐2（インターネットから到達できるか）へ進みます。</li></ul></li><li><strong>分岐2：インターネットから到達できるか</strong><ul><li><strong>はい（外部到達可：インターネットから到達できるステージング・検証環境など）</strong> → 本番環境と同じポリシーを適用し、分岐3（ドキュメントの読者別の判断）へ進みます。</li><li><strong>いいえ（非公開のみ）</strong> → <strong>非公開の開発・検証環境のみ Try it out を許可</strong>します。</li></ul></li><li><strong>分岐3：ドキュメントの読者は誰か</strong>（本番環境およびインターネットから到達できるステージング・開発・検証環境に適用）<ul><li><strong>不特定多数</strong> → <strong>公開用に切り出した OpenAPI だけを公開し、<code>supportedSubmitMethods: []</code> で Try it out を無効</strong>にします。</li><li><strong>社内のみ</strong> → <strong>社内 SSO・VPN 越しに公開し、読み取り専用で運用</strong>します。</li><li><strong>不明・決めていない</strong> → <strong>無効化する、または認証の背後に置きます</strong>。</li></ul></li></ul></figcaption>
+</figure>
 <h3 id="11-3-環境ごとの設定例">11-3. 環境ごとの設定例</h3>
 <div class="table-scroll"><table>
 <thead>
@@ -4832,7 +4909,8 @@ uvicorn<span class="w"> </span>main:app<span class="w"> </span>--reload</code></
 
 <h2 id="第12章-cicd-と-ai-時代の-swagger">第12章 CI/CD と AI 時代の Swagger</h2>
 <h3 id="12-1-openapi-を開発の中心に置くパイプライン">12-1. OpenAPI を「開発の中心」に置くパイプライン</h3>
-<div aria-label="図14（Mermaid フローチャート）" class="mermaid-diagram" id="mermaid-diagram-14" role="img">
+<figure class="diagram-figure">
+<div aria-label="図14：OpenAPI 変更時の CI/CD 自動化パイプライン" aria-describedby="mermaid-diagram-14-desc" class="mermaid-diagram" id="mermaid-diagram-14" role="img">
 <svg id="mmd14" width="993.65625" xmlns="http://www.w3.org/2000/svg" class="flowchart" height="88" viewBox="4 4 993.65625 88" role="graphics-document document" aria-roledescription="flowchart-v2">
 <style>#mmd14{font-family:"Noto Sans JP","Noto Sans CJK JP","Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;font-size:16px;fill:#e6edf7;}
 @keyframes edge-animation-frame{from{stroke-dashoffset:0;}
@@ -5016,6 +5094,8 @@ uvicorn<span class="w"> </span>main:app<span class="w"> </span>--reload</code></
 </defs>
 </svg>
 </div>
+<figcaption class="diagram-alt" id="mermaid-diagram-14-desc"><p><strong>図14のテキスト説明：</strong>プルリクエスト（<code>openapi.yaml</code> を変更） → 検証・Lint（構文と命名規約） → 差分検査（破壊的変更の検出） → 契約テスト（実装と仕様の一致） → SDK 生成・ドキュメント公開。</p></figcaption>
+</figure>
 <div class="table-scroll"><table>
 <thead>
 <tr class="header">
@@ -5142,7 +5222,8 @@ uvicorn<span class="w"> </span>main:app<span class="w"> </span>--reload</code></
 
 <h2 id="第14章-学習ロードマップ練習課題チェックリスト">第14章 学習ロードマップ・練習課題・チェックリスト</h2>
 <h3 id="14-1-学習ロードマップ">14-1. 学習ロードマップ</h3>
-<div aria-label="図15（Mermaid フローチャート）" class="mermaid-diagram" id="mermaid-diagram-15" role="img">
+<figure class="diagram-figure">
+<div aria-label="図15：本ガイドの6段階学習ロードマップ" aria-describedby="mermaid-diagram-15-desc" class="mermaid-diagram" id="mermaid-diagram-15" role="img">
 <svg id="mmd15" width="208.015625" xmlns="http://www.w3.org/2000/svg" class="flowchart" height="792" viewBox="4 4 208.015625 792" role="graphics-document document" aria-roledescription="flowchart-v2">
 <style>#mmd15{font-family:"Noto Sans JP","Noto Sans CJK JP","Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;font-size:16px;fill:#e6edf7;}
 @keyframes edge-animation-frame{from{stroke-dashoffset:0;}
@@ -5350,6 +5431,8 @@ uvicorn<span class="w"> </span>main:app<span class="w"> </span>--reload</code></
 </defs>
 </svg>
 </div>
+<figcaption class="diagram-alt" id="mermaid-diagram-15-desc"><p><strong>図15のテキスト説明：</strong>段階1 用語と全体像（第0〜3章） → 段階2 OpenAPI を書く（第4〜5章） → 段階3 UI で公開・試す（第6章） → 段階4 自動生成・コード生成（第7〜9章） → 段階5 運用・セキュリティ（第11〜12章） → 段階6 最新仕様の追従（第10章）。</p></figcaption>
+</figure>
 <div class="table-scroll"><table>
 <thead>
 <tr class="header">
@@ -5941,21 +6024,110 @@ uvicorn<span class="w"> </span>main:app<span class="w"> </span>--reload</code></
   var body = document.body;
   var toggle = document.getElementById('navToggle');
   var sidebar = document.getElementById('sidebar');
-  if (toggle) toggle.addEventListener('click', function () { body.classList.toggle('nav-open'); });
+  var mq = window.matchMedia('(max-width: 960px)');
+  function setSidebarOpen(open) {
+    var isMobile = mq.matches;
+    var isOpen = isMobile ? Boolean(open) : false;
+    body.classList.toggle('nav-open', isOpen);
+    if (toggle) toggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+    if (sidebar) {
+      var hidden = isMobile && !isOpen;
+      if (hidden && sidebar.contains(document.activeElement) && toggle) {
+        toggle.focus();
+      }
+      sidebar.inert = hidden;
+      if (hidden) {
+        sidebar.setAttribute('aria-hidden', 'true');
+      } else {
+        sidebar.removeAttribute('aria-hidden');
+      }
+    }
+  }
+  setSidebarOpen(false);
+  if (mq.addEventListener) {
+    mq.addEventListener('change', function () { setSidebarOpen(body.classList.contains('nav-open')); });
+  } else if (mq.addListener) {
+    mq.addListener(function () { setSidebarOpen(body.classList.contains('nav-open')); });
+  }
+  if (toggle) toggle.addEventListener('click', function () { setSidebarOpen(!body.classList.contains('nav-open')); });
   if (sidebar) sidebar.addEventListener('click', function (e) {
-    if (e.target.closest && e.target.closest('a')) body.classList.remove('nav-open');
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    var link = e.target.closest && e.target.closest('a');
+    if (link && mq.matches && body.classList.contains('nav-open')) {
+      var targetId = link.getAttribute('data-target') || (link.getAttribute('href') || '').replace(/^#/, '');
+      var target = targetId ? document.getElementById(targetId) : null;
+      if (target) {
+        if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
+        target.focus({ preventScroll: true });
+      } else if (sidebar.contains(document.activeElement) && toggle) {
+        toggle.focus();
+      }
+      setSidebarOpen(false);
+    }
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && mq.matches && body.classList.contains('nav-open')) {
+      setSidebarOpen(false);
+      if (toggle) toggle.focus();
+    }
   });
 
   /* copy buttons */
   Array.prototype.forEach.call(document.querySelectorAll('.copy'), function (btn) {
-    btn.addEventListener('click', function () {
-      var pre = btn.closest('.code-card').querySelector('pre');
-      var text = pre ? pre.innerText : '';
-      var done = function () { var o = btn.textContent; btn.textContent = 'コピーしました'; setTimeout(function () { btn.textContent = o; }, 1400); };
+    var originalLabel = btn.textContent;
+    var resetTimer = null;
+    function showFeedback(message, duration) {
+      if (resetTimer !== null) {
+        clearTimeout(resetTimer);
+      }
+      btn.textContent = message;
+      resetTimer = setTimeout(function () {
+        btn.textContent = originalLabel;
+        resetTimer = null;
+      }, duration);
+    }
+    function done() {
+      showFeedback('コピーしました', 1400);
+    }
+    function fail() {
+      showFeedback('手動で選択してコピーしてください', 3000);
+    }
+    function legacyCopy(text) {
+      var prevFocus = document.activeElement;
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
       try {
-        if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(done, done); }
-        else { var ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); done(); }
-      } catch (err) { /* ignore */ }
+        ok = Boolean(document.execCommand('copy'));
+      } catch (err) {
+        ok = false;
+      } finally {
+        document.body.removeChild(ta);
+        if (prevFocus && prevFocus.focus) {
+          prevFocus.focus({ preventScroll: true });
+        }
+      }
+      return ok;
+    }
+    btn.addEventListener('click', function () {
+      var card = btn.closest('.code-card');
+      var pre = card ? card.querySelector('pre') : null;
+      var text = pre ? pre.innerText : '';
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(done, fail);
+        } else if (legacyCopy(text)) {
+          done();
+        } else {
+          fail();
+        }
+      } catch (err) {
+        fail();
+      }
     });
   });
 
