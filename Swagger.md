@@ -260,7 +260,7 @@ flowchart TB
 | トップレベル項目 | 必須？ | 役割 |
 |---|---|---|
 | `openapi` | 必須 | 使用する仕様バージョン（例：`3.1.0`） |
-| `info` | 必須 | API の名前・バージョン・説明 |
+| `info` | 必須 | API の名前・OpenAPI ドキュメントの版数・説明 |
 | `paths` / `webhooks` / `components` | いずれか1つ以上 | API の本体。3.1 以降は `paths` が必須ではなくなりました |
 | `servers` | 任意 | 本番・開発などの接続先。省略時は `/` |
 | `tags` | 任意 | 操作のグルーピングと説明 |
@@ -284,16 +284,17 @@ paths: {}
 |---|---|
 | `openapi: 3.1.0` | 「この文書は OpenAPI 3.1.0 で書かれています」という宣言 |
 | `info.title` | ドキュメントの見出しになる名前 |
-| `info.version` | **API 自体の版数**（OpenAPI の版数ではない点に注意） |
+| `info.version` | **この OpenAPI ドキュメントの版数**（OpenAPI 仕様の版数や API 実装の版数とは別物である点に注意） |
 | `paths: {}` | エンドポイントはまだ 0 件という意味 |
 
-> 💡 **よくある混同**　`openapi`（仕様の版数）と `info.version`（あなたの API の版数）は別物です。
+> 💡 **よくある混同**　`openapi`（OpenAPI 仕様の版数）と `info.version`（この OpenAPI ドキュメントの版数）は別物です。また、`info.version` はサーバー側の API 実装の版数とも区別されます。
 
 ### ステップ2：エンドポイント（paths）と操作を追加する
 
-`/todos` というパスに、`GET`（一覧取得）を追加します。
+`/todos` というパスに、`GET`（一覧取得）を追加します。トップレベルの `paths:` を重複定義しないよう、**ステップ1 で書いた既存の `paths: {}` を次の内容で置き換えます**。
 
 ```yaml
+# ステップ1 の既存 paths: {} を丸ごと置き換える
 paths:
   /todos:
     get:
@@ -302,6 +303,12 @@ paths:
       responses:
         "200":
           description: 取得に成功
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Todo"
 ```
 
 | 項目 | 意味 | 初学者向け補足 |
@@ -310,7 +317,7 @@ paths:
 | `get` | HTTP メソッド | `post` / `put` / `patch` / `delete` なども同じ階層に並べる |
 | `operationId` | 操作の一意な識別子 | **コード生成時の関数名**になる。全体で重複させない |
 | `summary` | 1 行の要約 | Swagger UI の一覧に表示される |
-| `responses` | 結果のパターン | 最低 1 つ必要。ステータスコードは**文字列**（`"200"`）で書くのが無難 |
+| `responses` | 結果のパターン | 最低 1 つ必要。ステータスコードは**文字列**（`"200"`）で書くのが無難。ここでは `Todo` の配列を返す形を `$ref` で後述のステップ6 から参照している |
 
 ### ステップ3：パラメータ（parameters）を追加する
 
@@ -1386,7 +1393,7 @@ flowchart LR
 | 質問 | 答えの要点 |
 |---|---|
 | Swagger と OpenAPI の違いは？ | OpenAPI は仕様、Swagger は仕様を扱うツール群（歴史的には仕様の元の名前でもある） |
-| `info.version` と `openapi` の違いは？ | 前者は自分の API の版数、後者は仕様の版数 |
+| `info.version` と `openapi` の違いは？ | 前者はこの OpenAPI ドキュメントの版数（API 実装の版数とも別物）、後者は OpenAPI 仕様の版数 |
 | `$ref` は何のためにある？ | 共通部品の再利用と重複の排除 |
 | 設計ファーストの利点は？ | 実装前にレビューでき、モックで先行開発できる |
 | 本番で Swagger UI を公開する際の注意は？ | API の地図が見えるため、認証・無効化・公開範囲の設計が必要（OWASP API9:2023） |
