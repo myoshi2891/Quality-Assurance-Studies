@@ -38,7 +38,7 @@
 | 最新の Platform-Tools | **37.0.3（2026年11月）** | 指定URL（platform-tools） |
 | 最新の AMAPI SDK | **1.10.0（2026年11月19日）** | 指定URL（AMAPI SDK） |
 | Google Play の現行ターゲット要件 | 新規アプリ・更新ともに **API 36 以上**（2026年8月31日〜） | Play Console ヘルプ |
-| 大画面の大きな変更 | API 37 を対象にするアプリは、大画面（sw 600dp 超）で向き固定やサイズ変更不可の指定が**無効化される** | Android Developers Blog |
+| 大画面の大きな変更 | API 37 を対象にするアプリは、大画面（sw 600dp 以上）で向き固定やサイズ変更不可の指定が**無効化される** | Android Developers Blog |
 | Jetpack Compose | 2026年8月リリース（1.12）で compileSdk が **37** に引き上げ。AGP **9.1.1 以上**が必要 | Android Developers Blog |
 
 > **初学者への最重要メッセージ**
@@ -183,7 +183,7 @@ Android 17 QPR2 のリリースノートでは、このリリースにマイナ�
 ### 5-3. 【最重要】大画面でのサイズ変更・向きの制限が外れる
 
 **変更内容**
-API 37 を対象とするアプリが、スマートフォン以外の大画面（最小幅 sw 600dp 超：タブレット、折りたたみ端末、デスクトップモードの外部ディスプレイなど）で動作する場合、次の指定を**システムが無視**します。
+API 37 を対象とするアプリが、スマートフォン以外の大画面（最小幅 sw 600dp 以上：タブレット、折りたたみ端末、デスクトップモードの外部ディスプレイなど）で動作する場合、次の指定を**システムが無視**します。
 
 | 無視される指定 | 種類 |
 |---|---|
@@ -200,10 +200,15 @@ Android Developers Blog では、大画面端末が 5億8千万台を超え、�
 
 ```mermaid
 flowchart TD
-    A["アプリは API 37 を対象にしているか"] -->|いいえ| B["従来どおり<br/>ただし将来のために準備は推奨"]
-    A -->|はい| C["画面は sw 600dp 超か"]
-    C -->|いいえ スマートフォン| D["従来の指定が有効"]
-    C -->|はい 大画面| E["向き固定とサイズ固定は無視される"]
+    A{"画面は sw 600dp 以上か"} -->|いいえ スマートフォン| D["従来の指定が有効"]
+    A -->|はい 大画面| T{"アプリの targetSdk は"}
+    T -->|API 35 以下| B["従来どおり<br/>ただし将来のために準備は推奨"]
+    T -->|API 36| O36{"ゲーム等の例外、または<br/>一時オプトアウトありか"}
+    O36 -->|はい| D36["従来の指定が一時的に有効<br/>API 37 ではオプトアウト不可"]
+    O36 -->|いいえ 既定| E["向き固定とサイズ固定は無視される"]
+    T -->|API 37 以上| EX37{"ゲーム等の例外か"}
+    EX37 -->|はい| D
+    EX37 -->|いいえ オプトアウト不可| E
     E --> F["あらゆるウィンドウサイズに対応する<br/>アダプティブレイアウトが必須"]
 ```
 
@@ -435,7 +440,7 @@ flowchart TD
     C --> D["Android SDK Platform-Tools にチェック"]
     D --> E["Apply でインストール"]
     E --> F["ターミナルで adb version を実行"]
-    F --> G{"37.0.3 になっているか"}
+    F --> G{"37.0.3 以上（確認時点の最新版）になっているか"}
     G -->|はい| H["完了"]
     G -->|いいえ| I["PATH に古い adb が残っていないか確認"]
     I --> F
@@ -508,12 +513,20 @@ flowchart LR
 
 ### 9-2. 依存関係の追加方法
 
-```kotlin
-// settings.gradle.kts または build.gradle.kts に Google の Maven リポジトリが必要
-repositories {
-    google()
-}
+`settings.gradle.kts` の既存の `dependencyResolutionManagement` の `repositories` ブロックに Google の Maven リポジトリ（`google()`）を追加し、対象モジュールの `build.gradle.kts` に AMAPI SDK の依存関係を記述します。
 
+```kotlin
+// settings.gradle.kts（プロジェクトルート）
+dependencyResolutionManagement {
+    repositories {
+        google()
+        // 既存のリポジトリ設定（mavenCentral() など）はそのまま残す
+    }
+}
+```
+
+```kotlin
+// <対象モジュール>/build.gradle.kts（例: app/build.gradle.kts）
 dependencies {
     implementation("com.google.android.libraries.enterprise.amapi:amapi:1.10.0")
 }
@@ -703,7 +716,7 @@ Step 4〜6 で確認した項目に加えて、**API 37 を対象にしたとき
 
 | カテゴリ | テスト観点 | 期待結果 | 優先度 |
 |---|---|---|---|
-| 大画面 | sw 600dp 超の端末で向き固定の画面を開く | 固定が効かなくても、レイアウトが崩れない | 高 |
+| 大画面 | sw 600dp 以上の端末で向き固定の画面を開く | 固定が効かなくても、レイアウトが崩れない | 高 |
 | 大画面 | フリーフォームでウィンドウを極端に小さく／大きくする | 情報の欠落や操作不能がない | 高 |
 | 大画面 | 折りたたみ端末の開閉、デスクトップモード接続 | 状態が保持される | 中 |
 | ライフサイクル | キーボード接続・切断、タッチ設定の変更 | Activity の再起動に依存しない動作 | 中 |
@@ -737,7 +750,7 @@ adb shell am memory-limiter ignore none
 
 ### Q2. 大画面の制限が外れる変更は、スマートフォンにも影響しますか？
 
-**A.** 影響しません。対象は**最小幅 600dp を超える大画面**で、かつ **API 37 を対象にしたアプリ**です。ゲームは対象外です。
+**A.** 影響しません。対象は**最小幅 600dp 以上の大画面**です（Android 16 / API 36 で既定適用が始まり、API 37 では一時オプトアウトが廃止されます）。ゲームは対象外です。
 
 ### Q3. Android 17 の変更は、targetSdk を上げなくても適用されますか？
 
@@ -787,41 +800,41 @@ adb shell am memory-limiter ignore none
 
 | No | タイトル | URL |
 |---|---|---|
-| 1 | SDK Platform リリースノート | https://developer.android.com/tools/releases/platforms?hl=ja |
-| 2 | SDK Platform-Tools リリースノート | https://developer.android.com/tools/releases/platform-tools?hl=ja |
-| 3 | Android Management SDK リリースノート | https://developers.google.com/android/management/sdk-release-notes?hl=ja |
+| 1 | SDK Platform リリースノート | <a href="https://developer.android.com/tools/releases/platforms?hl=ja" target="_blank" rel="noopener noreferrer">https://developer.android.com/tools/releases/platforms?hl=ja</a> |
+| 2 | SDK Platform-Tools リリースノート | <a href="https://developer.android.com/tools/releases/platform-tools?hl=ja" target="_blank" rel="noopener noreferrer">https://developer.android.com/tools/releases/platform-tools?hl=ja</a> |
+| 3 | Android Management SDK リリースノート | <a href="https://developers.google.com/android/management/sdk-release-notes?hl=ja" target="_blank" rel="noopener noreferrer">https://developers.google.com/android/management/sdk-release-notes?hl=ja</a> |
 
 ### 15-2. Android 17 の公式情報
 
 | No | タイトル／筆者 | URL |
 |---|---|---|
-| 4 | Android 17 is here（Android Developers Blog。Matthew McCullough 氏、VP of Product Management, Android Developer） | https://android-developers.googleblog.com/2026/06/Android-17.html |
-| 5 | Behavior changes: Apps targeting Android 17 or higher | https://developer.android.com/about/versions/17/behavior-changes-17 |
-| 6 | Behavior changes: all apps | https://developer.android.com/about/versions/17/behavior-changes-all |
-| 7 | Features and APIs（Android 17） | https://developer.android.com/about/versions/17/features |
-| 8 | Android 17 QPR1 Release notes | https://developer.android.com/about/versions/17/qpr1/release-notes |
-| 9 | Android 17 QPR2 Release notes | https://developer.android.com/about/versions/17/qpr2/release-notes |
-| 10 | The second beta of Android 17 | https://developer.android.com/blog/posts/the-second-beta-of-android-17 |
+| 4 | Android 17 is here（Android Developers Blog。Matthew McCullough 氏、VP of Product Management, Android Developer） | <a href="https://android-developers.googleblog.com/2026/06/Android-17.html" target="_blank" rel="noopener noreferrer">https://android-developers.googleblog.com/2026/06/Android-17.html</a> |
+| 5 | Behavior changes: Apps targeting Android 17 or higher | <a href="https://developer.android.com/about/versions/17/behavior-changes-17" target="_blank" rel="noopener noreferrer">https://developer.android.com/about/versions/17/behavior-changes-17</a> |
+| 6 | Behavior changes: all apps | <a href="https://developer.android.com/about/versions/17/behavior-changes-all" target="_blank" rel="noopener noreferrer">https://developer.android.com/about/versions/17/behavior-changes-all</a> |
+| 7 | Features and APIs（Android 17） | <a href="https://developer.android.com/about/versions/17/features" target="_blank" rel="noopener noreferrer">https://developer.android.com/about/versions/17/features</a> |
+| 8 | Android 17 QPR1 Release notes | <a href="https://developer.android.com/about/versions/17/qpr1/release-notes" target="_blank" rel="noopener noreferrer">https://developer.android.com/about/versions/17/qpr1/release-notes</a> |
+| 9 | Android 17 QPR2 Release notes | <a href="https://developer.android.com/about/versions/17/qpr2/release-notes" target="_blank" rel="noopener noreferrer">https://developer.android.com/about/versions/17/qpr2/release-notes</a> |
+| 10 | The second beta of Android 17 | <a href="https://developer.android.com/blog/posts/the-second-beta-of-android-17" target="_blank" rel="noopener noreferrer">https://developer.android.com/blog/posts/the-second-beta-of-android-17</a> |
 
 ### 15-3. 開発ツールと配信要件
 
 | No | タイトル／筆者 | URL |
 |---|---|---|
-| 11 | What's new in the Jetpack Compose August '26 release（Nick Butcher 氏、Product Manager, Jetpack Compose） | https://android-developers.googleblog.com/2026/08/jetpack-compose-august-2026-release.html |
-| 12 | Release notes for Android Studio preview | https://developer.android.com/studio/preview/features |
-| 13 | Android Gradle plugin roadmap | https://developer.android.com/build/releases/gradle-plugin-roadmap.md.txt |
-| 14 | Target API level requirements for Google Play apps（Play Console ヘルプ） | https://support.google.com/googleplay/android-developer/answer/11926878 |
-| 15 | Meet Google Play's target API level requirement | https://developer.android.com/google/play/requirements/target-sdk |
+| 11 | What's new in the Jetpack Compose August '26 release（Nick Butcher 氏、Product Manager, Jetpack Compose） | <a href="https://android-developers.googleblog.com/2026/08/jetpack-compose-august-2026-release.html" target="_blank" rel="noopener noreferrer">https://android-developers.googleblog.com/2026/08/jetpack-compose-august-2026-release.html</a> |
+| 12 | Release notes for Android Studio preview | <a href="https://developer.android.com/studio/preview/features" target="_blank" rel="noopener noreferrer">https://developer.android.com/studio/preview/features</a> |
+| 13 | Android Gradle plugin roadmap | <a href="https://developer.android.com/build/releases/gradle-plugin-roadmap.md.txt" target="_blank" rel="noopener noreferrer">https://developer.android.com/build/releases/gradle-plugin-roadmap.md.txt</a> |
+| 14 | Target API level requirements for Google Play apps（Play Console ヘルプ） | <a href="https://support.google.com/googleplay/android-developer/answer/11926878" target="_blank" rel="noopener noreferrer">https://support.google.com/googleplay/android-developer/answer/11926878</a> |
+| 15 | Meet Google Play's target API level requirement | <a href="https://developer.android.com/google/play/requirements/target-sdk" target="_blank" rel="noopener noreferrer">https://developer.android.com/google/play/requirements/target-sdk</a> |
 
 ### 15-4. 国際的に著名な専門メディア・報道（補助的に使用）
 
 | No | タイトル | URL | 用途 |
 |---|---|---|---|
-| 16 | Android 17 stable release（Android Authority） | https://www.androidauthority.com/android-17-3561251/ | リリース日程、QPR2 の見込み |
-| 17 | Android 17 QPR1 rollout（Android Authority。Mishaal Rahman 氏の Reddit 投稿を引用） | https://androidauthority.com/android-17-qpr1-rollout-3711654 | QPR1 の内容 |
-| 18 | Android 17 QPR1 hits Platform Stability with Beta 6（Android Authority） | https://www.androidauthority.com/android-17-qpr1-beta-6-3683590/ | QPR1 の API 確定 |
-| 19 | Google rolling out Android 17 QPR1 for Pixel（9to5Google） | https://9to5google.com/2026/09/15/android-17-qpr1-pixel/ | QPR1 の配信日 |
-| 20 | android-emulator-runner の変更履歴（Dependabot の PR 経由） | https://github.com/NativeScript/android/pull/1995 | Build-Tools 37.0.0 の存在確認（**二次情報**） |
+| 16 | Android 17 stable release（Android Authority） | <a href="https://www.androidauthority.com/android-17-3561251/" target="_blank" rel="noopener noreferrer">https://www.androidauthority.com/android-17-3561251/</a> | リリース日程、QPR2 の見込み |
+| 17 | Android 17 QPR1 rollout（Android Authority。Mishaal Rahman 氏の Reddit 投稿を引用） | <a href="https://androidauthority.com/android-17-qpr1-rollout-3711654" target="_blank" rel="noopener noreferrer">https://androidauthority.com/android-17-qpr1-rollout-3711654</a> | QPR1 の内容 |
+| 18 | Android 17 QPR1 hits Platform Stability with Beta 6（Android Authority） | <a href="https://www.androidauthority.com/android-17-qpr1-beta-6-3683590/" target="_blank" rel="noopener noreferrer">https://www.androidauthority.com/android-17-qpr1-beta-6-3683590/</a> | QPR1 の API 確定 |
+| 19 | Google rolling out Android 17 QPR1 for Pixel（9to5Google） | <a href="https://9to5google.com/2026/09/15/android-17-qpr1-pixel/" target="_blank" rel="noopener noreferrer">https://9to5google.com/2026/09/15/android-17-qpr1-pixel/</a> | QPR1 の配信日 |
+| 20 | android-emulator-runner の変更履歴（Dependabot の PR 経由） | <a href="https://github.com/NativeScript/android/pull/1995" target="_blank" rel="noopener noreferrer">https://github.com/NativeScript/android/pull/1995</a> | Build-Tools 37.0.0 の存在確認（**二次情報**） |
 
 ---
 
