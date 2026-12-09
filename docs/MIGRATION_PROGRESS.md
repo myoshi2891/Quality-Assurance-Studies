@@ -1,6 +1,6 @@
 # Migration Progress
 
-Updated 2026-12-08
+Updated 2026-12-09
 
 HTML → Next.js App Router 移行の進行状況。セッション終了前に必ず更新すること。
 更新手順は `.claude/rules/migration-progress-sync.md` を参照。
@@ -646,7 +646,7 @@ HTML → Next.js App Router 移行の進行状況。セッション終了前に�
 
 | フィールド | 値 |
 |---|---|
-| 更新日 | Updated 2026-12-08 |
+| 更新日 | Updated 2026-12-09 |
 | 最新 HEAD | `a195ad45` |
 | 最新コミット内容 | `fix(docs): refine focus accessibility, TOC scroll tracking, and model-based testing definitions across static ISO guides` |
 | 次の作業 | `/iso-29119-2-test-processes-guide`の目視確認（ユーザー担当）。ビルド未実施。 |
@@ -2254,6 +2254,8 @@ HTML 移行とは独立した可視化タスク. プロジェクト自身のテ�
 | ツール系（1 ファイル）: `Sonarqube.html` | 未定 | ⏸ ルート登録対象外 | `/sonarqube-intermediate-guide` とは別系統の旧ドキュメント |
 | 新規ガイド系（1 ファイル）: `Ctal-ta-v4-chapter3-testanalysisanddesign-guide.md` | 未定 | ⏸ ルート登録対象外 | 静的ドキュメントとして残置。ルート化の可否は未定 |
 | 新規ガイド系（2 ファイル）: `Swagger.html` / `Swagger.md` | 未定 | ⏸ ルート登録対象外 | Swagger / OpenAPI 入門ガイドの静的ドキュメントとして残置。ルート化の可否は未定 |
+| 新規ガイド系（1 ファイル）: `android-sdk-guide.md` | 未定 | ⏸ ルート登録対象外 | Android 最新 SDK 完全ガイドの静的ドキュメントとして残置。ルート化の可否は未定 |
+| 新規ガイド系（1 ファイル）: `iOS-27-SDK.md` | 未定 | ⏸ ルート登録対象外 | iOS 最新 SDK 入門ガイドの静的ドキュメントとして残置。ルート化の可否は未定 |
 | 追加ガイド系: `Iso-*.html` / `Iso-*.md` | 未定 | ⏸ 未移行の追加ソース | CTAL-TAE第1〜8章は移行・アーカイブ済み。ISO 規格各部などの残存ソース。23009-1:2026、27799:2025、TS 30149:2024、29119-3:2021、9075-1:2023追加原本、40500:2025、19770-1:2017、27031:2025、30173:2023、TR 29119-13:2022、AWI TS 42119-7、42001:2023、29110-5-1-2:2025、2382-15:1999、FDIS 33063、42005:2025、29119-2:2021は移行・アーカイブ済み。既存登録ルートと重なる内容は差分を確認して移行方針を決定 |
 
 ## 既知の留保事項
