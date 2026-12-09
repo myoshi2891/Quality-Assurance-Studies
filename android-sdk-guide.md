@@ -1,6 +1,6 @@
 # Android 最新 SDK 完全ガイド（初学者向け・2026年12月3日時点）
 
-(最終更新日: 2026-12-08)
+(最終更新日: 2026-12-09)
 
 > **このガイドの目的**
 > Android の「最新 SDK」とは何か、いま何が最新なのか、アプリ開発者は何をすればよいのかを、ステップバイステップで理解できるようにします。
@@ -194,7 +194,7 @@ API 37 を対象とするアプリが、スマートフォン以外の大画面�
 | `resizeableActivity="false"` | マニフェスト属性 |
 | `minAspectRatio` / `maxAspectRatio` | アスペクト比の制約 |
 
-- **ゲーム**（Google Play のアプリカテゴリで判定）は対象外です。
+- **ゲーム**（マニフェストの `<application>` 要素で `android:appCategory="game"` を宣言したアプリ）は対象外です（Google Play 上のゲームカテゴリ分類だけでは対象外になりません）。
 - 開発者向けのオプトアウト（回避手段）は**提供されません**。
 
 **なぜ重要か**
@@ -242,6 +242,7 @@ flowchart TD
 - ナビゲーション方式（`CONFIG_NAVIGATION`）
 - タッチスクリーン（`CONFIG_TOUCHSCREEN`）
 - カラーモード（`CONFIG_COLOR_MODE`）
+- UI モードのデスクモード遷移（`CONFIG_UI_MODE` のうち `UI_MODE_TYPE_DESK` への遷移、およびデスクモードから別モードへの遷移）
 
 代わりに `onConfigurationChanged()` で通知されます。
 
@@ -367,10 +368,17 @@ QPR2 のベータで案内されている主な注意点:
 
 ```mermaid
 flowchart TD
-    A["アプリの現在の targetSdk は"] --> B{"36 以上か"}
+    P{"対象プラットフォームは"} -->|モバイル| A["アプリの現在の targetSdk は"]
+    P -->|Android TV / Android XR| TV{"34 以上か"}
+    TV -->|はい| TVOK["新規公開・更新・配信の要件を満たす<br/>（TV / XR は API 34 以上が基準）"]
+    TV -->|いいえ 33 以下| TVNG["API 34 以上への引き上げが必要"]
+    P -->|Wear OS / Automotive OS| WO{"35 以上か"}
+    WO -->|はい| WOOK["新規公開・更新の要件を満たす<br/>（Wear / Automotive は API 35 以上が基準）"]
+    WO -->|いいえ 34 以下| WONG["API 35 以上への引き上げが必要"]
+    A --> B{"36 以上か"}
     B -->|はい| C["更新と新規公開が可能"]
-    B -->|いいえ 35| D["既存アプリの配信は維持<br/>ただし更新は 36 が必要"]
-    B -->|いいえ 34 以下| E["新しい端末のユーザーへ<br/>配信されなくなる"]
+    B -->|いいえ 35| D["既存アプリの配信は維持<br/>ただし更新は 36 が必要（モバイル）"]
+    B -->|いいえ 34 以下| E["モバイルでは新しい端末のユーザーへ<br/>配信されなくなる"]
     C --> F["次の課題: 37 対応の準備"]
     D --> G["Android 16 の挙動変更を確認して 36 へ"]
     E --> G
@@ -680,6 +688,22 @@ targetSdk を変えなくても、次の変更は Android 17 上で**すべて�
 | 向きの変更 | 回転させても状態が保たれるか |
 | 折りたたみの状態 | 開閉でレイアウトが崩れないか |
 | 小さなウィンドウ | App Bubbles のような小さい表示でも操作できるか |
+
+> **targetSdk 35 でリサイズ禁止（`resizeableActivity="false"` 等）のアプリをテストする方法**
+> Step 4 の設定（targetSdk 35 据え置き）のままでは、大画面でのリサイズ・向き制限の無効化が既定で発動しません。互換性フレームワークのフラグ **`UNIVERSAL_RESIZABLE_BY_DEFAULT`** を有効にすると、targetSdk を変えずに新しい大画面挙動を事前検証できます。
+>
+> - **端末・エミュレータの UI から**: 「設定」→「システム」→「開発者向けオプション」→「アプリの互換性に関する変更（App Compatibility Changes）」で対象アプリを選び、`UNIVERSAL_RESIZABLE_BY_DEFAULT` をオンにします。
+> - **adb から**:
+>
+>   ```bash
+>   # 大画面での制限無効化を有効にしてテスト
+>   adb shell am compat enable UNIVERSAL_RESIZABLE_BY_DEFAULT <package_name>
+>
+>   # テスト後に既定値へ戻す
+>   adb shell am compat reset UNIVERSAL_RESIZABLE_BY_DEFAULT <package_name>
+>   ```
+>
+> フラグによる事前確認が終わったあとも、最終的には Step 7 で `targetSdk` を 37 に上げて再テストしてください。
 
 ### Step 6. 挙動変更を洗い出して修正する
 
