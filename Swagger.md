@@ -1,6 +1,6 @@
 # Swagger 入門ガイド（初学者向け）
 
-(最終更新日: 2026-12-03)
+(最終更新日: 2026-12-09)
 
 > OpenAPI と Swagger（Editor / UI / Codegen）を、手を動かしながら一歩ずつ学ぶ解説書
 
@@ -1463,7 +1463,7 @@ flowchart LR
 | Swagger 公式 | トップページ（製品群・OSS ツール・AI 関連の案内） | <a href="https://swagger.io/" target="_blank" rel="noopener noreferrer">https://swagger.io/</a> |
 | Swagger 公式 | OpenAPI 3.2.0 対応の発表（2026-04-10、Robert Hebel 氏） | <a href="https://swagger.io/blog/swagger-launches-support-for-openapi-3-2-0/" target="_blank" rel="noopener noreferrer">https://swagger.io/blog/swagger-launches-support-for-openapi-3-2-0/</a> |
 | Swagger 公式 | 新世代 Swagger Editor の技術解説（2025-12-05、Oliwia Rogala 氏） | <a href="https://swagger.io/blog/inside-the-new-swagger-editor/" target="_blank" rel="noopener noreferrer">https://swagger.io/blog/inside-the-new-swagger-editor/</a> |
-| Swagger 公式 | 新しい Swagger Editor の紹介（2022-09-07） | <a href="https://swagger.io/blog/introducing-the-new-swagger-editor" target="_blank" rel="noopener noreferrer">https://swagger.io/blog/introducing-the-new-swagger-editor</a> |
+| Swagger 公式（SmartBear） | 新世代 Swagger Editor の発表（2022-09-08、公式プレスリリース） | <a href="https://smartbear.com/news/news-releases/next-generation-swagger-editor-supports-asyncapi-s/" target="_blank" rel="noopener noreferrer">https://smartbear.com/news/news-releases/next-generation-swagger-editor-supports-asyncapi-s/</a> |
 | Swagger 公式 | OpenAPI と Swagger の説明ドキュメント | <a href="https://swagger.io/docs/specification/about/" target="_blank" rel="noopener noreferrer">https://swagger.io/docs/specification/about/</a> |
 | Swagger 公式 | OpenAPI 仕様ページ | <a href="https://swagger.io/specification/" target="_blank" rel="noopener noreferrer">https://swagger.io/specification/</a> |
 | OAI 公式 | OpenAPI Specification v3.2.1（正式版の HTML、改訂履歴） | <a href="https://spec.openapis.org/oas/v3.2.1.html" target="_blank" rel="noopener noreferrer">https://spec.openapis.org/oas/v3.2.1.html</a> |
@@ -1490,7 +1490,7 @@ flowchart LR
 | Sebastián Ramírez 氏（FastAPI の作者）の公式ドキュメント | `/docs`・`/redoc`・`/openapi.json` と URL 設定の公式説明 | <a href="https://fastapi.tiangolo.com/tutorial/metadata" target="_blank" rel="noopener noreferrer">https://fastapi.tiangolo.com/tutorial/metadata</a> |
 | Bruno Nasslahsen 氏（springdoc-openapi のメンテナー） | v3.2.1（2026-11-20）のリリースノート | <a href="https://github.com/springdoc/springdoc-openapi/releases/tag/v3.2.1" target="_blank" rel="noopener noreferrer">https://github.com/springdoc/springdoc-openapi/releases/tag/v3.2.1</a> |
 | springdoc-openapi チーム | README・導入手順・世代の対応 | <a href="https://github.com/springdoc/springdoc-openapi" target="_blank" rel="noopener noreferrer">https://github.com/springdoc/springdoc-openapi</a> |
-| springdoc-openapi チーム | 公式ドキュメント（v3 系の導入） | <a href="https://springdoc.org/v4/" target="_blank" rel="noopener noreferrer">https://springdoc.org/v4/</a> |
+| springdoc-openapi チーム | 公式ドキュメント（v3 系の導入） | <a href="https://springdoc.org/" target="_blank" rel="noopener noreferrer">https://springdoc.org/</a> |
 
 ### 15-4. 補足資料（解説記事・実装事例）
 
