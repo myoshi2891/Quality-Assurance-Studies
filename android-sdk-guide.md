@@ -1,6 +1,6 @@
 # Android 最新 SDK 完全ガイド（初学者向け・2026年12月3日時点）
 
-(最終更新日: 2026-12-09)
+(最終更新日: 2026-12-10)
 
 > **このガイドの目的**
 > Android の「最新 SDK」とは何か、いま何が最新なのか、アプリ開発者は何をすればよいのかを、ステップバイステップで理解できるようにします。
@@ -36,7 +36,7 @@
 | 項目 | 内容 | 根拠 |
 |---|---|---|
 | 最新のメジャー版 Android | **Android 17（API レベル 37）**。2026年6月16日に正式リリース | Android Developers Blog |
-| 最新の四半期更新（QPR） | **Android 17 QPR1** が 2026年9月15日に Pixel 向け安定版として配信。**QPR2**（マイナー SDK リリースを含む）はベータ段階で、12月配信の見込みが報じられている | 公式リリースノート／Android Authority |
+| 最新の四半期更新（QPR） | **Android 17 QPR2**（マイナー SDK リリースを含む）が **2026年11月10日**に Pixel 向け安定版として配信開始（QPR1 は 2026年9月15日に配信済み） | 公式リリースノート／専門メディア報道 |
 | 最新の Platform-Tools | **37.0.3（2026年11月）** | 指定URL（platform-tools） |
 | 最新の AMAPI SDK | **1.10.0（2026年11月19日）** | 指定URL（AMAPI SDK） |
 | Google Play の現行ターゲット要件 | 新規アプリ・更新ともに **API 36 以上**（2026年8月31日〜） | Play Console ヘルプ |
@@ -141,7 +141,7 @@ android {
 |---|---|---|---|
 | Android 本体 | Android 17（API 37） | 2026-06-16 | 安定版 |
 | Android 17 QPR1 | Pixel 向け安定版配信開始 | 2026-09-15 | 安定版 |
-| Android 17 QPR2 | ベータ 7.1 まで確認（マイナー SDK リリースを含む） | 2026-10-16（ベータ 7.1） | ベータ |
+| Android 17 QPR2 | Pixel 向け安定版配信開始（マイナー SDK リリースを含む） | 2026-11-10 | 安定版 |
 | Platform-Tools | 37.0.3 | 2026-11 | 安定版 |
 | AMAPI SDK | 1.10.0 | 2026-11-19 | 安定版 |
 | Build-Tools | 37.0.0（二次情報による確認。[第14章](#14-調査の限界と未確認事項)参照） | 2026 年中 | 安定版 |
@@ -166,6 +166,7 @@ timeline
     2026-08-31 : Google Play のターゲット要件が API 36 に引き上げ
     2026-09-15 : Android 17 QPR1 安定版
     2026-10-16 : Android 17 QPR2 Beta 7.1
+    2026-11-10 : Android 17 QPR2 安定版
 ```
 
 > **用語解説: プラットフォーム安定性（Platform Stability）**
@@ -195,6 +196,7 @@ API 37 を対象とするアプリが、スマートフォン以外の大画面�
 | `minAspectRatio` / `maxAspectRatio` | アスペクト比の制約 |
 
 - **ゲーム**（マニフェストの `<application>` 要素で `android:appCategory="game"` を宣言したアプリ）は対象外です（Google Play 上のゲームカテゴリ分類だけでは対象外になりません）。
+- 端末のアスペクト比設定で**ユーザーが明示的にアプリの設定を選択した場合**は、非ゲームアプリを含め、アプリ側の向き・アスペクト比などの制限が適用されます。
 - 開発者向けのオプトアウト（回避手段）は**提供されません**。
 
 **なぜ重要か**
@@ -210,7 +212,9 @@ flowchart TD
     O36 -->|いいえ 既定| E["向き固定とサイズ固定は無視される"]
     T -->|API 37 以上| EX37{"ゲーム等の例外か"}
     EX37 -->|はい| D
-    EX37 -->|いいえ オプトアウト不可| E
+    EX37 -->|いいえ| U37{"端末のアスペクト比設定で<br/>ユーザーがアプリの設定を選択したか"}
+    U37 -->|はい 非ゲームでも適用| D
+    U37 -->|いいえ 開発者オプトアウト不可| E
     E --> F["あらゆるウィンドウサイズに対応する<br/>アダプティブレイアウトが必須"]
 ```
 
@@ -290,6 +294,7 @@ Android Developers Blog は、Android 17 を「**オペレーティングシス�
 | **ECH（Encrypted Client Hello）** | TLS 接続で接続先ドメイン名の暗号化が使われる。ネットワークセキュリティ構成に `<domainEncryption>` 要素が追加 | 通信先との互換性確認 |
 | **static final フィールド** | 変更不可に | リフレクションで書き換えるコードを修正 |
 | **RemoteViews の更新** | メモリ上限が厳格化 | ウィジェットの更新内容を軽量化 |
+| **通常の SMS ワンタイムパスワード（OTP）保護** | SMS Retriever 形式にも WebOTP 形式にも該当しない**通常の OTP メッセージ**について、主に API 37 以上を対象とするアプリからの参照が受信後 **3 時間**遅延される（既定の SMS アプリや一部のコンパニオンアプリ等は例外） | SMS を直接読まず **SMS Retriever または SMS User Consent API** へ移行 |
 | **アクセシビリティ** | CJKV 入力向けに候補選択を伝える新 API | 日本語入力を扱うアプリは確認 |
 
 マニフェストの記述例:
@@ -302,7 +307,7 @@ Android Developers Blog は、Android 17 を「**オペレーティングシス�
 
 | 変更 | 内容 |
 |---|---|
-| **SMS ワンタイムパスワード保護の拡大** | SMS Retriever 形式や **WebOTP 形式**に加えて、API 37 の変更ではどちらの形式にも該当しない通常の OTP メッセージも、受信後 **3 時間**は多くのアプリから参照できなくなる場合がある。SMS を直接読んで OTP を取り出しているアプリは、**SMS Retriever または SMS User Consent API** へ移行が必要 |
+| **WebOTP 形式の SMS ワンタイムパスワード保護** | 従来の SMS Retriever 形式に加えて **WebOTP 形式**の SMS も保護対象になり、正規の受信先以外のアプリからは targetSdk を問わず（targetSdk 35 などを含む）受信後 **3 時間**参照できなくなる。SMS を直接読んで OTP を取り出しているアプリは、**SMS Retriever または SMS User Consent API** へ移行が必要（どちらの形式にも該当しない通常の OTP メッセージへの 3 時間遅延は、主に **API 37 以上を対象とするアプリ**に適用されるため上段の表を参照） |
 | **Android Keystore のキー数制限** | API 37 対象の非システムアプリは **5万個**、それ以外は 20万個まで |
 | **クロスプロファイルのループバック通信** | 既定で**ブロック** |
 | **暗黙的な URI 権限付与の制限** | Android 18 以降はシステムが自動付与しなくなる予定。明示的な付与を推奨 |
@@ -336,11 +341,11 @@ flowchart LR
 | 項目 | QPR1 | QPR2 |
 |---|---|---|
 | 位置づけ | 最初の四半期プラットフォームリリース | Q4 のマイナー SDK リリースを含む |
-| 状態 | **2026-09-15 に Pixel 向け安定版**として配信開始 | ベータ（確認できた最新は Beta 7.1、2026-10-16） |
+| 状態 | **2026-09-15 に Pixel 向け安定版**として配信開始 | **2026-11-10 に Pixel 向け安定版**として配信開始（ベータ版は Beta 7.1 まで提供） |
 | 開発者への影響 | API が確定（Beta 6 で確定済み）。アプリに影響する API 変更は基本的になし | 計画された挙動変更なし。API diff レポートで差分確認 |
-| 配信の見込み | 実施済み | Android Authority は 12月の Pixel Drop と同時期の見込みと報道 |
+| 配信状況 | 実施済み | 実施済み（当初 12月見込みと報じられていたが、11月10日の Pixel Drop に合わせて前倒し配信） |
 
-QPR2 のベータで案内されている主な注意点:
+QPR2 で案内されている主な注意点:
 
 | 内容 | 説明 |
 |---|---|
@@ -614,17 +619,20 @@ Compose 1.12 の主な追加機能（ブログより）:
 
 ### 10-4. AGP と Compose の組み合わせ早見表
 
-| Compose | compileSdk | 必要な AGP |
-|---|---|---|
-| 1.12（2026年8月版） | 37 | **9.1.1 以上** |
+| Compose | compileSdk | 必要な AGP | 必要な Gradle / JDK |
+|---|---|---|---|
+| 1.12（2026年8月版） | 37 | **9.1.1 以上** | **Gradle 9.3.1 以上・JDK 17 以上** |
 
 ```mermaid
 flowchart TD
     A["Compose BOM 2026.08.00 を採用したい"] --> B["compileSdk を 37 にする"]
     B --> C{"AGP は 9.1.1 以上か"}
-    C -->|はい| D["ビルド可能"]
     C -->|いいえ| E["AGP Upgrade Assistant で更新"]
-    E --> D
+    E --> G{"Gradle 9.3.1 以上かつ<br/>JDK 17 以上か"}
+    C -->|はい| G
+    G -->|いいえ| H["Gradle Wrapper を互換版（9.3.1 以上）へ更新し<br/>JDK 17 以上を設定"]
+    H --> D["ビルド可能"]
+    G -->|はい| D
     D --> F["非推奨警告を解消しておく<br/>AGP 10.0 に備える"]
 ```
 
@@ -661,7 +669,7 @@ android {
 }
 ```
 
-Compose 1.12 を使う場合は AGP 9.1.1 以上であることを確認します。ここでの目的は「**新しい API を参照できる状態**にして、ビルドが通ること」の確認です。
+Compose 1.12 を使う場合は AGP 9.1.1 以上、および互換のある Gradle（9.3.1 以上）と JDK 17 以上であることを確認します。ここでの目的は「**新しい API を参照できる状態**にして、ビルドが通ること」の確認です。
 
 ### Step 3. Android 17 のエミュレータを作る
 
@@ -676,7 +684,7 @@ targetSdk を変えなくても、次の変更は Android 17 上で**すべて�
 | 変更 | 確認すること |
 |---|---|
 | アプリのメモリ上限 | 長時間利用でメモリが肥大化しないか |
-| SMS の OTP 保護 | SMS を直接読んで OTP を取得していないか |
+| SMS の OTP 保護（WebOTP 形式など） | WebOTP / SMS Retriever 形式の SMS を直接読んでいないか（通常の OTP に対する 3 時間遅延は主に API 37 対象アプリ） |
 | Keystore のキー数制限 | 大量のキーを作成していないか |
 | クロスプロファイルのループバック | 仕事用プロファイル間でローカル通信をしていないか |
 
@@ -780,7 +788,7 @@ adb shell am memory-limiter ignore none
 
 ### Q3. Android 17 の変更は、targetSdk を上げなくても適用されますか？
 
-**A.** 一部は適用されます。公式ドキュメントでは「すべてのアプリ」と「API 37 を対象としたアプリ」に分けて整理されています。メモリ上限、SMS の OTP 保護、Keystore のキー数制限などは**すべてのアプリ**が対象です。
+**A.** 一部は適用されます。公式ドキュメントでは「すべてのアプリ」と「API 37 を対象としたアプリ」に分けて整理されています。メモリ上限、WebOTP 形式の SMS OTP 保護、Keystore のキー数制限などは**すべてのアプリ**が対象です（通常の OTP メッセージに対する 3 時間遅延は主に API 37 以上を対象とするアプリに適用されます）。
 
 ### Q4. Platform-Tools はどのバージョンを使えばよいですか？
 
@@ -811,7 +819,7 @@ adb shell am memory-limiter ignore none
 | 項目 | 状況 |
 |---|---|
 | **Android 17 の SDK Platform のリビジョン番号** | 日本語リリースノートに項目がなく、**未確認** |
-| **Android 17 QPR2 の安定版配信** | 確認できた最新は Beta 7.1（2026-10-16）。12月配信の見込みは報道ベースで、**12月3日時点で安定版が出たかは未確認** |
+| **Android 17 QPR2 の Pixel 以外への配信時期** | Pixel 向け安定版は **2026-11-10** に配信済み。他社端末（OEM）向けの提供時期はメーカーごとに異なり**未確認** |
 | **Build-Tools 37.0.0** | 公式の Build-Tools リリースノートからは確認できず、オープンソースプロジェクトの変更履歴（二次情報）による。公式ページでの再確認を推奨 |
 | **Android Studio の最新チャンネル表示** | 取得できたページ間で、Rabbit 3 が RC と Canary で食い違っていた。公式の Android Studio ダウンロードページで確認を推奨 |
 | **Compose BOM の最新版** | 2026年8月版（`2026.08.00`）までを確認。その後の版は**未確認** |
@@ -856,7 +864,7 @@ adb shell am memory-limiter ignore none
 
 | No | タイトル | URL | 用途 |
 |---|---|---|---|
-| 16 | Android 17 stable release（Android Authority） | <a href="https://www.androidauthority.com/android-17-3561251/" target="_blank" rel="noopener noreferrer">https://www.androidauthority.com/android-17-3561251/</a> | リリース日程、QPR2 の見込み |
+| 16 | Android 17 stable release（Android Authority） | <a href="https://www.androidauthority.com/android-17-3561251/" target="_blank" rel="noopener noreferrer">https://www.androidauthority.com/android-17-3561251/</a> | Android 17 本体のリリース日程 |
 | 17 | Android 17 QPR1 rollout（Android Authority。Mishaal Rahman 氏の Reddit 投稿を引用） | <a href="https://androidauthority.com/android-17-qpr1-rollout-3711654" target="_blank" rel="noopener noreferrer">https://androidauthority.com/android-17-qpr1-rollout-3711654</a> | QPR1 の内容 |
 | 18 | Android 17 QPR1 hits Platform Stability with Beta 6（Android Authority） | <a href="https://www.androidauthority.com/android-17-qpr1-beta-6-3683590/" target="_blank" rel="noopener noreferrer">https://www.androidauthority.com/android-17-qpr1-beta-6-3683590/</a> | QPR1 の API 確定 |
 | 19 | Google rolling out Android 17 QPR1 for Pixel（9to5Google） | <a href="https://9to5google.com/2026/09/15/android-17-qpr1-pixel/" target="_blank" rel="noopener noreferrer">https://9to5google.com/2026/09/15/android-17-qpr1-pixel/</a> | QPR1 の配信日 |
