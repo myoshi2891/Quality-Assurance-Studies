@@ -1,6 +1,6 @@
 # Migration Progress
 
-Updated 2026-12-09
+Updated 2026-12-10
 
 HTML → Next.js App Router 移行の進行状況。セッション終了前に必ず更新すること。
 更新手順は `.claude/rules/migration-progress-sync.md` を参照。
@@ -646,9 +646,9 @@ HTML → Next.js App Router 移行の進行状況。セッション終了前に�
 
 | フィールド | 値 |
 |---|---|
-| 更新日 | Updated 2026-12-09 |
-| 最新 HEAD | `a195ad45` |
-| 最新コミット内容 | `fix(docs): refine focus accessibility, TOC scroll tracking, and model-based testing definitions across static ISO guides` |
+| 更新日 | Updated 2026-12-10 |
+| 最新 HEAD | `bcc2d459` |
+| 最新コミット内容 | `docs(ios): clarify Rosetta support timeline on macOS 27`（`faafa9d4` の PII 走査ルール修正以降の静的ガイド・仕様書更新を含む） |
 | 次の作業 | `/iso-29119-2-test-processes-guide`の目視確認（ユーザー担当）。ビルド未実施。 |
 | ビルド状態 | 以前の実行（29119-2移行時）でnpm経由の全体15,541件（252ファイル、失敗0）、対象405件、関連751件、原本ブラウザー比較49件（2026-11-15の当時の記録。2026-11-16にBunで再検証し、ブラウザー比較は未再実行）、対象型検査、全体ESLint、Markdown lint、PII検査が成功。その後の静的ISOガイド修正以降、全体テストは再実行していない。ビルド未実施、目視確認はユーザー担当。 |
 
