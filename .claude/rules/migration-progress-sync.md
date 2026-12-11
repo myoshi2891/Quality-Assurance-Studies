@@ -7,7 +7,7 @@ paths:
 
 # docs/MIGRATION_PROGRESS.md セッション終了前同期ルール
 
-(最終更新日: 2026-12-09)
+(最終更新日: 2026-12-10)
 
 HTML → Next.js 移行セッションでは、**コンテキストが逼迫する前に**必ず以下を実施してセッションを終えること。
 
@@ -246,8 +246,8 @@ decode_utf16='
   {
     for (i = 1; i <= NF; i++) {
       b = hex($i)
-      if (n < 8) { head8 = head8 $i }
-      if (n == 1) { head = substr(head8, 1, 4); mode = head == "fffe" ? "le" : (head == "feff" ? "be" : default_mode) }
+      if (n < 14) { head14 = head14 $i }
+      if (n == 1) { head = substr(head14, 1, 4); mode = head == "fffe" ? "le" : (head == "feff" ? "be" : default_mode) }
       if (n % 2 == 0) { first = b } else {
         u_le = b * 256 + first
         u_be = first * 256 + b
@@ -268,7 +268,7 @@ decode_utf16='
     if (cnt["be"] > 0 || buf["be"] != "") flush("be")
     if (head == "fffe" || head == "feff") { print "bom"; exit }
     units = int(n / 2)
-    is_magic = (head8 ~ /^(89504e47|ffd8ff|47494638(37|39)61|255044462d|504b(0304|0506|0708)|1f8b08|52494646|7f454c46|0061736d|774f46(46|32)|feedface|feedfacf|cefaedfe|cffaedfe|cafebabe|28b52ffd|fd377a585a00|377abcaf271c|425a68|00000100|00000200|00010000|4f54544f)/)
+    is_magic = (head14 ~ /^(89504e47|ffd8ff|47494638(37|39)61|255044462d|504b(0304|0506|0708)|1f8b08|52494646|7f454c46|0061736d|774f46(46|32)|feedface|feedfacf|cefaedfe|cffaedfe|cafebabe|28b52ffd|fd377a585a00|377abcaf271c|425a68|424d........00000000........|00000100|00000200|00010000|4f54544f)/)
     ok_le = (n >= 2 && n % 2 == 0 && !is_magic && bad["le"] * 50 <= units && nul["le"] * 10 <= units)
     ok_be = (n >= 2 && n % 2 == 0 && !is_magic && bad["be"] * 50 <= units && nul["be"] * 10 <= units)
     print (ok_le || ok_be) ? "bomless" : "binary"
@@ -729,8 +729,8 @@ decode_utf16='
   {
     for (i = 1; i <= NF; i++) {
       b = hex($i)
-      if (n < 8) { head8 = head8 $i }
-      if (n == 1) { head = substr(head8, 1, 4); mode = head == "fffe" ? "le" : (head == "feff" ? "be" : default_mode) }
+      if (n < 14) { head14 = head14 $i }
+      if (n == 1) { head = substr(head14, 1, 4); mode = head == "fffe" ? "le" : (head == "feff" ? "be" : default_mode) }
       if (n % 2 == 0) { first = b } else {
         u_le = b * 256 + first
         u_be = first * 256 + b
@@ -751,7 +751,7 @@ decode_utf16='
     if (cnt["be"] > 0 || buf["be"] != "") flush("be")
     if (head == "fffe" || head == "feff") { print "bom"; exit }
     units = int(n / 2)
-    is_magic = (head8 ~ /^(89504e47|ffd8ff|47494638(37|39)61|255044462d|504b(0304|0506|0708)|1f8b08|52494646|7f454c46|0061736d|774f46(46|32)|feedface|feedfacf|cefaedfe|cffaedfe|cafebabe|28b52ffd|fd377a585a00|377abcaf271c|425a68|00000100|00000200|00010000|4f54544f)/)
+    is_magic = (head14 ~ /^(89504e47|ffd8ff|47494638(37|39)61|255044462d|504b(0304|0506|0708)|1f8b08|52494646|7f454c46|0061736d|774f46(46|32)|feedface|feedfacf|cefaedfe|cffaedfe|cafebabe|28b52ffd|fd377a585a00|377abcaf271c|425a68|424d........00000000........|00000100|00000200|00010000|4f54544f)/)
     ok_le = (n >= 2 && n % 2 == 0 && !is_magic && bad["le"] * 50 <= units && nul["le"] * 10 <= units)
     ok_be = (n >= 2 && n % 2 == 0 && !is_magic && bad["be"] * 50 <= units && nul["be"] * 10 <= units)
     print (ok_le || ok_be) ? "bomless" : "binary"

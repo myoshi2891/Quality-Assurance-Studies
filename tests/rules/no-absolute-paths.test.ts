@@ -127,6 +127,7 @@ const GIT_REPO_ENV_VARS = [
   'GIT_CONFIG_GLOBAL',
   'GIT_CONFIG_SYSTEM',
   'GIT_CONFIG_NOSYSTEM',
+  'GIT_ATTR_NOSYSTEM',
   'GIT_CONFIG_PARAMETERS',
   'GIT_CONFIG_COUNT',
   'GIT_NO_REPLACE_OBJECTS',
@@ -149,8 +150,17 @@ function isolatedGitEnv(overrides?: Partial<NodeJS.ProcessEnv>): NodeJS.ProcessE
   for (const key of INHERITED_SCAN_ENV_VARS) {
     delete env[key];
   }
+  for (const key of Object.keys(env)) {
+    if (/^GIT_CONFIG_(KEY|VALUE)_\d+$/.test(key)) {
+      delete env[key];
+    }
+  }
   env.GIT_CONFIG_GLOBAL = EMPTY_GIT_CONFIG;
   env.GIT_CONFIG_NOSYSTEM = '1';
+  env.GIT_ATTR_NOSYSTEM = '1';
+  env.GIT_CONFIG_COUNT = '1';
+  env.GIT_CONFIG_KEY_0 = 'core.attributesFile';
+  env.GIT_CONFIG_VALUE_0 = EMPTY_GIT_CONFIG;
   return overrides ? { ...env, ...overrides } : env;
 }
 
@@ -423,8 +433,10 @@ describe(`PII 検査: ${CANONICAL}`, () => {
       }
 
       // 複数 BOM なし UTF-16 ファイルが混在するとき、ファイル指定の上書きは対象ファイルだけに効き、グローバル単一指定は拒否する
-      writeFileSync(join(repository, 'staged.txt'), utf16be(detected, false));
-      writeFileSync(join(repository, 'staged-be.txt'), utf16be(detected, false));
+      const detectedStaged = `/${USERS}/${OTHER}/from-staged`;
+      const detectedStagedBe = `/${USERS}/bob/from-staged-be`;
+      writeFileSync(join(repository, 'staged.txt'), utf16be(detectedStaged, false));
+      writeFileSync(join(repository, 'staged-be.txt'), utf16be(detectedStagedBe, false));
       const addedMixed = spawnSync('git', ['add', 'staged.txt', 'staged-be.txt'], {
         cwd: repository,
         encoding: 'utf8',
@@ -449,9 +461,11 @@ describe(`PII 検査: ${CANONICAL}`, () => {
         });
         expect(scopedOne.status).toBe(1);
         expect(scopedOne.stderr).toContain('PII detected');
+        expect(scopedOne.stdout).toContain(detectedStagedBe);
+        expect(scopedOne.stdout).not.toContain(detectedStaged);
 
         // staged.txt=le と staged-be.txt=be を個別に指定すると、両方がそれぞれのバイト順で走査される
-        writeFileSync(join(repository, 'staged-be.txt'), utf16le(detected, false));
+        writeFileSync(join(repository, 'staged-be.txt'), utf16le(detectedStagedBe, false));
         const addedSwap = spawnSync('git', ['add', 'staged-be.txt'], {
           cwd: repository,
           encoding: 'utf8',
@@ -542,6 +556,59 @@ describe(`PII 検査: ${CANONICAL}`, () => {
         expect(polyglotResult.stderr).toContain('PII detected');
       } finally {
         spawnSync('git', ['rm', '-qf', 'image.png'], { cwd: repository, env: isolatedGitEnv() });
+      }
+
+      // 無圧縮 BMP 画像も BOM なし UTF-16 ファイル数に含めない（ポリグロットは両バイト順で走査する）
+      const bmpHeader = Buffer.from([
+        0x42, 0x4d, // "BM"
+        0xe6, 0x04, 0x00, 0x00, // bfSize = 1254 (54 + 1200)
+        0x00, 0x00, 0x00, 0x00, // bfReserved1, bfReserved2
+        0x36, 0x00, 0x00, 0x00, // bfOffBits = 54
+        0x28, 0x00, 0x00, 0x00, // biSize = 40 (BITMAPINFOHEADER)
+        0x14, 0x00, 0x00, 0x00, // biWidth = 20
+        0x14, 0x00, 0x00, 0x00, // biHeight = 20
+        0x01, 0x00, // biPlanes = 1
+        0x18, 0x00, // biBitCount = 24
+        0x00, 0x00, 0x00, 0x00, // biCompression = BI_RGB
+        0xb0, 0x04, 0x00, 0x00, // biSizeImage = 1200
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+      ]);
+      const bmpBlob = Buffer.concat([bmpHeader, Buffer.alloc(1200, 0x30)]);
+      writeFileSync(join(repository, 'staged.txt'), utf16be(detected, false));
+      writeFileSync(join(repository, 'image.bmp'), bmpBlob);
+      const addedWithBmp = spawnSync('git', ['add', 'staged.txt', 'image.bmp'], {
+        cwd: repository,
+        encoding: 'utf8',
+        env: isolatedGitEnv(),
+      });
+      if (addedWithBmp.status !== 0) throw new Error(addedWithBmp.stderr);
+      try {
+        const leWithBmp = spawnSync('bash', [scriptPath], {
+          cwd: repository,
+          encoding: 'utf8',
+          env: isolatedGitEnv({ PII_SCAN_UTF16_ENDIAN: 'le' }),
+        });
+        expect(leWithBmp.status).toBe(0);
+        expect(leWithBmp.stdout).toContain('PII check passed');
+
+        writeFileSync(join(repository, 'image.bmp'), Buffer.concat([bmpBlob, utf16be(detected, false)]));
+        const addedBmpPolyglot = spawnSync('git', ['add', 'image.bmp'], {
+          cwd: repository,
+          encoding: 'utf8',
+          env: isolatedGitEnv(),
+        });
+        if (addedBmpPolyglot.status !== 0) throw new Error(addedBmpPolyglot.stderr);
+
+        const bmpPolyglotResult = spawnSync('bash', [scriptPath], {
+          cwd: repository,
+          encoding: 'utf8',
+          env: isolatedGitEnv({ PII_SCAN_UTF16_ENDIAN: 'le' }),
+        });
+        expect(bmpPolyglotResult.status).toBe(1);
+        expect(bmpPolyglotResult.stderr).toContain('PII detected');
+      } finally {
+        spawnSync('git', ['rm', '-qf', 'image.bmp'], { cwd: repository, env: isolatedGitEnv() });
       }
 
       // 改行を含むパスで別ファイルの上書きを捏造できない（曖昧な生指定は拒否し、hex: 指定のみ対象ファイルに適用する）
@@ -1193,27 +1260,41 @@ describe(`PII 検査: ${CANONICAL}`, () => {
 });
 
 describe('isolatedGitEnv', () => {
-  it('親環境の Git 設定・スキャナ変数を隔離しつつ、空のグローバル設定・システム設定無効化と明示的な overrides を保持する', () => {
+  it('親環境の Git 設定・属性・スキャナ変数を隔離しつつ、空のグローバル設定・属性隔離と明示的な overrides を保持する', () => {
     const prevEndian = process.env.PII_SCAN_UTF16_ENDIAN;
     const prevOut = process.env.PII_SCAN_UTF16_OUT;
     const prevGlobal = process.env.GIT_CONFIG_GLOBAL;
     const prevSystem = process.env.GIT_CONFIG_SYSTEM;
     const prevNoSystem = process.env.GIT_CONFIG_NOSYSTEM;
+    const prevAttrNoSystem = process.env.GIT_ATTR_NOSYSTEM;
+    const prevConfigCount = process.env.GIT_CONFIG_COUNT;
+    const prevConfigKey1 = process.env.GIT_CONFIG_KEY_1;
+    const prevConfigValue1 = process.env.GIT_CONFIG_VALUE_1;
     const prevTemplateDir = process.env.GIT_TEMPLATE_DIR;
     process.env.PII_SCAN_UTF16_ENDIAN = 'be';
     process.env.PII_SCAN_UTF16_OUT = '/tmp/inherited.out';
     process.env.GIT_CONFIG_GLOBAL = '/tmp/user-gitconfig';
     process.env.GIT_CONFIG_SYSTEM = '/tmp/system-gitconfig';
     process.env.GIT_CONFIG_NOSYSTEM = '0';
+    process.env.GIT_ATTR_NOSYSTEM = '0';
+    process.env.GIT_CONFIG_COUNT = '2';
+    process.env.GIT_CONFIG_KEY_1 = 'core.autocrlf';
+    process.env.GIT_CONFIG_VALUE_1 = 'true';
     process.env.GIT_TEMPLATE_DIR = '/tmp/custom-git-template';
     try {
       const cleaned = isolatedGitEnv();
       expect(cleaned.PII_SCAN_UTF16_ENDIAN).toBeUndefined();
       expect(cleaned.PII_SCAN_UTF16_OUT).toBeUndefined();
       expect(cleaned.GIT_CONFIG_SYSTEM).toBeUndefined();
+      expect(cleaned.GIT_CONFIG_KEY_1).toBeUndefined();
+      expect(cleaned.GIT_CONFIG_VALUE_1).toBeUndefined();
       expect(cleaned.GIT_TEMPLATE_DIR).toBeUndefined();
       expect(cleaned.GIT_CONFIG_GLOBAL).toBe(EMPTY_GIT_CONFIG);
       expect(cleaned.GIT_CONFIG_NOSYSTEM).toBe('1');
+      expect(cleaned.GIT_ATTR_NOSYSTEM).toBe('1');
+      expect(cleaned.GIT_CONFIG_COUNT).toBe('1');
+      expect(cleaned.GIT_CONFIG_KEY_0).toBe('core.attributesFile');
+      expect(cleaned.GIT_CONFIG_VALUE_0).toBe(EMPTY_GIT_CONFIG);
 
       const overridden = isolatedGitEnv({
         PII_SCAN_UTF16_ENDIAN: 'le',
@@ -1224,6 +1305,10 @@ describe('isolatedGitEnv', () => {
       expect(overridden.GIT_TEMPLATE_DIR).toBeUndefined();
       expect(overridden.GIT_CONFIG_GLOBAL).toBe(EMPTY_GIT_CONFIG);
       expect(overridden.GIT_CONFIG_NOSYSTEM).toBe('1');
+      expect(overridden.GIT_ATTR_NOSYSTEM).toBe('1');
+      expect(overridden.GIT_CONFIG_COUNT).toBe('1');
+      expect(overridden.GIT_CONFIG_KEY_0).toBe('core.attributesFile');
+      expect(overridden.GIT_CONFIG_VALUE_0).toBe(EMPTY_GIT_CONFIG);
     } finally {
       if (prevEndian === undefined) delete process.env.PII_SCAN_UTF16_ENDIAN;
       else process.env.PII_SCAN_UTF16_ENDIAN = prevEndian;
@@ -1235,6 +1320,14 @@ describe('isolatedGitEnv', () => {
       else process.env.GIT_CONFIG_SYSTEM = prevSystem;
       if (prevNoSystem === undefined) delete process.env.GIT_CONFIG_NOSYSTEM;
       else process.env.GIT_CONFIG_NOSYSTEM = prevNoSystem;
+      if (prevAttrNoSystem === undefined) delete process.env.GIT_ATTR_NOSYSTEM;
+      else process.env.GIT_ATTR_NOSYSTEM = prevAttrNoSystem;
+      if (prevConfigCount === undefined) delete process.env.GIT_CONFIG_COUNT;
+      else process.env.GIT_CONFIG_COUNT = prevConfigCount;
+      if (prevConfigKey1 === undefined) delete process.env.GIT_CONFIG_KEY_1;
+      else process.env.GIT_CONFIG_KEY_1 = prevConfigKey1;
+      if (prevConfigValue1 === undefined) delete process.env.GIT_CONFIG_VALUE_1;
+      else process.env.GIT_CONFIG_VALUE_1 = prevConfigValue1;
       if (prevTemplateDir === undefined) delete process.env.GIT_TEMPLATE_DIR;
       else process.env.GIT_TEMPLATE_DIR = prevTemplateDir;
     }
@@ -1274,6 +1367,7 @@ describe('pre-commit フックのトランケートマーカー検査', () => {
   // このテスト自身がトランケートマーカー検査に検出されないよう連結で組み立てる
   const markerBracket = '[' + 'truncated]';
   const markerAngle = '<' + 'truncated>';
+  const markerFoundDiagnostic = 'トランケート（省略マーカー）がコミット対象に含まれています';
   let repository = '';
 
   function runHook(content: string | Buffer) {
@@ -1309,7 +1403,7 @@ describe('pre-commit フックのトランケートマーカー検査', () => {
     const result = runHook(content);
 
     expect(result.status).toBe(1);
-    expect(result.stderr).toContain('トランケート');
+    expect(result.stderr).toContain(markerFoundDiagnostic);
   });
 
   it.each([
@@ -1321,7 +1415,7 @@ describe('pre-commit フックのトランケートマーカー検査', () => {
     expect(result.status).toBe(0);
   });
 
-  it('UTF-16 のリテラル U+FFFD を孤立上位サロゲートへ変えたトランケートマーカー行も差分として検出する', () => {
+  it('UTF-16 のリテラル U+FFFD を孤立上位サロゲートへ変えたトランケートマーカー行も差分として検出し、未変更の既存行への無害追記は許可する', () => {
     const repo = mkdtempSync(join(tmpdir(), 'pre-commit-surrogate-trunc-'));
     try {
       const git = (...args: string[]) => {
@@ -1341,14 +1435,23 @@ describe('pre-commit フックのトランケートマーカー検査', () => {
       git('commit', '-qm', 'initial');
 
       // リテラル U+FFFD を孤立上位サロゲートへ変更 → 変更行としてトランケートマーカーを検出する
-      writeFileSync(
-        target,
-        Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from([0x00, 0xd8]), Buffer.from(` ${markerBracket}\n`, 'utf16le')]),
-      );
+      const malformedFixture = Buffer.concat([
+        Buffer.from([0xff, 0xfe]),
+        Buffer.from([0x00, 0xd8]),
+        Buffer.from(` ${markerBracket}\n`, 'utf16le'),
+      ]);
+      writeFileSync(target, malformedFixture);
       git('add', 'utf16.txt');
       const result = spawnSync('bash', [preCommitHook], { cwd: repo, encoding: 'utf8', env: isolatedGitEnv() });
       expect(result.status).toBe(1);
-      expect(result.stderr).toContain('トランケート');
+      expect(result.stderr).toContain(markerFoundDiagnostic);
+
+      // 不正 UTF-16 マーカー行をコミット済みとした上で無害行のみ追記 → 未変更の既存行は再検出せず許可する
+      git('commit', '-qm', 'unpaired-surrogate-marker');
+      writeFileSync(target, Buffer.concat([malformedFixture, Buffer.from('clean appended line\n', 'utf16le')]));
+      git('add', 'utf16.txt');
+      const unchangedControl = spawnSync('bash', [preCommitHook], { cwd: repo, encoding: 'utf8', env: isolatedGitEnv() });
+      expect(unchangedControl.status).toBe(0);
     } finally {
       rmSync(repo, { recursive: true, force: true });
     }
