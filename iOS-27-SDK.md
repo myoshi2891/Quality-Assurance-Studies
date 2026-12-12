@@ -355,25 +355,33 @@ Apple 公式の表から、Xcode 27 系の数字を読み取ります【公式�
 import SwiftUI
 
 extension View {
+    #if !os(visionOS)
     // この関数は iOS 26 で追加された glassEffect を呼ぶため、
     // 「26 以降でのみ使える」と宣言する。宣言がないと、古い OS 向けのビルドでエラーになる。
-    // Swift 6.4 の anyAppleOS を使うと、iOS・macOS・tvOS・watchOS・visionOS を
-    // 1語でまとめて指定できる。これまでは5つの OS 名を並べて書く必要があった。
+    // Swift 6.4 の anyAppleOS を使うと、各 Apple OS のバージョン条件を1語でまとめて指定できる。
+    // ただし glassEffect(_:in:) は visionOS では利用できないため、#if !os(visionOS) で除外する。
     @available(anyAppleOS 26, *)
     func glassCard() -> some View {
         padding()
             .glassEffect(.regular, in: .rect(cornerRadius: 16))
     }
+    #endif
 
     // 利用者の OS に応じて見た目を切り替える関数。
-    // 「古い OS では何も表示されない」という事態を防ぐため、必ず else 側に代替を用意する。
+    // visionOS では専用の glassBackgroundEffect(in:) を使い、
+    // その他の OS では「古い OS では何も表示されない」事態を防ぐため、必ず else 側に代替を用意する。
     @ViewBuilder
     func adaptiveCard() -> some View {
+        #if os(visionOS)
+        padding()
+            .glassBackgroundEffect(in: .rect(cornerRadius: 16))
+        #else
         if #available(anyAppleOS 26, *) {
             glassCard()
         } else {
             padding().background(.ultraThinMaterial, in: .rect(cornerRadius: 16))
         }
+        #endif
     }
 }
 ```
@@ -820,7 +828,7 @@ struct Session {
 
 **(2) キャンセルシールド（SE-0504）**
 
-キャンセルされたタスクの中でも、「ここだけはキャンセルの影響を受けずに最後まで実行する」範囲を作れます。この範囲の内側では `Task.isCancelled` が常に `false` を返します【開発者：Khoa Pham（Michael Tsai の記事経由）】。
+外側から伝播するキャンセル（親タスクや呼び出し元のキャンセル）を遮断し、その影響を受けずに処理を進める範囲を作れます。シールドの内側では、外側からのキャンセルに対して `Task.isCancelled` が `false` を返します【開発者：Khoa Pham（Michael Tsai の記事経由）】。ただし SE-0504 の仕様上、シールドが防ぐのは外側から伝播するキャンセルであり、シールド内で作成した子タスクへの明示的なキャンセルまでは防ぎません。たとえば `group.cancelAll()` などを呼び出すと子タスクはキャンセルされ、子タスク内で行っている後始末が中断される可能性があるため、スコープ全体の完了を無条件に保証するものではない点に注意してください。
 
 次の例は、2つを組み合わせた iOS 27 以降向けの学習用コードです（`withTaskCancellationShield` は iOS 27 以降の API のため `@available(iOS 27, *)` を付けています。iOS 17 など古い OS を対象にする場合は `if #available(iOS 27, *)` で分岐し、旧 OS 向けの後始末を用意してください）。関数名や型は説明用の架空のものです。構文の最終確認は、SE-0493・SE-0504 の提案文書と Xcode 27 で行ってください【要確認】。
 
