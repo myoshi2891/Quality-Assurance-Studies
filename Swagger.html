@@ -1603,7 +1603,7 @@ pre code{background:none;border:0;padding:0;color:inherit;font-size:inherit;over
 </tr>
 <tr class="odd">
 <td><code>info.version</code></td>
-<td><strong>API 自体の版数</strong>（OpenAPI の版数ではない点に注意）</td>
+<td><strong>この OpenAPI ドキュメントの版数</strong>（OpenAPI 仕様の版数や API 実装の版数とは別物である点に注意）</td>
 </tr>
 <tr class="even">
 <td><code>paths: {}</code></td>
@@ -1611,17 +1611,24 @@ pre code{background:none;border:0;padding:0;color:inherit;font-size:inherit;over
 </tr>
 </tbody>
 </table></div>
-<div class="callout callout-practice"><div class="callout-head"><span aria-hidden="true" class="callout-icon">💡</span><span class="callout-title">よくある混同</span></div><div class="callout-body"><p>　<code>openapi</code>（仕様の版数）と <code>info.version</code>（あなたの API の版数）は別物です。</p></div></div>
+<div class="callout callout-practice"><div class="callout-head"><span aria-hidden="true" class="callout-icon">💡</span><span class="callout-title">よくある混同</span></div><div class="callout-body"><p>　<code>openapi</code>（OpenAPI 仕様の版数）と <code>info.version</code>（この OpenAPI ドキュメントの版数）は別物です。また、<code>info.version</code> はサーバー側の API 実装の版数とも区別されます。</p></div></div>
 <h3 id="ステップ2エンドポイントpathsと操作を追加する">ステップ2：エンドポイント（paths）と操作を追加する</h3>
-<p><code>/todos</code> というパスに、<code>GET</code>（一覧取得）を追加します。</p>
-<div class="code-card"><div class="code-head"><span>YAML</span><button class="copy" type="button">コピー</button></div><pre><code><span class="nt">paths</span><span class="p">:</span>
+<p><code>/todos</code> というパスに、<code>GET</code>（一覧取得）を追加します。トップレベルの <code>paths:</code> を重複定義しないよう、<strong>ステップ1 で書いた既存の <code>paths: {}</code> を次の内容で置き換えます</strong>。</p>
+<div class="code-card"><div class="code-head"><span>YAML</span><button class="copy" type="button">コピー</button></div><pre><code><span class="c1"># ステップ1 の既存 paths: {} を丸ごと置き換える</span>
+<span class="nt">paths</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">/todos</span><span class="p">:</span>
 <span class="w">    </span><span class="nt">get</span><span class="p">:</span>
 <span class="w">      </span><span class="nt">operationId</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">listTodos</span>
 <span class="w">      </span><span class="nt">summary</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">TODO 一覧を取得する</span>
 <span class="w">      </span><span class="nt">responses</span><span class="p">:</span>
 <span class="w">        </span><span class="s">"200"</span><span class="p p-Indicator">:</span>
-<span class="w">          </span><span class="nt">description</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">取得に成功</span></code></pre></div>
+<span class="w">          </span><span class="nt">description</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">取得に成功</span>
+<span class="w">          </span><span class="nt">content</span><span class="p">:</span>
+<span class="w">            </span><span class="nt">application/json</span><span class="p">:</span>
+<span class="w">              </span><span class="nt">schema</span><span class="p">:</span>
+<span class="w">                </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">array</span>
+<span class="w">                </span><span class="nt">items</span><span class="p">:</span>
+<span class="w">                  </span><span class="nt">$ref</span><span class="p">:</span><span class="w"> </span><span class="s">"#/components/schemas/Todo"</span></code></pre></div>
 <div class="table-scroll"><table>
 <thead>
 <tr class="header">
@@ -1654,7 +1661,7 @@ pre code{background:none;border:0;padding:0;color:inherit;font-size:inherit;over
 <tr class="odd">
 <td><code>responses</code></td>
 <td>結果のパターン</td>
-<td>最低 1 つ必要。ステータスコードは<strong>文字列</strong>（<code>"200"</code>）で書くのが無難</td>
+<td>最低 1 つ必要。ステータスコードは<strong>文字列</strong>（<code>"200"</code>）で書くのが無難。ここでは <code>Todo</code> の配列を返す形を <code>$ref</code> で後述のステップ6 から参照している</td>
 </tr>
 </tbody>
 </table></div>
@@ -5536,7 +5543,7 @@ uvicorn<span class="w"> </span>main:app<span class="w"> </span>--reload</code></
 </tr>
 <tr class="even">
 <td><code>info.version</code> と <code>openapi</code> の違いは？</td>
-<td>前者は自分の API の版数、後者は仕様の版数</td>
+<td>前者はこの OpenAPI ドキュメントの版数（API 実装の版数とも別物）、後者は OpenAPI 仕様の版数</td>
 </tr>
 <tr class="odd">
 <td><code>$ref</code> は何のためにある？</td>
@@ -5717,9 +5724,9 @@ uvicorn<span class="w"> </span>main:app<span class="w"> </span>--reload</code></
 <td><a href="https://swagger.io/blog/inside-the-new-swagger-editor/" rel="noopener noreferrer" target="_blank">https://swagger.io/blog/inside-the-new-swagger-editor/</a></td>
 </tr>
 <tr class="even">
-<td>Swagger 公式</td>
-<td>新しい Swagger Editor の紹介（2022-09-07）</td>
-<td><a href="https://swagger.io/blog/introducing-the-new-swagger-editor" rel="noopener noreferrer" target="_blank">https://swagger.io/blog/introducing-the-new-swagger-editor</a></td>
+<td>Swagger 公式（SmartBear）</td>
+<td>新世代 Swagger Editor の発表（2022-09-08、公式プレスリリース）</td>
+<td><a href="https://smartbear.com/news/news-releases/next-generation-swagger-editor-supports-asyncapi-s/" rel="noopener noreferrer" target="_blank">https://smartbear.com/news/news-releases/next-generation-swagger-editor-supports-asyncapi-s/</a></td>
 </tr>
 <tr class="odd">
 <td>Swagger 公式</td>
@@ -5841,7 +5848,7 @@ uvicorn<span class="w"> </span>main:app<span class="w"> </span>--reload</code></
 <tr class="even">
 <td>springdoc-openapi チーム</td>
 <td>公式ドキュメント（v3 系の導入）</td>
-<td><a href="https://springdoc.org/v4/" rel="noopener noreferrer" target="_blank">https://springdoc.org/v4/</a></td>
+<td><a href="https://springdoc.org/" rel="noopener noreferrer" target="_blank">https://springdoc.org/</a></td>
 </tr>
 </tbody>
 </table></div>
