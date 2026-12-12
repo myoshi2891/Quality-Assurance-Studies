@@ -1,6 +1,6 @@
 # Migration Progress
 
-Updated 2026-12-10
+Updated 2026-12-12
 
 HTML → Next.js App Router 移行の進行状況。セッション終了前に必ず更新すること。
 更新手順は `.claude/rules/migration-progress-sync.md` を参照。
@@ -646,7 +646,7 @@ HTML → Next.js App Router 移行の進行状況。セッション終了前に�
 
 | フィールド | 値 |
 |---|---|
-| 更新日 | Updated 2026-12-10 |
+| 更新日 | Updated 2026-12-12 |
 | 最新 HEAD | `bcc2d459` |
 | 最新コミット内容 | `docs(ios): clarify Rosetta support timeline on macOS 27`（`faafa9d4` の PII 走査ルール修正以降の静的ガイド・仕様書更新を含む） |
 | 次の作業 | `/iso-29119-2-test-processes-guide`の目視確認（ユーザー担当）。ビルド未実施。 |
