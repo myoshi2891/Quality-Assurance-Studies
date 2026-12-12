@@ -635,16 +635,16 @@ Compose 1.12 の主な追加機能（ブログより）:
 
 | Compose | compileSdk | 必要な AGP | 必要な Gradle / JDK |
 |---|---|---|---|
-| 1.12（2026年8月版） | 37 | **9.1.1 以上** | **Gradle 9.3.1 以上・JDK 17 以上** |
+| 1.12（2026年8月版） | 37 | **9.1.1 以上** | **選択した AGP の最小要件を満たす Gradle（AGP 9.1.1 では 9.3.1 以上）・JDK 17 以上** |
 
 ```mermaid
 flowchart TD
     A["Compose BOM 2026.08.00 を採用したい"] --> B["compileSdk を 37 にする"]
     B --> C{"AGP は 9.1.1 以上か"}
     C -->|いいえ| E["AGP Upgrade Assistant で更新"]
-    E --> G{"Gradle 9.3.1 以上かつ<br/>JDK 17 以上か"}
+    E --> G{"選択した AGP の最小要件を満たす<br/>Gradle かつ JDK 17 以上か"}
     C -->|はい| G
-    G -->|いいえ| H["Gradle Wrapper を互換版（9.3.1 以上）へ更新し<br/>JDK 17 以上を設定"]
+    G -->|いいえ| H["Gradle Wrapper を選択した AGP の<br/>最小要件以上へ更新し JDK 17 以上を設定"]
     H --> D["ビルド可能"]
     G -->|はい| D
     D --> F["非推奨警告を解消しておく<br/>AGP 10.0 に備える"]
@@ -683,7 +683,7 @@ android {
 }
 ```
 
-`compileSdk = 37` を設定してビルドするには、Compose を使わない View ベースのアプリを含む**すべてのアプリ**で、事前に **AGP 9.1.1 以上**および互換のある **Gradle（9.3.1 以上）**と **JDK 17 以上**であることを確認してから進めます。ここでの目的は「**新しい API を参照できる状態**にして、ビルドが通ること」の確認です。
+`compileSdk = 37` を設定してビルドするには、Compose を使わない View ベースのアプリを含む**すべてのアプリ**で、事前に **AGP 9.1.1 以上**および**選択した AGP が要求する最小版以上の Gradle**（AGP 9.1.1 では 9.3.1 以上、より新しい AGP を使う場合はその最小要件以上）と **JDK 17 以上**であることを確認してから進めます。ここでの目的は「**新しい API を参照できる状態**にして、ビルドが通ること」の確認です。
 
 > **Compose 1.12 を使う場合**: BOM の指定など Compose 固有の導入手順は [10-2 章](#10-2-compose-112-の導入手順) および [10-4 章](#10-4-agp-と-compose-の組み合わせ早見表) を参照してください。
 
@@ -718,13 +718,13 @@ targetSdk を変えなくても、次の変更は Android 17 上で**すべて�
 > Step 4 の設定（targetSdk 35 据え置き）のままでは、大画面でのリサイズ・向き制限の無効化が既定で発動しません。互換性フレームワークのフラグ **`UNIVERSAL_RESIZABLE_BY_DEFAULT`** を有効にすると、targetSdk を変えずに新しい大画面挙動を事前検証できます。なお、互換性フラグの切り替えは **debuggable なアプリ（デバッグビルド）でのみ利用可能**なため、テスト前に端末またはエミュレータへ debuggable ビルドをインストールしておいてください。
 >
 > - **端末・エミュレータの UI から**: 「設定」→「システム」→「開発者向けオプション」→「アプリの互換性に関する変更（App Compatibility Changes）」で対象アプリを選び、`UNIVERSAL_RESIZABLE_BY_DEFAULT` をオンにします。
-> - **adb から**:
+> - **adb から**（`<package_name>` は対象アプリの `applicationId` に置き換えて実行）:
 >
 >   ```bash
->   # 大画面での制限無効化を有効にしてテスト
+>   # 大画面での制限無効化を有効にしてテスト（<package_name> は対象アプリの applicationId に置き換える）
 >   adb shell am compat enable UNIVERSAL_RESIZABLE_BY_DEFAULT <package_name>
 >
->   # テスト後に既定値へ戻す
+>   # テスト後に既定値へ戻す（<package_name> は対象アプリの applicationId に置き換える）
 >   adb shell am compat reset UNIVERSAL_RESIZABLE_BY_DEFAULT <package_name>
 >   ```
 >
