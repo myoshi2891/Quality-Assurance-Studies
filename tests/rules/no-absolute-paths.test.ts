@@ -134,6 +134,12 @@ const GIT_REPO_ENV_VARS = [
   'GIT_REPLACE_REF_BASE',
   'GIT_TEMPLATE_DIR',
   'GIT_LITERAL_PATHSPECS',
+  'GIT_AUTHOR_NAME',
+  'GIT_AUTHOR_EMAIL',
+  'GIT_AUTHOR_DATE',
+  'GIT_COMMITTER_NAME',
+  'GIT_COMMITTER_EMAIL',
+  'GIT_COMMITTER_DATE',
 ] as const;
 
 const INHERITED_SCAN_ENV_VARS = [
@@ -691,6 +697,19 @@ describe(`PII 検査: ${CANONICAL}`, () => {
         expect(hexScopedMixed.stderr).toContain('PII detected');
         expect(hexScopedMixed.stdout).toContain(detectedSecret);
         expect(hexScopedMixed.stdout).not.toContain(detectedNl);
+
+        // 対照: 同じ LE/BE 指定で secret.txt を LE でステージすると、明示的な BE 指定により LE パスは抑制される（指定が無視され both に落ちると検出され失敗する）
+        writeFileSync(join(nlRepo, 'secret.txt'), utf16le(detectedSecret, false));
+        git('add', 'secret.txt');
+        const hexScopedMixedControl = spawnSync('bash', [scriptPath], {
+          cwd: nlRepo,
+          encoding: 'utf8',
+          env: isolatedGitEnv({ PII_SCAN_UTF16_ENDIAN: `hex:${nlHex}=le\nhex:${secretHex}=be` }),
+        });
+        expect(hexScopedMixedControl.status).toBe(0);
+        expect(hexScopedMixedControl.stdout).toContain('PII check passed');
+        expect(hexScopedMixedControl.stdout).not.toContain(detectedSecret);
+        expect(hexScopedMixedControl.stdout).not.toContain(detectedNl);
       } finally {
         rmSync(nlRepo, { recursive: true, force: true });
       }
@@ -1424,6 +1443,12 @@ describe('isolatedGitEnv', () => {
     const prevConfigValue1 = process.env.GIT_CONFIG_VALUE_1;
     const prevTemplateDir = process.env.GIT_TEMPLATE_DIR;
     const prevLiteralPathspecs = process.env.GIT_LITERAL_PATHSPECS;
+    const prevAuthorName = process.env.GIT_AUTHOR_NAME;
+    const prevAuthorEmail = process.env.GIT_AUTHOR_EMAIL;
+    const prevAuthorDate = process.env.GIT_AUTHOR_DATE;
+    const prevCommitterName = process.env.GIT_COMMITTER_NAME;
+    const prevCommitterEmail = process.env.GIT_COMMITTER_EMAIL;
+    const prevCommitterDate = process.env.GIT_COMMITTER_DATE;
     process.env.PII_SCAN_UTF16_ENDIAN = 'be';
     process.env.PII_SCAN_UTF16_OUT = '/tmp/inherited.out';
     process.env.GIT_CONFIG_GLOBAL = '/tmp/user-gitconfig';
@@ -1435,6 +1460,12 @@ describe('isolatedGitEnv', () => {
     process.env.GIT_CONFIG_VALUE_1 = 'true';
     process.env.GIT_TEMPLATE_DIR = '/tmp/custom-git-template';
     process.env.GIT_LITERAL_PATHSPECS = '1';
+    process.env.GIT_AUTHOR_NAME = 'Inherited Author';
+    process.env.GIT_AUTHOR_EMAIL = 'inherited-author@example.com';
+    process.env.GIT_AUTHOR_DATE = '2000-01-01T00:00:00Z';
+    process.env.GIT_COMMITTER_NAME = 'Inherited Committer';
+    process.env.GIT_COMMITTER_EMAIL = 'inherited-committer@example.com';
+    process.env.GIT_COMMITTER_DATE = '2000-01-02T00:00:00Z';
     try {
       const cleaned = isolatedGitEnv();
       expect(cleaned.PII_SCAN_UTF16_ENDIAN).toBeUndefined();
@@ -1444,6 +1475,12 @@ describe('isolatedGitEnv', () => {
       expect(cleaned.GIT_CONFIG_VALUE_1).toBeUndefined();
       expect(cleaned.GIT_TEMPLATE_DIR).toBeUndefined();
       expect(cleaned.GIT_LITERAL_PATHSPECS).toBeUndefined();
+      expect(cleaned.GIT_AUTHOR_NAME).toBeUndefined();
+      expect(cleaned.GIT_AUTHOR_EMAIL).toBeUndefined();
+      expect(cleaned.GIT_AUTHOR_DATE).toBeUndefined();
+      expect(cleaned.GIT_COMMITTER_NAME).toBeUndefined();
+      expect(cleaned.GIT_COMMITTER_EMAIL).toBeUndefined();
+      expect(cleaned.GIT_COMMITTER_DATE).toBeUndefined();
       expect(cleaned.GIT_CONFIG_GLOBAL).toBe(EMPTY_GIT_CONFIG);
       expect(cleaned.GIT_CONFIG_NOSYSTEM).toBe('1');
       expect(cleaned.GIT_ATTR_NOSYSTEM).toBe('1');
@@ -1454,9 +1491,17 @@ describe('isolatedGitEnv', () => {
       const overridden = isolatedGitEnv({
         PII_SCAN_UTF16_ENDIAN: 'le',
         PII_SCAN_UTF16_OUT: '/tmp/explicit.out',
+        GIT_AUTHOR_NAME: 'Explicit Author',
+        GIT_COMMITTER_DATE: '2026-01-01T00:00:00Z',
       });
       expect(overridden.PII_SCAN_UTF16_ENDIAN).toBe('le');
       expect(overridden.PII_SCAN_UTF16_OUT).toBe('/tmp/explicit.out');
+      expect(overridden.GIT_AUTHOR_NAME).toBe('Explicit Author');
+      expect(overridden.GIT_AUTHOR_EMAIL).toBeUndefined();
+      expect(overridden.GIT_AUTHOR_DATE).toBeUndefined();
+      expect(overridden.GIT_COMMITTER_NAME).toBeUndefined();
+      expect(overridden.GIT_COMMITTER_EMAIL).toBeUndefined();
+      expect(overridden.GIT_COMMITTER_DATE).toBe('2026-01-01T00:00:00Z');
       expect(overridden.GIT_TEMPLATE_DIR).toBeUndefined();
       expect(overridden.GIT_LITERAL_PATHSPECS).toBeUndefined();
       expect(overridden.GIT_CONFIG_GLOBAL).toBe(EMPTY_GIT_CONFIG);
@@ -1488,6 +1533,18 @@ describe('isolatedGitEnv', () => {
       else process.env.GIT_TEMPLATE_DIR = prevTemplateDir;
       if (prevLiteralPathspecs === undefined) delete process.env.GIT_LITERAL_PATHSPECS;
       else process.env.GIT_LITERAL_PATHSPECS = prevLiteralPathspecs;
+      if (prevAuthorName === undefined) delete process.env.GIT_AUTHOR_NAME;
+      else process.env.GIT_AUTHOR_NAME = prevAuthorName;
+      if (prevAuthorEmail === undefined) delete process.env.GIT_AUTHOR_EMAIL;
+      else process.env.GIT_AUTHOR_EMAIL = prevAuthorEmail;
+      if (prevAuthorDate === undefined) delete process.env.GIT_AUTHOR_DATE;
+      else process.env.GIT_AUTHOR_DATE = prevAuthorDate;
+      if (prevCommitterName === undefined) delete process.env.GIT_COMMITTER_NAME;
+      else process.env.GIT_COMMITTER_NAME = prevCommitterName;
+      if (prevCommitterEmail === undefined) delete process.env.GIT_COMMITTER_EMAIL;
+      else process.env.GIT_COMMITTER_EMAIL = prevCommitterEmail;
+      if (prevCommitterDate === undefined) delete process.env.GIT_COMMITTER_DATE;
+      else process.env.GIT_COMMITTER_DATE = prevCommitterDate;
     }
   });
 });
