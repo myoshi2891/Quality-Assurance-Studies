@@ -254,7 +254,8 @@ flowchart TD
 
 | あなたのアプリの状況 | 対応 |
 |---|---|
-| 設定変更時に Activity が再起動される前提で、リソースを再読み込みしている | 新しいマニフェスト属性 `android:recreateOnConfigChanges` で明示的にオプトイン |
+| キーボード・ナビゲーション・タッチスクリーン・カラーモードの設定変更時に Activity が再起動される前提で、リソースを再読み込みしている | マニフェスト属性 `android:recreateOnConfigChanges`（`keyboard`、`keyboardHidden`、`navigation`、`touchscreen`、`colorMode` 等）で明示的にオプトイン |
+| UI モードのデスクモード遷移（`UI_MODE_TYPE_DESK` との遷移）時にリソースを更新する必要がある | `android:recreateOnConfigChanges` は `uiMode` に非対応のため、Activity 再起動にはオプトインできない。`onConfigurationChanged()` 内でリソースを更新する |
 | `onConfigurationChanged()` を適切に処理している | 変更不要 |
 
 ### 5-6. AI エージェント連携: AppFunctions と Android MCP
@@ -689,7 +690,7 @@ android {
 ### Step 3. Android 17 のエミュレータを作る
 
 1. Android Studio の Device Manager を開きます。
-2. 「Create Virtual Device」で、API 37 の System Image を選びます。
+2. 「Create Virtual Device」で、**API 37.2（Android 17 QPR2）以降**の System Image（または同等の実機）を選びます。Step 4 で確認する QPR2 固有の挙動変更（自己ブロードキャスト・USSD）は API 37.0 単独では検証できないため、API 37.2（QPR2）以降が必要です。
 3. スマートフォン用と**タブレット（大画面）用**の2種類を作ると、後のテストが楽になります。
 
 ### Step 4. targetSdk を据え置いたまま動作確認する
@@ -738,7 +739,7 @@ targetSdk を変えなくても、次の変更は Android 17 上で**すべて�
 | LAN 内の機器に接続している | `ACCESS_LOCAL_NETWORK` を宣言・要求、またはデバイスピッカーを利用 |
 | リフレクションで内部実装に触れている | `MessageQueue` や `static final` への書き込みを廃止 |
 | 画面の向きを固定している | レイアウトを可変にする。大画面での固定は効かなくなる |
-| 構成変更で Activity 再起動を期待している | `android:recreateOnConfigChanges` を検討 |
+| 構成変更で Activity 再起動を期待している | 対応項目は `android:recreateOnConfigChanges` を検討（デスクモード遷移など `uiMode` は非対応のため `onConfigurationChanged()` でリソースを更新） |
 | 同一プロセス内で自己ブロードキャストを使っている（QPR2） | プロセス凍結中の遅延や終了時の消失に備え、直接の呼び出し・コールバック・Kotlin Flow（永続的なバックグラウンド処理は WorkManager）へ置き換える |
 
 ### Step 7. targetSdk を 37 に上げて再テストする
