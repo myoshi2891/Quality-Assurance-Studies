@@ -1,6 +1,6 @@
 # リポジトリ内ファイルへの絶対パス記載禁止ルール
 
-(最終更新日: 2026-12-10)
+(最終更新日: 2026-12-12)
 
 ## ルール
 
@@ -93,7 +93,7 @@ if ! (set -o pipefail; git diff --cached --no-color --no-ext-diff --no-textconv 
 fi
 # UTF-16 のファイルは 1 文字が 2 バイトのため、差分の追加行のままではパスの文字列として一致しない
 # NUL を含むステージ済み blob は git cat-file でオブジェクト ID から直接読み出し（textconv・フィルター・パス名の解釈に依存しない）、変更前 blob との復号差分から追加行だけを走査対象へ加える
-# 復号は iconv を使わず od と awk で行い、環境による差をなくす。BOM があればそのバイト順だけ、なければ既定では LE・BE の両方を使う（曖昧な BOM なしファイルの誤検出を避けたい場合は PII_SCAN_UTF16_ENDIAN に path=le|be|both または hex:<16進パス>=le|be|both を改行区切りで指定すると該当のステージ済みファイルだけに適用され、他ファイルおよび変更前 blob の復号は両方のバイト順で走査する。未ステージのパス指定や改行を含むパスが混在する曖昧な生テキスト指定は拒否し、単一値 le|be は複数の BOM なし UTF-16 ファイルがステージされている混在入力を拒否する。PNG 等の非 UTF-16 バイナリは BOM なし UTF-16 として数えず両方のバイト順で走査する）。変更前 blob との差分は BOM 等で変更前バイト順が確定する場合はその復号結果との追加行を採用し、双方を復号した場合は追加行数が少ない側を採用する（同数で曖昧な場合は両方の追加行を保持し、追加されたパスを黙って落とさない）
+# 復号は iconv を使わず od と awk で行い、環境による差をなくす。BOM があればそのバイト順だけ、なければ既定では LE・BE の両方を使う（曖昧な BOM なしファイルの誤検出を避けたい場合は PII_SCAN_UTF16_ENDIAN に path=le|be|both または hex:<16進パス>=le|be|both を改行区切りで指定すると該当のステージ済みファイルだけに適用され、他ファイルおよび変更前 blob の復号は両方のバイト順で走査する。未ステージのパス指定や改行を含むパスが混在する曖昧な生テキスト指定は拒否し、単一値 le|be は複数の BOM なし UTF-16 ファイルがステージされている混在入力を拒否する。PNG 等の非 UTF-16 バイナリは BOM なし UTF-16 として数えず両方のバイト順で走査し、NUL が多い BOM なしファイルは曖昧さ判定に含めつつ単一値指定時は両方のバイト順で保守的に走査する）。変更前 blob との差分は BOM 等で変更前バイト順が確定する場合はその復号結果との追加行を採用し、双方を復号した場合は追加行数が少ない側を採用する（同数で曖昧な場合は両方の追加行を保持し、追加されたパスを黙って落とさない）
 # 復号時は有効なサロゲートペアを UTF-8 の 4 バイト文字へ結合する。U+0000 は NUL 非含有の変更前 blob に残る生の 0xff バイト等と衝突せず CRLF 正規化も受けない CR+0xff（\015\377）で表し、孤立サロゲートも同様にリテラル U+FFFD や生のバイト列と区別できる CR+4桁16進（\015d800〜\015dfff）で表して差分比較し、追加行の復号出力時のみ U+0000 は空白・孤立サロゲートは U+FFFD へ変換する。各文字を保持して変更前との差分で異なる文字の変更も検出できるようにし、追加行のみ ASCII 以外を ? に正規化し、パス内部の VT/FF はパス文脈を保ったまま ?（別パス先頭の前は ?+改行）・パス外の VT/FF は改行で区切ってパス走査へ渡す。サブモジュール（160000）は blob ではないため除外する
 tab=$(printf '\t')
 if ! blobs=$(set -o pipefail; git diff --cached --raw --no-abbrev --no-renames --diff-filter=d -z | od -An -v -tx1 | awk '
@@ -197,8 +197,8 @@ decode_utf16='
   function flush(o, k, s) {
     s = ""
     for (k = 1; k <= cnt[o]; k++) { s = s chunk[o, k]; delete chunk[o, k] }
-    if (o == "le") print s buf[o] > le_out
-    else print s buf[o] > be_out
+    if (o == "le") { print s buf[o] > le_out; opened["le"] = 1 }
+    else { print s buf[o] > be_out; opened["be"] = 1 }
     cnt[o] = 0; buf[o] = ""
   }
   function put(o, u) {
@@ -261,12 +261,18 @@ decode_utf16='
     if (hi["be"]) { put("be", hi["be"]); hi["be"] = 0 }
     if (cnt["le"] > 0 || buf["le"] != "") flush("le")
     if (cnt["be"] > 0 || buf["be"] != "") flush("be")
+    if (opened["le"] && close(le_out) != 0) exit 1
+    if (opened["be"] && close(be_out) != 0) exit 1
     if (head == "fffe" || head == "feff") { print "bom"; exit }
     units = int(n / 2)
     is_magic = (head14 ~ /^(89504e47|ffd8ff|47494638(37|39)61|255044462d|504b(0304|0506|0708)|1f8b08|52494646|7f454c46|0061736d|774f46(46|32)|feedface|feedfacf|cefaedfe|cffaedfe|cafebabe|28b52ffd|fd377a585a00|377abcaf271c|425a68|424d........00000000........|00000100|00000200|00010000|4f54544f)/)
-    ok_le = (n >= 2 && n % 2 == 0 && !is_magic && bad["le"] * 50 <= units && nul["le"] * 10 <= units)
-    ok_be = (n >= 2 && n % 2 == 0 && !is_magic && bad["be"] * 50 <= units && nul["be"] * 10 <= units)
-    print (ok_le || ok_be) ? "bomless" : "binary"
+    ok_le = (n >= 2 && n % 2 == 0 && !is_magic && bad["le"] * 50 <= units)
+    ok_be = (n >= 2 && n % 2 == 0 && !is_magic && bad["be"] * 50 <= units)
+    if (ok_le || ok_be) {
+      print (nul["le"] * 10 <= units && nul["be"] * 10 <= units) ? "bomless" : "bomless-nul"
+    } else {
+      print "binary"
+    }
   }
 '
 bomless_count=0
@@ -324,19 +330,26 @@ while IFS="$tab" read -r old_blob new_blob blob_path_hex; do
     echo "UTF-16 decoding failed — abort commit" >&2
     exit 1
   fi
-  if [ "$blob_kind" = "bomless" ]; then
-    bomless_count=$((bomless_count + 1))
-    if [ "$utf16_endian_scope" = "global" ] && [ "$utf16_endian_global" != "both" ] && [ "$bomless_count" -gt 1 ]; then
-      echo "ambiguous PII_SCAN_UTF16_ENDIAN across multiple BOM-less UTF-16 files (specify path=le|be per file or both) — abort commit" >&2
-      exit 1
-    fi
-  elif [ "$blob_kind" = "binary" ] && [ "$utf16_endian_scope" = "global" ] && [ "$utf16_endian_global" != "both" ]; then
-    : > "$new_le" && : > "$new_be" || { echo "UTF-16 decoding failed — abort commit" >&2; exit 1; }
-    if ! (set -o pipefail; git cat-file blob "$new_blob" | od -An -v -tx1 | PII_LE_OUT="$new_le" PII_BE_OUT="$new_be" PII_UTF16_ENDIAN="both" awk "$decode_utf16" > /dev/null); then
-      echo "UTF-16 decoding failed — abort commit" >&2
-      exit 1
-    fi
-  fi
+  case "$blob_kind" in
+    bomless|bomless-nul)
+      bomless_count=$((bomless_count + 1))
+      if [ "$utf16_endian_scope" = "global" ] && [ "$utf16_endian_global" != "both" ] && [ "$bomless_count" -gt 1 ]; then
+        echo "ambiguous PII_SCAN_UTF16_ENDIAN across multiple BOM-less UTF-16 files (specify path=le|be per file or both) — abort commit" >&2
+        exit 1
+      fi
+      ;;
+  esac
+  case "$blob_kind" in
+    binary|bomless-nul)
+      if [ "$utf16_endian_scope" = "global" ] && [ "$utf16_endian_global" != "both" ]; then
+        : > "$new_le" && : > "$new_be" || { echo "UTF-16 decoding failed — abort commit" >&2; exit 1; }
+        if ! (set -o pipefail; git cat-file blob "$new_blob" | od -An -v -tx1 | PII_LE_OUT="$new_le" PII_BE_OUT="$new_be" PII_UTF16_ENDIAN="both" awk "$decode_utf16" > /dev/null); then
+          echo "UTF-16 decoding failed — abort commit" >&2
+          exit 1
+        fi
+      fi
+      ;;
+  esac
   case "$old_blob" in
     *[!0]*)
       if ! old_size=$(git cat-file -s "$old_blob") || ! old_kept=$(set -o pipefail; git cat-file blob "$old_blob" | tr -d '\000' | wc -c); then

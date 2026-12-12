@@ -133,6 +133,7 @@ const GIT_REPO_ENV_VARS = [
   'GIT_NO_REPLACE_OBJECTS',
   'GIT_REPLACE_REF_BASE',
   'GIT_TEMPLATE_DIR',
+  'GIT_LITERAL_PATHSPECS',
 ] as const;
 
 const INHERITED_SCAN_ENV_VARS = [
@@ -623,8 +624,10 @@ describe(`PII 検査: ${CANONICAL}`, () => {
         const nlName = 'a=le\nsecret.txt';
         const nlHex = Buffer.from(nlName, 'utf8').toString('hex');
         const secretHex = Buffer.from('secret.txt', 'utf8').toString('hex');
-        writeFileSync(join(nlRepo, nlName), utf16be(detected, false));
-        writeFileSync(join(nlRepo, 'secret.txt'), utf16be(detected, false));
+        const detectedNl = `/${USERS}/${OTHER}/from-nl`;
+        const detectedSecret = `/${USERS}/bob/from-secret`;
+        writeFileSync(join(nlRepo, nlName), utf16be(detectedNl, false));
+        writeFileSync(join(nlRepo, 'secret.txt'), utf16be(detectedSecret, false));
         git('add', nlName, 'secret.txt');
 
         // 未ステージの "a" を生む生指定は拒否され secret.txt の走査を無効化できない
@@ -647,7 +650,7 @@ describe(`PII 検査: ${CANONICAL}`, () => {
         expect(ambiguousWithA.status).toBe(1);
         expect(ambiguousWithA.stderr).toContain('PII_SCAN_UTF16_ENDIAN');
 
-        // hex: 指定は対象ファイル（a=le\nsecret.txt）だけに効き、secret.txt の BE PII は引き続き検出する
+        // hex: 指定は対象ファイル（a=le\nsecret.txt）だけに効き、secret.txt の BE PII だけを検出する
         const hexScopedOnlyNl = spawnSync('bash', [scriptPath], {
           cwd: nlRepo,
           encoding: 'utf8',
@@ -655,6 +658,8 @@ describe(`PII 検査: ${CANONICAL}`, () => {
         });
         expect(hexScopedOnlyNl.status).toBe(1);
         expect(hexScopedOnlyNl.stderr).toContain('PII detected');
+        expect(hexScopedOnlyNl.stdout).toContain(detectedSecret);
+        expect(hexScopedOnlyNl.stdout).not.toContain(detectedNl);
 
         // hex: で両ファイルを明示指定した場合のみ両方に適用される
         const hexScopedBoth = spawnSync('bash', [scriptPath], {
@@ -666,6 +671,97 @@ describe(`PII 検査: ${CANONICAL}`, () => {
         expect(hexScopedBoth.stdout).toContain('PII check passed');
       } finally {
         rmSync(nlRepo, { recursive: true, force: true });
+      }
+    }, 15000);
+
+    it('NUL の多い BOM なしファイルは単一グローバル指定の曖昧さ防止をすり抜けられず、単体でも保守的に走査する', () => {
+      const nulHeavySafe = Buffer.concat([Buffer.alloc(100, 0x00), utf16le('safe', false)]);
+      const nulHeavyBePii = Buffer.concat([Buffer.alloc(100, 0x00), utf16be(detected, false)]);
+
+      // NUL の多い BOM なしファイルが先・後どちらの順でも複数 BOM なしファイル混在として拒否する
+      for (const extraName of ['a-nul-heavy.txt', 'z-nul-heavy.txt']) {
+        writeFileSync(join(repository, 'staged.txt'), utf16be(detected, false));
+        writeFileSync(join(repository, extraName), nulHeavySafe);
+        const added = spawnSync('git', ['add', 'staged.txt', extraName], {
+          cwd: repository,
+          encoding: 'utf8',
+          env: isolatedGitEnv(),
+        });
+        if (added.status !== 0) throw new Error(added.stderr);
+        try {
+          const globalSingle = spawnSync('bash', [scriptPath], {
+            cwd: repository,
+            encoding: 'utf8',
+            env: isolatedGitEnv({ PII_SCAN_UTF16_ENDIAN: 'le' }),
+          });
+          expect(globalSingle.status).toBe(1);
+          expect(globalSingle.stderr).toContain('PII_SCAN_UTF16_ENDIAN');
+        } finally {
+          spawnSync('git', ['rm', '-qf', extraName], { cwd: repository, env: isolatedGitEnv() });
+        }
+      }
+
+      // 単体の NUL 多過 BOM なしファイルはグローバル単一指定でも両バイト順で保守的に走査し、明示パス指定でのみ上書きできる
+      writeFileSync(join(repository, 'staged.txt'), nulHeavyBePii);
+      const addedSingle = spawnSync('git', ['add', 'staged.txt'], {
+        cwd: repository,
+        encoding: 'utf8',
+        env: isolatedGitEnv(),
+      });
+      if (addedSingle.status !== 0) throw new Error(addedSingle.stderr);
+
+      const globalSingle = spawnSync('bash', [scriptPath], {
+        cwd: repository,
+        encoding: 'utf8',
+        env: isolatedGitEnv({ PII_SCAN_UTF16_ENDIAN: 'le' }),
+      });
+      expect(globalSingle.status).toBe(1);
+      expect(globalSingle.stderr).toContain('PII detected');
+
+      const scopedSingle = spawnSync('bash', [scriptPath], {
+        cwd: repository,
+        encoding: 'utf8',
+        env: isolatedGitEnv({ PII_SCAN_UTF16_ENDIAN: 'staged.txt=le' }),
+      });
+      expect(scopedSingle.status).toBe(0);
+      expect(scopedSingle.stdout).toContain('PII check passed');
+    });
+
+    it('UTF-16 出力ストリーム le_out / be_out を明示的に close し、未オープン時を許容しつつクローズ失敗で走査を中止する', () => {
+      const scanBody = body();
+      expect(scanBody).toContain('close(le_out) != 0');
+      expect(scanBody).toContain('close(be_out) != 0');
+
+      // 1 バイトの NUL のみで le_out / be_out が開かれない場合も誤失敗せず通過する
+      const singleNul = scan(Buffer.from([0x00]));
+      expect(singleNul.status).toBe(0);
+      expect(singleNul.stdout).toContain('PII check passed');
+
+      // le_out / be_out への書き出し・クローズが失敗した場合は非 0 で中止する
+      const decodeMatch = scanBody.match(/decode_utf16='([\s\S]*?)'\nbomless_count=0/);
+      expect(decodeMatch?.[1]).toBeDefined();
+      const decodeScript = decodeMatch?.[1] ?? '';
+      const scratchDir = mkdtempSync(join(tmpdir(), 'pii-scan-close-'));
+      try {
+        const validOut = join(scratchDir, 'valid.out');
+        for (const [lePath, bePath] of [
+          [scratchDir, validOut],
+          [validOut, scratchDir],
+        ] as const) {
+          const failed = spawnSync('awk', [decodeScript], {
+            input: '61 00 0a 00\n',
+            encoding: 'utf8',
+            env: {
+              ...isolatedGitEnv(),
+              PII_LE_OUT: lePath,
+              PII_BE_OUT: bePath,
+              PII_UTF16_ENDIAN: 'both',
+            },
+          });
+          expect(failed.status).not.toBe(0);
+        }
+      } finally {
+        rmSync(scratchDir, { recursive: true, force: true });
       }
     });
 
@@ -1215,13 +1311,18 @@ describe(`PII 検査: ${CANONICAL}`, () => {
 
         // BOM なし UTF-16LE で旧ファイルの BE 解釈にパス相当の文字列があっても、LE で新規追加されたパスを抑制しない
         const newlyAdded = `/${USERS}/bob/project`;
-        const oppositeEndianPayload = Buffer.from(utf16be(newlyAdded, false));
+        const beLf = Buffer.from([0x00, 0x0a]);
+        const leLf = Buffer.from([0x0a, 0x00]);
+        const oppositeEndianPayload = Buffer.concat([beLf, utf16be(newlyAdded, false)]);
         const baseLe = Buffer.concat([utf16le('existing safe line', false), oppositeEndianPayload]);
+        const updatedLe = Buffer.concat([baseLe, leLf, utf16le(newlyAdded, false)]);
+        expect(Buffer.from(baseLe).swap16().toString('utf16le').split('\n')).toContain(newlyAdded);
+        expect(updatedLe.toString('utf16le').split('\n')).toContain(newlyAdded);
         writeFileSync(target, baseLe);
         git('add', 'utf16.txt');
         git('commit', '-q', '--allow-empty', '-m', 'bomless-le-opposite-endian-payload');
 
-        writeFileSync(target, Buffer.concat([baseLe, utf16le(newlyAdded, false)]));
+        writeFileSync(target, updatedLe);
         git('add', 'utf16.txt');
         const leAdded = spawnSync('bash', [scriptPath], { cwd: repo, encoding: 'utf8', env: isolatedGitEnv() });
         expect(leAdded.status).toBe(1);
@@ -1271,6 +1372,7 @@ describe('isolatedGitEnv', () => {
     const prevConfigKey1 = process.env.GIT_CONFIG_KEY_1;
     const prevConfigValue1 = process.env.GIT_CONFIG_VALUE_1;
     const prevTemplateDir = process.env.GIT_TEMPLATE_DIR;
+    const prevLiteralPathspecs = process.env.GIT_LITERAL_PATHSPECS;
     process.env.PII_SCAN_UTF16_ENDIAN = 'be';
     process.env.PII_SCAN_UTF16_OUT = '/tmp/inherited.out';
     process.env.GIT_CONFIG_GLOBAL = '/tmp/user-gitconfig';
@@ -1281,6 +1383,7 @@ describe('isolatedGitEnv', () => {
     process.env.GIT_CONFIG_KEY_1 = 'core.autocrlf';
     process.env.GIT_CONFIG_VALUE_1 = 'true';
     process.env.GIT_TEMPLATE_DIR = '/tmp/custom-git-template';
+    process.env.GIT_LITERAL_PATHSPECS = '1';
     try {
       const cleaned = isolatedGitEnv();
       expect(cleaned.PII_SCAN_UTF16_ENDIAN).toBeUndefined();
@@ -1289,6 +1392,7 @@ describe('isolatedGitEnv', () => {
       expect(cleaned.GIT_CONFIG_KEY_1).toBeUndefined();
       expect(cleaned.GIT_CONFIG_VALUE_1).toBeUndefined();
       expect(cleaned.GIT_TEMPLATE_DIR).toBeUndefined();
+      expect(cleaned.GIT_LITERAL_PATHSPECS).toBeUndefined();
       expect(cleaned.GIT_CONFIG_GLOBAL).toBe(EMPTY_GIT_CONFIG);
       expect(cleaned.GIT_CONFIG_NOSYSTEM).toBe('1');
       expect(cleaned.GIT_ATTR_NOSYSTEM).toBe('1');
@@ -1303,6 +1407,7 @@ describe('isolatedGitEnv', () => {
       expect(overridden.PII_SCAN_UTF16_ENDIAN).toBe('le');
       expect(overridden.PII_SCAN_UTF16_OUT).toBe('/tmp/explicit.out');
       expect(overridden.GIT_TEMPLATE_DIR).toBeUndefined();
+      expect(overridden.GIT_LITERAL_PATHSPECS).toBeUndefined();
       expect(overridden.GIT_CONFIG_GLOBAL).toBe(EMPTY_GIT_CONFIG);
       expect(overridden.GIT_CONFIG_NOSYSTEM).toBe('1');
       expect(overridden.GIT_ATTR_NOSYSTEM).toBe('1');
@@ -1330,6 +1435,8 @@ describe('isolatedGitEnv', () => {
       else process.env.GIT_CONFIG_VALUE_1 = prevConfigValue1;
       if (prevTemplateDir === undefined) delete process.env.GIT_TEMPLATE_DIR;
       else process.env.GIT_TEMPLATE_DIR = prevTemplateDir;
+      if (prevLiteralPathspecs === undefined) delete process.env.GIT_LITERAL_PATHSPECS;
+      else process.env.GIT_LITERAL_PATHSPECS = prevLiteralPathspecs;
     }
   });
 });
