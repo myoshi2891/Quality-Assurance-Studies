@@ -4574,7 +4574,7 @@ uvicorn<span class="w"> </span>main:app<span class="w"> </span>--reload</code></
 
 <h2 id="第11章-セキュリティと本番運用の注意点">第11章 セキュリティと本番運用の注意点</h2>
 <h3 id="11-1-swagger-ui-はapi-の地図を見せる道具">11-1. Swagger UI は「API の地図」を見せる道具</h3>
-<p>Swagger UI や <code>openapi.json</code> を公開するということは、**エンドポイント一覧・パラメータ・データ型という「API の地図」**を相手に渡すことでもあります。OWASP API Security Top 10（2023 年版）は、<strong>API9:2023 不適切なインベントリ管理（Improper Inventory Management）<strong>として、把握できていない API・古い版・文書化されていないエンドポイントが攻撃の足がかりになることを警告しています。OWASP が推奨する対策には、「オープンな標準を使って文書生成を自動化し CI/CD に組み込む」ことと、「本番だけでなく</strong>すべての版</strong>に多層の防御を実装する」ことが含まれます。</p>
+<p>Swagger UI や <code>openapi.json</code> を公開するということは、<strong>エンドポイント一覧・パラメータ・データ型という「API の地図」</strong>を相手に渡すことでもあります。OWASP API Security Top 10（2023 年版）は、<strong>API9:2023 不適切なインベントリ管理（Improper Inventory Management）</strong>として、把握できていない API・古い版・文書化されていないエンドポイントが攻撃の足がかりになることを警告しています。OWASP が推奨する対策には、「オープンな標準を使って文書生成を自動化し CI/CD に組み込む」ことと、「本番だけでなく<strong>すべての版</strong>に多層の防御を実装する」ことが含まれます。</p>
 <p>つまり、<strong>OpenAPI による棚卸しは防御に役立つ一方、無防備に公開すると逆に攻撃者の助けになり得ます。</strong></p>
 <h3 id="11-2-公開してよいかの判断フロー">11-2. 公開してよいかの判断フロー</h3>
 <figure class="diagram-figure">
