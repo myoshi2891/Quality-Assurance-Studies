@@ -947,7 +947,9 @@ Spring Boot では **springdoc-openapi** が定番です。実行時にアプリ
 
 | Spring Boot の世代 | 使う springdoc-openapi | 備考 |
 |---|---|---|
-| 4.x | **v3**（最新 3.2.1、2026-11-20 公開） | v3.2.1 は Spring Boot 4.2 系、swagger-core 3.0、Jackson 3、swagger-ui 5.35.1 に基づく |
+| 4.2.x | **3.2.1**（v3 最新、2026-11-20 公開） | v3.2.1 は Spring Boot 4.2 系、swagger-core 3.0、Jackson 3、swagger-ui 5.35.1 に基づく |
+| 4.1.x | **3.1.x–3.2.x** | Spring Boot 4.1 系向け（v3 系列） |
+| 4.0.x | **3.0.x** | Spring Boot 4.0 系向け（3.2.1 ではなく 3.0.x を使用） |
 | 3.x | v2（例：2.8.x） | 公式ドキュメントに「Spring Boot 3.x 向け」と記載 |
 | 2.x / 1.x | v1.8.0 が最後 | 保守終了系列 |
 

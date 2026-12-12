@@ -34,7 +34,7 @@ a:hover{color:#fff;text-decoration-color:#fff}
 .nav>ul>li>a:hover{background:var(--card);color:#fff}
 .nav>ul>li.active>a{background:var(--card2);color:#fff;border-left-color:var(--accent);font-weight:700}
 .nav .sub{display:none;margin:2px 0 6px 12px;border-left:1px solid var(--line)}
-.nav li.open>.sub{display:block}
+.nav li.open>.sub,.nav li:focus-within>.sub{display:block}
 .nav .sub a{display:block;padding:3px 10px;font-size:12.5px;line-height:1.55;color:var(--faint);text-decoration:none;border-radius:6px}
 .nav .sub a:hover{color:#fff;background:var(--card)}
 .nav .sub a.active{color:var(--accent2);font-weight:700}
@@ -299,7 +299,7 @@ pre code{background:none;border:0;padding:0;color:inherit;font-size:inherit;over
 <div class="m"><span class="k">対象読者</span><span class="v">API を「作る人」「使う人」「テストする人」のすべて。Swagger を初めて触る方</span></div>
 <div class="m"><span class="k">前提知識</span><span class="v">HTTP の基本（GET / POST、ステータスコード）、JSON を読める程度</span></div>
 <div class="m"><span class="k">情報基準日</span><span class="v">2026年11月29日</span></div>
-<div class="m"><span class="k">最終更新日</span><span class="v">2026-12-03</span></div>
+<div class="m"><span class="k">最終更新日</span><span class="v">2026-12-12</span></div>
 <div class="m"><span class="k">主な参照元</span><span class="v"><a href="https://swagger.io/" target="_blank" rel="noopener noreferrer">https://swagger.io/</a>・OpenAPI Initiative 公式仕様・各ツールの公式リポジトリ（第15章に全 URL）</span></div>
 </div>
 <p class="hero-goal"><b>ゴール</b>　読み終えたときに「OpenAPI を書ける」「Swagger UI で API を試せる」「自分のフレームワークで自動生成できる」「本番公開の注意点を説明できる」状態になること。フローチャートは Mermaid、比較・図解は表で表現しています。</p>
