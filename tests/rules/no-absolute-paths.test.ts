@@ -128,6 +128,7 @@ const GIT_REPO_ENV_VARS = [
   'GIT_CONFIG_SYSTEM',
   'GIT_CONFIG_NOSYSTEM',
   'GIT_ATTR_NOSYSTEM',
+  'GIT_ATTR_SOURCE',
   'GIT_CONFIG_PARAMETERS',
   'GIT_CONFIG_COUNT',
   'GIT_NO_REPLACE_OBJECTS',
@@ -356,7 +357,7 @@ describe(`PII 検査: ${CANONICAL}`, () => {
       }
     });
 
-    it('BOM なし UTF-16 ファイルは既定で両方のバイト順を走査し、PII_SCAN_UTF16_ENDIAN 指定時は指定側のみ使用する（BOM 付きは BOM を優先）', () => {
+    it('BOM なし UTF-16 ファイルは既定で両方のバイト順を走査し、パス指定の PII_SCAN_UTF16_ENDIAN のみ単一バイト順を許可する（BOM 付きは BOM を優先）', () => {
       // BOM なし UTF-16BE のバイト列は BE 解釈で PII になるが LE 解釈では非 ASCII 文字のみ
       writeFileSync(join(repository, 'staged.txt'), utf16be(detected, false));
       const addedBe = spawnSync('git', ['add', 'staged.txt'], { cwd: repository, encoding: 'utf8', env: isolatedGitEnv() });
@@ -366,10 +367,29 @@ describe(`PII 検査: ${CANONICAL}`, () => {
       expect(defaultBoth.status).toBe(1);
       expect(defaultBoth.stderr).toContain('PII detected');
 
+      const explicitBoth = spawnSync('bash', [scriptPath], {
+        cwd: repository,
+        encoding: 'utf8',
+        env: isolatedGitEnv({ PII_SCAN_UTF16_ENDIAN: 'both' }),
+      });
+      expect(explicitBoth.status).toBe(1);
+      expect(explicitBoth.stderr).toContain('PII detected');
+
+      // 親環境から引き継がれ得る単一グローバル値 le / be は走査を狭めないよう拒否する
+      for (const bare of ['le', 'be', 'LE', 'BE']) {
+        const bareRejected = spawnSync('bash', [scriptPath], {
+          cwd: repository,
+          encoding: 'utf8',
+          env: isolatedGitEnv({ PII_SCAN_UTF16_ENDIAN: bare }),
+        });
+        expect(bareRejected.status).toBe(1);
+        expect(bareRejected.stderr).toContain('PII_SCAN_UTF16_ENDIAN');
+      }
+
       const onlyLe = spawnSync('bash', [scriptPath], {
         cwd: repository,
         encoding: 'utf8',
-        env: isolatedGitEnv({ PII_SCAN_UTF16_ENDIAN: 'le' }),
+        env: isolatedGitEnv({ PII_SCAN_UTF16_ENDIAN: 'staged.txt=le' }),
       });
       expect(onlyLe.status).toBe(0);
       expect(onlyLe.stdout).toContain('PII check passed');
@@ -377,12 +397,12 @@ describe(`PII 検査: ${CANONICAL}`, () => {
       const onlyBe = spawnSync('bash', [scriptPath], {
         cwd: repository,
         encoding: 'utf8',
-        env: isolatedGitEnv({ PII_SCAN_UTF16_ENDIAN: 'be' }),
+        env: isolatedGitEnv({ PII_SCAN_UTF16_ENDIAN: 'staged.txt=be' }),
       });
       expect(onlyBe.status).toBe(1);
       expect(onlyBe.stderr).toContain('PII detected');
 
-      // BOM なし UTF-16LE のバイト列は BE 指定で誤検出を避けつつ、LE 指定では検出する
+      // BOM なし UTF-16LE のバイト列はパス指定 BE で誤検出を避けつつ、パス指定 LE では検出する
       writeFileSync(join(repository, 'staged.txt'), utf16le(detected, false));
       const addedLe = spawnSync('git', ['add', 'staged.txt'], { cwd: repository, encoding: 'utf8', env: isolatedGitEnv() });
       if (addedLe.status !== 0) throw new Error(addedLe.stderr);
@@ -390,7 +410,7 @@ describe(`PII 検査: ${CANONICAL}`, () => {
       const skipOppositeLe = spawnSync('bash', [scriptPath], {
         cwd: repository,
         encoding: 'utf8',
-        env: isolatedGitEnv({ PII_SCAN_UTF16_ENDIAN: 'be' }),
+        env: isolatedGitEnv({ PII_SCAN_UTF16_ENDIAN: 'staged.txt=be' }),
       });
       expect(skipOppositeLe.status).toBe(0);
       expect(skipOppositeLe.stdout).toContain('PII check passed');
@@ -398,28 +418,37 @@ describe(`PII 検査: ${CANONICAL}`, () => {
       const detectLe = spawnSync('bash', [scriptPath], {
         cwd: repository,
         encoding: 'utf8',
-        env: isolatedGitEnv({ PII_SCAN_UTF16_ENDIAN: 'le' }),
+        env: isolatedGitEnv({ PII_SCAN_UTF16_ENDIAN: 'staged.txt=le' }),
       });
       expect(detectLe.status).toBe(1);
       expect(detectLe.stderr).toContain('PII detected');
 
-      // BOM 付きファイルでは PII_SCAN_UTF16_ENDIAN より BOM のバイト順を優先する
+      // BOM 付きファイルでは PII_SCAN_UTF16_ENDIAN より BOM のバイト順を優先し、BOM 側のみ復号出力する
       writeFileSync(join(repository, 'staged.txt'), utf16be(detected, true));
       const addedBomBe = spawnSync('git', ['add', 'staged.txt'], { cwd: repository, encoding: 'utf8', env: isolatedGitEnv() });
       if (addedBomBe.status !== 0) throw new Error(addedBomBe.stderr);
 
-      const bomWins = spawnSync('bash', [scriptPath], {
-        cwd: repository,
-        encoding: 'utf8',
-        env: isolatedGitEnv({ PII_SCAN_UTF16_ENDIAN: 'le' }),
-      });
-      expect(bomWins.status).toBe(1);
-      expect(bomWins.stderr).toContain('PII detected');
+      const bomOutPath = join(repository, 'bom-wins.out');
+      rmSync(bomOutPath, { force: true });
+      try {
+        const bomWins = spawnSync('bash', [scriptPath], {
+          cwd: repository,
+          encoding: 'utf8',
+          env: isolatedGitEnv({ PII_SCAN_UTF16_ENDIAN: 'staged.txt=le', PII_SCAN_UTF16_OUT: bomOutPath }),
+        });
+        expect(bomWins.status).toBe(1);
+        expect(bomWins.stderr).toContain('PII detected');
+        expect(readFileSync(bomOutPath, 'utf8')).toBe(`${detected}\n`);
+      } finally {
+        rmSync(bomOutPath, { force: true });
+      }
 
       // 不正な PII_SCAN_UTF16_ENDIAN 値は fail closed で拒否する
       const stagedHex = Buffer.from('staged.txt', 'utf8').toString('hex');
       for (const bad of [
         'invalid',
+        'le',
+        'be',
         '=le',
         'staged.txt=bad',
         'staged.txt=le\nstaged.txt=be',
@@ -532,7 +561,7 @@ describe(`PII 検査: ${CANONICAL}`, () => {
         spawnSync('git', ['rm', '-qf', quotedName], { cwd: repository, env: isolatedGitEnv() });
       }
 
-      // PNG 等の非 UTF-16 バイナリは BOM なし UTF-16 ファイル数に含めない（ただしバイナリ自身は両バイト順で走査する）
+      // PNG 等の非 UTF-16 バイナリは未指定のまま両バイト順で走査され、単一グローバル指定は拒否する
       const pngBlob = Buffer.from([
         0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
         0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
@@ -548,15 +577,23 @@ describe(`PII 検査: ${CANONICAL}`, () => {
       });
       if (addedWithPng.status !== 0) throw new Error(addedWithPng.stderr);
       try {
-        const leWithPng = spawnSync('bash', [scriptPath], {
+        const globalWithPng = spawnSync('bash', [scriptPath], {
           cwd: repository,
           encoding: 'utf8',
           env: isolatedGitEnv({ PII_SCAN_UTF16_ENDIAN: 'le' }),
         });
+        expect(globalWithPng.status).toBe(1);
+        expect(globalWithPng.stderr).toContain('PII_SCAN_UTF16_ENDIAN');
+
+        const leWithPng = spawnSync('bash', [scriptPath], {
+          cwd: repository,
+          encoding: 'utf8',
+          env: isolatedGitEnv({ PII_SCAN_UTF16_ENDIAN: 'staged.txt=le' }),
+        });
         expect(leWithPng.status).toBe(0);
         expect(leWithPng.stdout).toContain('PII check passed');
 
-        // PNG ヘッダに UTF-16BE の PII を埋め込んだポリグロットは global le 指定でも両バイト順走査で検出する
+        // PNG ヘッダに UTF-16BE の PII を埋め込んだポリグロットは他ファイルのパス指定時でも両バイト順走査で検出する
         writeFileSync(join(repository, 'image.png'), Buffer.concat([pngBlob, utf16be(detected, false)]));
         const addedPolyglot = spawnSync('git', ['add', 'image.png'], {
           cwd: repository,
@@ -568,7 +605,7 @@ describe(`PII 検査: ${CANONICAL}`, () => {
         const polyglotResult = spawnSync('bash', [scriptPath], {
           cwd: repository,
           encoding: 'utf8',
-          env: isolatedGitEnv({ PII_SCAN_UTF16_ENDIAN: 'le' }),
+          env: isolatedGitEnv({ PII_SCAN_UTF16_ENDIAN: 'staged.txt=le' }),
         });
         expect(polyglotResult.status).toBe(1);
         expect(polyglotResult.stderr).toContain('PII detected');
@@ -576,7 +613,7 @@ describe(`PII 検査: ${CANONICAL}`, () => {
         spawnSync('git', ['rm', '-qf', 'image.png'], { cwd: repository, env: isolatedGitEnv() });
       }
 
-      // 無圧縮 BMP 画像も BOM なし UTF-16 ファイル数に含めない（ポリグロットは両バイト順で走査する）
+      // 無圧縮 BMP 画像も未指定のまま両バイト順で走査され、単一グローバル指定は拒否する
       const bmpHeader = Buffer.from([
         0x42, 0x4d, // "BM"
         0xe6, 0x04, 0x00, 0x00, // bfSize = 1254 (54 + 1200)
@@ -602,10 +639,18 @@ describe(`PII 検査: ${CANONICAL}`, () => {
       });
       if (addedWithBmp.status !== 0) throw new Error(addedWithBmp.stderr);
       try {
-        const leWithBmp = spawnSync('bash', [scriptPath], {
+        const globalWithBmp = spawnSync('bash', [scriptPath], {
           cwd: repository,
           encoding: 'utf8',
           env: isolatedGitEnv({ PII_SCAN_UTF16_ENDIAN: 'le' }),
+        });
+        expect(globalWithBmp.status).toBe(1);
+        expect(globalWithBmp.stderr).toContain('PII_SCAN_UTF16_ENDIAN');
+
+        const leWithBmp = spawnSync('bash', [scriptPath], {
+          cwd: repository,
+          encoding: 'utf8',
+          env: isolatedGitEnv({ PII_SCAN_UTF16_ENDIAN: 'staged.txt=le' }),
         });
         expect(leWithBmp.status).toBe(0);
         expect(leWithBmp.stdout).toContain('PII check passed');
@@ -621,7 +666,7 @@ describe(`PII 検査: ${CANONICAL}`, () => {
         const bmpPolyglotResult = spawnSync('bash', [scriptPath], {
           cwd: repository,
           encoding: 'utf8',
-          env: isolatedGitEnv({ PII_SCAN_UTF16_ENDIAN: 'le' }),
+          env: isolatedGitEnv({ PII_SCAN_UTF16_ENDIAN: 'staged.txt=le' }),
         });
         expect(bmpPolyglotResult.status).toBe(1);
         expect(bmpPolyglotResult.stderr).toContain('PII detected');
@@ -713,13 +758,105 @@ describe(`PII 検査: ${CANONICAL}`, () => {
       } finally {
         rmSync(nlRepo, { recursive: true, force: true });
       }
+
+      // リテラルな hex:... パスと別ファイルの 16 進復号形が衝突する曖昧な生の hex: 指定は拒否し、./hex:... でのみリテラル側を選択する
+      const hexAmbigRepo = mkdtempSync(join(tmpdir(), 'pii-scan-hex-ambig-'));
+      try {
+        const git = (...args: string[]) => {
+          const r = spawnSync('git', args, { cwd: hexAmbigRepo, encoding: 'utf8', env: isolatedGitEnv() });
+          if (r.status !== 0) throw new Error(r.stderr);
+          return r;
+        };
+        git('init', '-q');
+        const targetHex = Buffer.from('ab', 'utf8').toString('hex'); // 6162
+        const literalHexName = `hex:${targetHex}`;
+        const literalHexEncoded = Buffer.from(literalHexName, 'utf8').toString('hex');
+        const detectedAb = `/${USERS}/${OTHER}/from-ab`;
+        const detectedLiteralHex = `/${USERS}/bob/from-literal-hex`;
+        writeFileSync(join(hexAmbigRepo, 'ab'), utf16be(detectedAb, false));
+        writeFileSync(join(hexAmbigRepo, literalHexName), utf16be(detectedLiteralHex, false));
+        git('add', 'ab', literalHexName);
+
+        // 生の hex:6162=le はリテラル hex:6162 と ab の 16 進復号形の両方に一致し曖昧なため拒否する
+        const ambiguousRawHex = spawnSync('bash', [scriptPath], {
+          cwd: hexAmbigRepo,
+          encoding: 'utf8',
+          env: isolatedGitEnv({ PII_SCAN_UTF16_ENDIAN: `${literalHexName}=le` }),
+        });
+        expect(ambiguousRawHex.status).toBe(1);
+        expect(ambiguousRawHex.stderr).toContain('PII_SCAN_UTF16_ENDIAN');
+
+        // ./hex:6162=le はリテラルな hex:6162 のみに適用され、ab の BE PII は検出する
+        const explicitLiteralHex = spawnSync('bash', [scriptPath], {
+          cwd: hexAmbigRepo,
+          encoding: 'utf8',
+          env: isolatedGitEnv({ PII_SCAN_UTF16_ENDIAN: `./${literalHexName}=le` }),
+        });
+        expect(explicitLiteralHex.status).toBe(1);
+        expect(explicitLiteralHex.stderr).toContain('PII detected');
+        expect(explicitLiteralHex.stdout).toContain(detectedAb);
+        expect(explicitLiteralHex.stdout).not.toContain(detectedLiteralHex);
+
+        // 逆に ab=le（および曖昧でない hex:2e2f6162=le）は ab のみに適用され、hex:6162 の BE PII を検出する
+        for (const spec of ['ab=le', `hex:2e2f${targetHex}=le`]) {
+          const onlyAb = spawnSync('bash', [scriptPath], {
+            cwd: hexAmbigRepo,
+            encoding: 'utf8',
+            env: isolatedGitEnv({ PII_SCAN_UTF16_ENDIAN: spec }),
+          });
+          expect(onlyAb.status).toBe(1);
+          expect(onlyAb.stderr).toContain('PII detected');
+          expect(onlyAb.stdout).toContain(detectedLiteralHex);
+          expect(onlyAb.stdout).not.toContain(detectedAb);
+        }
+
+        // hex:<hex(hex:6162)>=le も衝突なくリテラルな hex:6162 を選択できる
+        const hexEncodedLiteral = spawnSync('bash', [scriptPath], {
+          cwd: hexAmbigRepo,
+          encoding: 'utf8',
+          env: isolatedGitEnv({ PII_SCAN_UTF16_ENDIAN: `hex:${literalHexEncoded}=le` }),
+        });
+        expect(hexEncodedLiteral.status).toBe(1);
+        expect(hexEncodedLiteral.stderr).toContain('PII detected');
+        expect(hexEncodedLiteral.stdout).toContain(detectedAb);
+        expect(hexEncodedLiteral.stdout).not.toContain(detectedLiteralHex);
+
+        // 両方を明示指定すれば両方とも LE で走査されて通過する
+        const bothExplicit = spawnSync('bash', [scriptPath], {
+          cwd: hexAmbigRepo,
+          encoding: 'utf8',
+          env: isolatedGitEnv({ PII_SCAN_UTF16_ENDIAN: `./${literalHexName}=le\nab=le` }),
+        });
+        expect(bothExplicit.status).toBe(0);
+        expect(bothExplicit.stdout).toContain('PII check passed');
+
+        // リテラルな hex:6162 のみを残した場合も生の hex:6162=le は拒否し、./hex:6162=le を要求する
+        git('rm', '-qf', 'ab');
+        const onlyLiteralRaw = spawnSync('bash', [scriptPath], {
+          cwd: hexAmbigRepo,
+          encoding: 'utf8',
+          env: isolatedGitEnv({ PII_SCAN_UTF16_ENDIAN: `${literalHexName}=le` }),
+        });
+        expect(onlyLiteralRaw.status).toBe(1);
+        expect(onlyLiteralRaw.stderr).toContain('PII_SCAN_UTF16_ENDIAN');
+
+        const onlyLiteralExplicit = spawnSync('bash', [scriptPath], {
+          cwd: hexAmbigRepo,
+          encoding: 'utf8',
+          env: isolatedGitEnv({ PII_SCAN_UTF16_ENDIAN: `./${literalHexName}=le` }),
+        });
+        expect(onlyLiteralExplicit.status).toBe(0);
+        expect(onlyLiteralExplicit.stdout).toContain('PII check passed');
+      } finally {
+        rmSync(hexAmbigRepo, { recursive: true, force: true });
+      }
     }, 15000);
 
-    it('NUL の多い BOM なしファイルは単一グローバル指定の曖昧さ防止をすり抜けられず、単体でも保守的に走査する', () => {
+    it('NUL の多い BOM なしファイルは単一グローバル指定で走査を狭められず、明示パス指定でのみ上書きできる', () => {
       const nulHeavySafe = Buffer.concat([Buffer.alloc(100, 0x00), utf16le('safe', false)]);
       const nulHeavyBePii = Buffer.concat([Buffer.alloc(100, 0x00), utf16be(detected, false)]);
 
-      // NUL の多い BOM なしファイルが先・後どちらの順でも複数 BOM なしファイル混在として拒否する
+      // NUL の多い BOM なしファイルが先・後どちらの順でも単一グローバル指定は拒否する
       for (const extraName of ['a-nul-heavy.txt', 'z-nul-heavy.txt']) {
         writeFileSync(join(repository, 'staged.txt'), utf16be(detected, false));
         writeFileSync(join(repository, extraName), nulHeavySafe);
@@ -742,7 +879,7 @@ describe(`PII 検査: ${CANONICAL}`, () => {
         }
       }
 
-      // 単体の NUL 多過 BOM なしファイルはグローバル単一指定でも両バイト順で保守的に走査し、明示パス指定でのみ上書きできる
+      // 単体の NUL 多過 BOM なしファイルも既定は両バイト順で検出し、単一グローバル指定は拒否、明示パス指定でのみ上書きできる
       writeFileSync(join(repository, 'staged.txt'), nulHeavyBePii);
       const addedSingle = spawnSync('git', ['add', 'staged.txt'], {
         cwd: repository,
@@ -751,13 +888,21 @@ describe(`PII 検査: ${CANONICAL}`, () => {
       });
       if (addedSingle.status !== 0) throw new Error(addedSingle.stderr);
 
+      const defaultSingle = spawnSync('bash', [scriptPath], {
+        cwd: repository,
+        encoding: 'utf8',
+        env: isolatedGitEnv(),
+      });
+      expect(defaultSingle.status).toBe(1);
+      expect(defaultSingle.stderr).toContain('PII detected');
+
       const globalSingle = spawnSync('bash', [scriptPath], {
         cwd: repository,
         encoding: 'utf8',
         env: isolatedGitEnv({ PII_SCAN_UTF16_ENDIAN: 'le' }),
       });
       expect(globalSingle.status).toBe(1);
-      expect(globalSingle.stderr).toContain('PII detected');
+      expect(globalSingle.stderr).toContain('PII_SCAN_UTF16_ENDIAN');
 
       const scopedSingle = spawnSync('bash', [scriptPath], {
         cwd: repository,
@@ -780,7 +925,7 @@ describe(`PII 検査: ${CANONICAL}`, () => {
 
       // le_out / be_out を正常に開いた後の書き出し・クローズ失敗（RLIMIT_FSIZE=0 による EFBIG）で非 0 終了することを確認する
       // （mawk / gawk ではバッファリングされた書き出しが END の close() で失敗し、BSD awk では flush 時の write error で失敗する）
-      const decodeMatch = scanBody.match(/decode_utf16='([\s\S]*?)'\nbomless_count=0/);
+      const decodeMatch = scanBody.match(/decode_utf16='([\s\S]*?)'\nwhile IFS=/);
       expect(decodeMatch?.[1]).toBeDefined();
       const decodeScript = decodeMatch?.[1] ?? '';
       const scratchDir = mkdtempSync(join(tmpdir(), 'pii-scan-close-'));
@@ -802,7 +947,7 @@ describe(`PII 検査: ${CANONICAL}`, () => {
         expect(baseline.error).toBeUndefined();
         expect(baseline.signal).toBeNull();
         expect(baseline.status).toBe(0);
-        expect(baseline.stdout.trim()).toBe('bomless');
+        expect(baseline.stdout.trim()).toBe('');
 
         const leFail = join(scratchDir, 'le.out');
         const beFail = join(scratchDir, 'be.out');
@@ -1127,28 +1272,39 @@ describe(`PII 検査: ${CANONICAL}`, () => {
         git('config', 'core.autocrlf', 'true');
 
         const target = join(repo, 'mixed.txt');
-        // 旧ファイルは NUL 非含有で生の 0xff バイトを含む
-        writeFileSync(target, Buffer.concat([Buffer.from('prefix'), Buffer.from([0xff]), Buffer.from(`${detected}\n`)]));
+        const unchangedFf = `/${USERS}/bob/unchanged-ff`;
+        const changedFf = `/${USERS}/${OTHER}/changed-ff`;
+        // 旧ファイルは NUL 非含有で、未変更のパス行と生の 0xff バイトを含む行を持つ
+        writeFileSync(
+          target,
+          Buffer.concat([Buffer.from(`${unchangedFf}\nprefix`), Buffer.from([0xff]), Buffer.from(`${changedFf}\n`)]),
+        );
         git('add', 'mixed.txt');
         git('commit', '-qm', 'initial-raw-ff');
 
-        // 0xff の位置を UTF-16 の U+0000 へ変更 → 変更行として検出する
-        writeFileSync(target, utf16le(`prefix\u0000${detected}`, true));
+        // 0xff の位置を UTF-16 の U+0000 へ変更 → 変更行のみを検出し、未変更行は報告しない
+        writeFileSync(target, utf16le(`${unchangedFf}\nprefix\u0000${changedFf}`, true));
         git('add', 'mixed.txt');
         const ffToNul = spawnSync('bash', [scriptPath], { cwd: repo, encoding: 'utf8', env: isolatedGitEnv() });
         expect(ffToNul.status).toBe(1);
         expect(ffToNul.stderr).toContain('PII detected');
+        expect(ffToNul.stdout).toContain(changedFf);
+        expect(ffToNul.stdout).not.toContain(unchangedFf);
 
-        // 行末直前に U+0000 を追加した場合も autocrlf=true 下で CRLF 正規化されず検出する
-        writeFileSync(target, Buffer.from(`${detected}\n`));
+        // 行末直前に U+0000 を追加した場合も autocrlf=true 下で CRLF 正規化されず変更行のみを検出し、未変更行は報告しない
+        const unchangedEol = `/${USERS}/bob/unchanged-eol`;
+        const changedEol = `/${USERS}/${OTHER}/changed-eol`;
+        writeFileSync(target, Buffer.from(`${unchangedEol}\n${changedEol}\n`));
         git('add', 'mixed.txt');
         git('commit', '-qm', 'plain-eol');
 
-        writeFileSync(target, utf16le(`${detected}\u0000`, true));
+        writeFileSync(target, utf16le(`${unchangedEol}\n${changedEol}\u0000`, true));
         git('add', 'mixed.txt');
         const eolNul = spawnSync('bash', [scriptPath], { cwd: repo, encoding: 'utf8', env: isolatedGitEnv() });
         expect(eolNul.status).toBe(1);
         expect(eolNul.stderr).toContain('PII detected');
+        expect(eolNul.stdout).toContain(changedEol);
+        expect(eolNul.stdout).not.toContain(unchangedEol);
       } finally {
         rmSync(repo, { recursive: true, force: true });
       }
@@ -1438,6 +1594,7 @@ describe('isolatedGitEnv', () => {
     const prevSystem = process.env.GIT_CONFIG_SYSTEM;
     const prevNoSystem = process.env.GIT_CONFIG_NOSYSTEM;
     const prevAttrNoSystem = process.env.GIT_ATTR_NOSYSTEM;
+    const prevAttrSource = process.env.GIT_ATTR_SOURCE;
     const prevConfigCount = process.env.GIT_CONFIG_COUNT;
     const prevConfigKey1 = process.env.GIT_CONFIG_KEY_1;
     const prevConfigValue1 = process.env.GIT_CONFIG_VALUE_1;
@@ -1455,6 +1612,7 @@ describe('isolatedGitEnv', () => {
     process.env.GIT_CONFIG_SYSTEM = '/tmp/system-gitconfig';
     process.env.GIT_CONFIG_NOSYSTEM = '0';
     process.env.GIT_ATTR_NOSYSTEM = '0';
+    process.env.GIT_ATTR_SOURCE = 'HEAD';
     process.env.GIT_CONFIG_COUNT = '2';
     process.env.GIT_CONFIG_KEY_1 = 'core.autocrlf';
     process.env.GIT_CONFIG_VALUE_1 = 'true';
@@ -1484,6 +1642,7 @@ describe('isolatedGitEnv', () => {
       expect(cleaned.GIT_CONFIG_GLOBAL).toBe(EMPTY_GIT_CONFIG);
       expect(cleaned.GIT_CONFIG_NOSYSTEM).toBe('1');
       expect(cleaned.GIT_ATTR_NOSYSTEM).toBe('1');
+      expect(cleaned.GIT_ATTR_SOURCE).toBeUndefined();
       expect(cleaned.GIT_CONFIG_COUNT).toBe('1');
       expect(cleaned.GIT_CONFIG_KEY_0).toBe('core.attributesFile');
       expect(cleaned.GIT_CONFIG_VALUE_0).toBe(EMPTY_GIT_CONFIG);
@@ -1491,11 +1650,13 @@ describe('isolatedGitEnv', () => {
       const overridden = isolatedGitEnv({
         PII_SCAN_UTF16_ENDIAN: 'le',
         PII_SCAN_UTF16_OUT: '/tmp/explicit.out',
+        GIT_ATTR_SOURCE: 'HEAD:custom-attrs',
         GIT_AUTHOR_NAME: 'Explicit Author',
         GIT_COMMITTER_DATE: '2026-01-01T00:00:00Z',
       });
       expect(overridden.PII_SCAN_UTF16_ENDIAN).toBe('le');
       expect(overridden.PII_SCAN_UTF16_OUT).toBe('/tmp/explicit.out');
+      expect(overridden.GIT_ATTR_SOURCE).toBe('HEAD:custom-attrs');
       expect(overridden.GIT_AUTHOR_NAME).toBe('Explicit Author');
       expect(overridden.GIT_AUTHOR_EMAIL).toBeUndefined();
       expect(overridden.GIT_AUTHOR_DATE).toBeUndefined();
@@ -1523,6 +1684,8 @@ describe('isolatedGitEnv', () => {
       else process.env.GIT_CONFIG_NOSYSTEM = prevNoSystem;
       if (prevAttrNoSystem === undefined) delete process.env.GIT_ATTR_NOSYSTEM;
       else process.env.GIT_ATTR_NOSYSTEM = prevAttrNoSystem;
+      if (prevAttrSource === undefined) delete process.env.GIT_ATTR_SOURCE;
+      else process.env.GIT_ATTR_SOURCE = prevAttrSource;
       if (prevConfigCount === undefined) delete process.env.GIT_CONFIG_COUNT;
       else process.env.GIT_CONFIG_COUNT = prevConfigCount;
       if (prevConfigKey1 === undefined) delete process.env.GIT_CONFIG_KEY_1;
@@ -1670,6 +1833,20 @@ describe('pre-commit フックのトランケートマーカー検査', () => {
     } finally {
       rmSync(repo, { recursive: true, force: true });
     }
+  });
+
+  it('引き継がれたグローバル単一値 PII_SCAN_UTF16_ENDIAN ではフックの走査を狭められない', () => {
+    writeFileSync(join(repository, 'staged.txt'), utf16be(`preview ${markerBracket}`, false));
+    const added = spawnSync('git', ['add', 'staged.txt'], { cwd: repository, encoding: 'utf8', env: isolatedGitEnv() });
+    if (added.status !== 0) throw new Error(added.stderr);
+
+    const inheritedNarrow = spawnSync('bash', [preCommitHook], {
+      cwd: repository,
+      encoding: 'utf8',
+      env: isolatedGitEnv({ PII_SCAN_UTF16_ENDIAN: 'le' }),
+    });
+    expect(inheritedNarrow.status).toBe(1);
+    expect(inheritedNarrow.stderr).toContain('PII_SCAN_UTF16_ENDIAN');
   });
 
   it('ワーキングツリーの未ステージ改ざんでは PII 検査をバイパスできない', () => {
