@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -481,6 +481,17 @@ describe(`PII 検査: ${CANONICAL}`, () => {
         });
         expect(scopedBoth.status).toBe(0);
         expect(scopedBoth.stdout).toContain('PII check passed');
+
+        // 片方だけ実エンコーディングと一致する複数ファイル指定でも UTF-16 走査が行われ、一致したファイルのパスだけを報告する
+        const scopedMixed = spawnSync('bash', [scriptPath], {
+          cwd: repository,
+          encoding: 'utf8',
+          env: isolatedGitEnv({ PII_SCAN_UTF16_ENDIAN: 'staged.txt=le\nstaged-be.txt=le' }),
+        });
+        expect(scopedMixed.status).toBe(1);
+        expect(scopedMixed.stderr).toContain('PII detected');
+        expect(scopedMixed.stdout).toContain(detectedStagedBe);
+        expect(scopedMixed.stdout).not.toContain(detectedStaged);
       } finally {
         spawnSync('git', ['rm', '-qf', 'staged-be.txt'], { cwd: repository, env: isolatedGitEnv() });
       }
@@ -669,6 +680,17 @@ describe(`PII 検査: ${CANONICAL}`, () => {
         });
         expect(hexScopedBoth.status).toBe(0);
         expect(hexScopedBoth.stdout).toContain('PII check passed');
+
+        // hex: の複数ファイル指定でも片方だけ実エンコーディングと一致する場合は一致したファイルのパスだけを報告する
+        const hexScopedMixed = spawnSync('bash', [scriptPath], {
+          cwd: nlRepo,
+          encoding: 'utf8',
+          env: isolatedGitEnv({ PII_SCAN_UTF16_ENDIAN: `hex:${nlHex}=le\nhex:${secretHex}=be` }),
+        });
+        expect(hexScopedMixed.status).toBe(1);
+        expect(hexScopedMixed.stderr).toContain('PII detected');
+        expect(hexScopedMixed.stdout).toContain(detectedSecret);
+        expect(hexScopedMixed.stdout).not.toContain(detectedNl);
       } finally {
         rmSync(nlRepo, { recursive: true, force: true });
       }
@@ -737,27 +759,56 @@ describe(`PII 検査: ${CANONICAL}`, () => {
       expect(singleNul.status).toBe(0);
       expect(singleNul.stdout).toContain('PII check passed');
 
-      // le_out / be_out への書き出し・クローズが失敗した場合は非 0 で中止する
+      // le_out / be_out を正常に開いた後の書き出し・クローズ失敗（RLIMIT_FSIZE=0 による EFBIG）で非 0 終了することを確認する
+      // （mawk / gawk ではバッファリングされた書き出しが END の close() で失敗し、BSD awk では flush 時の write error で失敗する）
       const decodeMatch = scanBody.match(/decode_utf16='([\s\S]*?)'\nbomless_count=0/);
       expect(decodeMatch?.[1]).toBeDefined();
       const decodeScript = decodeMatch?.[1] ?? '';
       const scratchDir = mkdtempSync(join(tmpdir(), 'pii-scan-close-'));
       try {
-        const validOut = join(scratchDir, 'valid.out');
-        for (const [lePath, bePath] of [
-          [scratchDir, validOut],
-          [validOut, scratchDir],
-        ] as const) {
-          const failed = spawnSync('awk', [decodeScript], {
+        const baseline = spawnSync(
+          'bash',
+          ['-c', 'trap "" XFSZ; ulimit -S -f 0; exec awk "$1"', '_', decodeScript],
+          {
             input: '61 00 0a 00\n',
             encoding: 'utf8',
             env: {
               ...isolatedGitEnv(),
-              PII_LE_OUT: lePath,
-              PII_BE_OUT: bePath,
+              PII_LE_OUT: '/dev/null',
+              PII_BE_OUT: '/dev//null',
               PII_UTF16_ENDIAN: 'both',
             },
-          });
+          },
+        );
+        expect(baseline.error).toBeUndefined();
+        expect(baseline.signal).toBeNull();
+        expect(baseline.status).toBe(0);
+        expect(baseline.stdout.trim()).toBe('bomless');
+
+        const leFail = join(scratchDir, 'le.out');
+        const beFail = join(scratchDir, 'be.out');
+        for (const [lePath, bePath, openedTarget] of [
+          [leFail, '/dev/null', leFail],
+          ['/dev/null', beFail, beFail],
+        ] as const) {
+          const failed = spawnSync(
+            'bash',
+            ['-c', 'trap "" XFSZ; ulimit -S -f 0; exec awk "$1"', '_', decodeScript],
+            {
+              input: '61 00 0a 00\n',
+              encoding: 'utf8',
+              env: {
+                ...isolatedGitEnv(),
+                PII_LE_OUT: lePath,
+                PII_BE_OUT: bePath,
+                PII_UTF16_ENDIAN: 'both',
+              },
+            },
+          );
+          expect(existsSync(openedTarget)).toBe(true);
+          expect(failed.error).toBeUndefined();
+          expect(failed.signal).toBeNull();
+          expect(typeof failed.status).toBe('number');
           expect(failed.status).not.toBe(0);
         }
       } finally {
