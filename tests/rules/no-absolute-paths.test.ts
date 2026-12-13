@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -980,6 +980,109 @@ describe(`PII 検査: ${CANONICAL}`, () => {
       }
     });
 
+    it('スキャナー実行中にステージ済み・変更前 UTF-16 blob の復号が失敗した場合に非 0 終了しエラーメッセージを出力する', () => {
+      const realAwk = spawnSync('sh', ['-c', 'command -v awk'], {
+        encoding: 'utf8',
+        env: isolatedGitEnv(),
+      }).stdout.trim();
+      expect(realAwk.length).toBeGreaterThan(0);
+
+      const failWorkDir = mkdtempSync(join(tmpdir(), 'pii-scan-decode-fail-'));
+      const binDir = join(failWorkDir, 'bin');
+      const failRepo = join(failWorkDir, 'repo');
+      const counterPath = join(failWorkDir, 'awk.count');
+      const logPath = join(failWorkDir, 'awk.log');
+      try {
+        mkdirSync(binDir, { recursive: true });
+        mkdirSync(failRepo, { recursive: true });
+
+        const awkShim = join(binDir, 'awk');
+        writeFileSync(
+          awkShim,
+          [
+            '#!/bin/sh',
+            'if [ -n "${PII_LE_OUT:-}" ] && [ -n "${PII_TEST_AWK_COUNTER:-}" ]; then',
+            '  n=0',
+            '  if [ -f "$PII_TEST_AWK_COUNTER" ]; then',
+            '    n=$(cat "$PII_TEST_AWK_COUNTER")',
+            '  fi',
+            '  n=$((n + 1))',
+            '  printf \'%s\\n\' "$n" > "$PII_TEST_AWK_COUNTER"',
+            '  if [ "$n" = "${PII_TEST_AWK_FAIL_ON:-}" ]; then',
+            '    (trap "" XFSZ; ulimit -S -f 0; exec "$PII_TEST_REAL_AWK" "$@")',
+            '    rc=$?',
+            '    printf \'%s:%s\\n\' "$n" "$rc" >> "$PII_TEST_AWK_LOG"',
+            '    exit "$rc"',
+            '  fi',
+            '  "$PII_TEST_REAL_AWK" "$@"',
+            '  rc=$?',
+            '  printf \'%s:%s\\n\' "$n" "$rc" >> "$PII_TEST_AWK_LOG"',
+            '  exit "$rc"',
+            'fi',
+            'exec "$PII_TEST_REAL_AWK" "$@"',
+            '',
+          ].join('\n'),
+        );
+        chmodSync(awkShim, 0o755);
+
+        const baseEnv = isolatedGitEnv();
+        const runGit = (args: string[]) => {
+          const r = spawnSync('git', args, { cwd: failRepo, encoding: 'utf8', env: baseEnv });
+          if (r.status !== 0) throw new Error(`git ${args.join(' ')} failed: ${r.stderr}`);
+        };
+        runGit(['init', '-q']);
+        runGit(['config', 'user.email', 'test@example.com']);
+        runGit(['config', 'user.name', 'Test User']);
+
+        const runWithFailureOn = (failOnCall: string) => {
+          rmSync(counterPath, { force: true });
+          rmSync(logPath, { force: true });
+          return spawnSync('bash', [scriptPath], {
+            cwd: failRepo,
+            encoding: 'utf8',
+            env: {
+              ...baseEnv,
+              PATH: `${binDir}:${baseEnv.PATH ?? ''}`,
+              PII_TEST_REAL_AWK: realAwk,
+              PII_TEST_AWK_COUNTER: counterPath,
+              PII_TEST_AWK_LOG: logPath,
+              PII_TEST_AWK_FAIL_ON: failOnCall,
+            },
+          });
+        };
+
+        // 1. ステージ済み blob の復号失敗経路
+        writeFileSync(join(failRepo, 'utf16.txt'), utf16le('safe staged', true));
+        runGit(['add', 'utf16.txt']);
+
+        const stagedFailed = runWithFailureOn('1');
+        expect(stagedFailed.error).toBeUndefined();
+        expect(stagedFailed.signal).toBeNull();
+        expect(stagedFailed.status).not.toBe(0);
+        expect(stagedFailed.stderr).toContain('UTF-16 decoding failed');
+        const stagedLog = readFileSync(logPath, 'utf8').trim().split('\n');
+        expect(stagedLog).toHaveLength(1);
+        expect(stagedLog[0]).toMatch(/^1:[1-9]\d*$/);
+
+        // 2. ステージ済み blob は正常に復号された後、変更前 blob の復号で失敗する経路
+        runGit(['commit', '-q', '-m', 'initial utf16']);
+        writeFileSync(join(failRepo, 'utf16.txt'), utf16le('safe updated', true));
+        runGit(['add', 'utf16.txt']);
+
+        const prevFailed = runWithFailureOn('2');
+        expect(prevFailed.error).toBeUndefined();
+        expect(prevFailed.signal).toBeNull();
+        expect(prevFailed.status).not.toBe(0);
+        expect(prevFailed.stderr).toContain('UTF-16 decoding failed');
+        const prevLog = readFileSync(logPath, 'utf8').trim().split('\n');
+        expect(prevLog).toHaveLength(2);
+        expect(prevLog[0]).toBe('1:0');
+        expect(prevLog[1]).toMatch(/^2:[1-9]\d*$/);
+      } finally {
+        rmSync(failWorkDir, { recursive: true, force: true });
+      }
+    });
+
     it('UTF-16 サロゲートペアを正しい UTF-8 に結合して PII_SCAN_UTF16_OUT へ出力し検出する', () => {
       const outPath = join(repository, 'surrogate.out');
       const supplementaryPath = `/${USERS}/\u{20BB7}\u91ce/\u{1F600}/project`;
@@ -1092,6 +1195,11 @@ describe(`PII 検査: ${CANONICAL}`, () => {
       const vtMultiUsername = `/${USERS}/johndoe\u000bfoo\u000bbar/project`;
       const vtFfMultiUsername = `/${USERS}/johndoe\u000bfoo\u000cbar/project`;
       const vtDotDotSubdir = `/${USERS}/johndoe/a\u000b/../${OTHER}/project`;
+      const vtDotDotBeforeSep = `/${USERS}/johndoe/..\u000b/project`;
+      const ffDotDotBeforeSep = `/${USERS}/johndoe/..\u000c/project`;
+      const vtEncodedDotDotBeforeSep = `/${USERS}/johndoe/%2e%2e\u000b/project`;
+      const vtWinDotDotBeforeSep = `C:\\${USERS}\\johndoe\\..\u000b\\project`;
+      const vtTruncatedPlaceholder = `/${USERS}/johndoe\u000b/project`;
       const vtNestedUsers = `/${USERS}/johndoe/sub\u000bbar/${USERS}/${OTHER}/project`;
       try {
         // プレースホルダー直後の VT/FF（パス外）はユーザー名に取り込まず許可する（UTF-8・UTF-16 双方）
@@ -1115,6 +1223,11 @@ describe(`PII 検査: ${CANONICAL}`, () => {
           vtMultiUsername,
           vtFfMultiUsername,
           vtDotDotSubdir,
+          vtDotDotBeforeSep,
+          ffDotDotBeforeSep,
+          vtEncodedDotDotBeforeSep,
+          vtWinDotDotBeforeSep,
+          vtTruncatedPlaceholder,
           vtNestedUsers,
           vtSeparateOpt,
           ffSeparateOpt,
@@ -1123,6 +1236,11 @@ describe(`PII 検査: ${CANONICAL}`, () => {
           expect(result.status).toBe(1);
           expect(result.stderr).toContain('PII detected');
         }
+        expect(scan(vtDotDotBeforeSep).stdout.trim()).toBe(`/${USERS}/johndoe/..`);
+        expect(scan(ffDotDotBeforeSep).stdout.trim()).toBe(`/${USERS}/johndoe/..`);
+        expect(scan(vtEncodedDotDotBeforeSep).stdout.trim()).toBe(`/${USERS}/johndoe/%2e%2e`);
+        expect(scan(vtWinDotDotBeforeSep).stdout.trim()).toBe(`C:\\${USERS}\\johndoe\\..`);
+        expect(scan(vtTruncatedPlaceholder).stdout.trim()).toBe(`/${USERS}/johndoe?`);
         expect(scan(vtSeparateOpt).stdout).toContain(`/${OPT}/${OTHER}`);
         expect(scan(ffSeparateOpt).stdout).toContain(`/${OPT}/${OTHER}`);
 
@@ -1135,6 +1253,10 @@ describe(`PII 検査: ${CANONICAL}`, () => {
         for (const [payload, expectedDiag] of [
           [vtBypass, `/${USERS}/johndoe?/../${OTHER}/project`],
           [ffBypass, `/${USERS}/johndoe?`],
+          [vtTruncatedPlaceholder, `/${USERS}/johndoe?`],
+          [vtDotDotBeforeSep, `/${USERS}/johndoe/..`],
+          [ffDotDotBeforeSep, `/${USERS}/johndoe/..`],
+          [vtEncodedDotDotBeforeSep, `/${USERS}/johndoe/%2e%2e`],
           [vtMultiUsername, `/${USERS}/johndoe?foo?bar/project`],
           [vtFfMultiUsername, `/${USERS}/johndoe?foo?bar/project`],
           [vtSeparateOpt, `/${OPT}/${OTHER}`],
