@@ -1435,7 +1435,12 @@
                 🔵 本ガイドの Step
                 との対応は次のとおりです（目次タイトルからの筆者の対応づけで、本文の内容を確認したものではありません）。
             </p>
-            <div class="table-scroll">
+            <div
+                class="table-scroll"
+                role="region"
+                tabindex="0"
+                aria-labelledby="14-規格の目次構成本文の章立て-"
+            >
                 <table>
                     <thead>
                         <tr class="header">
@@ -5056,6 +5061,9 @@
                             stroke: #000;
                             stroke-width: 1px;
                         }
+                        #mmd7 .flowchart-link {
+                            stroke: #5f6f8c;
+                            fill: none;
                         }
                         #mmd7 .edgeLabel p {
                             background-color: #ffffff;
@@ -6250,8 +6258,14 @@
                     });
                 });
 
-                function setActive(id) {
-                    if (!id || activeId === id) {
+                function setActive(id, forceReveal) {
+                    if (!id) {
+                        return;
+                    }
+                    if (activeId === id) {
+                        if (forceReveal && map[id]) {
+                            revealSidebarLink(map[id]);
+                        }
                         return;
                     }
                     activeId = id;
@@ -6267,7 +6281,7 @@
                     }
                 }
 
-                function updateActiveFromScroll() {
+                function updateActiveFromScroll(forceReveal) {
                     if (!headings.length) {
                         return;
                     }
@@ -6275,7 +6289,7 @@
                         window.innerHeight + window.scrollY >=
                         document.documentElement.scrollHeight - 4;
                     if (atBottom) {
-                        setActive(headings[headings.length - 1].id);
+                        setActive(headings[headings.length - 1].id, forceReveal);
                         return;
                     }
                     var cutoff = Math.max(window.innerHeight * 0.2, 80);
@@ -6287,7 +6301,7 @@
                             break;
                         }
                     }
-                    setActive(current.id);
+                    setActive(current.id, forceReveal);
                 }
 
                 if ('IntersectionObserver' in window) {
@@ -6303,18 +6317,27 @@
                 }
 
                 var rafId = 0;
-                function scheduleActiveUpdate() {
+                var pendingReveal = false;
+                function scheduleActiveUpdate(forceReveal) {
+                    if (forceReveal === true) {
+                        pendingReveal = true;
+                    }
                     if (rafId) {
                         return;
                     }
                     rafId = window.requestAnimationFrame(function () {
                         rafId = 0;
+                        var shouldReveal = pendingReveal;
+                        pendingReveal = false;
                         syncMobileSidebarOffset();
-                        updateActiveFromScroll();
+                        updateActiveFromScroll(shouldReveal);
                     });
                 }
+                function scheduleResizeUpdate() {
+                    scheduleActiveUpdate(true);
+                }
                 window.addEventListener('scroll', scheduleActiveUpdate, { passive: true });
-                window.addEventListener('resize', scheduleActiveUpdate, { passive: true });
+                window.addEventListener('resize', scheduleResizeUpdate, { passive: true });
                 if (document.fonts) {
                     if (typeof document.fonts.addEventListener === 'function') {
                         document.fonts.addEventListener('loadingdone', scheduleActiveUpdate);

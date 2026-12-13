@@ -208,7 +208,7 @@ norm_vtff='
     }
     for (i = 1; i < n; i++) {
       if (!in_path[i]) printf "%s\n", parts[i]
-      else if (parts[i + 1] ~ /^(\/|\\|%2[fF]|%5[cC])/ && parts[i + 1] !~ /^(\/|\\|%2[fF]|%5[cC])(\.|%2[eE])(\.|%2[eE])(\/|\\|%2[fF]|%5[cC]|$)/) printf "%s?\n", parts[i]
+      else if (parts[i + 1] ~ /^(\/|\\|%2[fF]|%5[cC])/ && parts[i + 1] !~ /^(\/|\\|%2[fF]|%5[cC])(\.|%2[eE])(\.|%2[eE])(\/|\\|%2[fF]|%5[cC]|$)/) printf "%s%s\n", parts[i], (parts[i] ~ /(\/|\\|%2[fF]|%5[cC])(\.|%2[eE])(\.|%2[eE])$/ ? "" : "?")
       else printf "%s?", parts[i]
     }
     print parts[n]

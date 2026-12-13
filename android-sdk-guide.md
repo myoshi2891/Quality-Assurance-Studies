@@ -366,7 +366,7 @@ QPR2 で案内されている主な注意点:
 | 新規アプリ・アプリ更新（モバイル） | **Android 16（API 36）以上** |
 | 既存アプリ（新規ユーザーへの配信維持） | **Android 15（API 35）以上** |
 | Wear OS | 新規・更新は API 35 以上、既存アプリの配信継続は API 34 以上 |
-| Android TV・Android XR | 新規・更新は API 34 以上（Android TV の既存アプリの配信継続は API 33 以上） |
+| Android TV・Android XR | 新規・更新は API 34 以上（既存アプリの配信継続は Android TV が API 33 以上、Android XR が API 34 以上） |
 | Android Automotive OS | 新規・更新は API 35 以上 |
 
 - 更新を予定している既存アプリは、**2026年11月1日まで**の延長申請が可能でした（Play Console の案内）。
@@ -384,6 +384,9 @@ flowchart TD
     TVP -->|既存アプリの配信継続<br/>（Android TV）| TVC{"33 以上か"}
     TVC -->|はい| TVCOK["既存アプリの配信継続要件を満たす<br/>（Android TV は API 33 でも配信継続可。新規公開・更新には API 34 以上が必要）"]
     TVC -->|いいえ 32 以下| TVCNG["配信継続には API 33 以上への引き上げが必要<br/>（新規公開・更新は API 34 以上）"]
+    TVP -->|既存アプリの配信継続<br/>（Android XR）| XRC{"34 以上か"}
+    XRC -->|はい| XRCOK["既存アプリの配信継続要件を満たす<br/>（Android XR は既存アプリの配信継続も API 34 以上が基準）"]
+    XRC -->|いいえ 33 以下| XRCNG["配信継続には API 34 以上への引き上げが必要<br/>（新規公開・更新も API 34 以上）"]
     P -->|Wear OS| WOP{"目的は"}
     WOP -->|新規公開・更新| WO{"35 以上か"}
     WO -->|はい| WOOK["新規公開・更新の要件を満たす<br/>（Wear OS の新規・更新は API 35 以上が基準）"]
@@ -786,9 +789,11 @@ Step 4〜6 で確認した項目に加えて、**API 37 を対象にしたとき
 ### 検証に使える adb の例
 
 ```bash
-# メモリ制限の挙動を確認したいとき（公式ドキュメントに記載のサブコマンド）
-adb shell am memory-limiter ignore all
-adb shell am memory-limiter ignore none
+# 対象プロセスに手動でメモリ上限を設定し、制限下でワークロードを実行して挙動を確認する例
+adb shell am memory-limiter manual <PID> <上限MB>
+# ここで対象アプリのワークロード（長時間操作や大量画像表示など）を実行して終了や挙動を確認する
+# 検証が終わったら手動の上限を解除してシステム既定に戻す
+adb shell am memory-limiter manual <PID> none
 ```
 
 > `am memory-limiter` には 3 つのサブコマンドがあると公式に説明されています。詳細な構文は、必ず公式の「Behavior changes: all apps」で確認してください。
