@@ -1,5 +1,7 @@
 # ISO/IEC TS 42119-2:2025 初学者向けステップバイステップ解説ガイド
 
+(最終更新日: 2026-12-12)
+
 **Artificial intelligence — Testing of AI — Part 2: Overview of testing AI systems（AIシステムのテストの概要）**
 
 | 項目 | 内容 |
