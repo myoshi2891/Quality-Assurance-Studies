@@ -296,14 +296,33 @@ suspend fun tryGetRestoreKey(
 
 ```kotlin
 suspend fun clearOnSignOut(manager: CredentialManager, syncMarker: File) {
-    // 1回目: 通常の認証状態を消す。復元キーはこれでは消えない
-    manager.clearCredentialState(ClearCredentialStateRequest())
-    // 2回目: 復元キーを指定して消す。忘れるとログアウト後も新端末で復元される
-    manager.clearCredentialState(
-        ClearCredentialStateRequest(ClearCredentialStateRequest.TYPE_CLEAR_RESTORE_CREDENTIAL)
-    )
+    var firstError: ClearCredentialException? = null
+    try {
+        // 1回目: 通常の認証状態を消す。復元キーはこれでは消えない
+        manager.clearCredentialState(ClearCredentialStateRequest())
+    } catch (e: ClearCredentialException) {
+        // 1回目が失敗しても、2回目の復元キー削除を止めない
+        Log.w("RestoreKey", e.javaClass.simpleName)
+        firstError = e
+    }
+
+    var restoreError: ClearCredentialException? = null
+    try {
+        // 2回目: 復元キーを指定して消す。忘れるとログアウト後も新端末で復元される
+        manager.clearCredentialState(
+            ClearCredentialStateRequest(ClearCredentialStateRequest.TYPE_CLEAR_RESTORE_CREDENTIAL)
+        )
+    } catch (e: ClearCredentialException) {
+        // 削除失敗は記録し、後で再試行できるよう呼び出し元へ伝える
+        Log.w("RestoreKey", e.javaClass.simpleName)
+        restoreError = e
+    }
+
     // 目印も消す。残ると次のログインで鍵が作り直されないため
     syncMarker.delete()
+
+    // どちらかが失敗していたら呼び出し元へ伝え、必要に応じて再試行する
+    (restoreError ?: firstError)?.let { throw it }
 }
 ```
 
@@ -326,6 +345,8 @@ Tier 1を使う場合の例です。既存の独自 `BackupAgent` がある場�
         android:value="false" />
 </application>
 ```
+
+> ⚠️ **注意**: `android:allowBackup="true"` を指定すると、アプリデータのバックアップ自体が有効になります。アプリデータのバックアップを有効にしたくない場合でも、Tier 2（起動時の復元）は `allowBackup="true"` なしで動作します（3.4節参照）【公式】。
 
 `onRestoreFinished()` の中では、処理が終わるまで待つ必要があります。非同期で投げっぱなしにすると、途中でプロセスが終了する可能性があるためです【公式】。待ち時間には上限を付けてください。
 
@@ -421,12 +442,12 @@ flowchart TD
 5. Tier 1を試す場合は、再インストールの前に **Run > Edit Configurations** の **Launch Options > Launch** を **Nothing** にします。復元前にアプリが起動すると、ログイン画面に進んでしまうためです。
 6. 次のコマンドで削除と再インストールをします。
 
-```bash
-# 削除すると端末内のデータと復元キーが消える。古い状態が残ると偽の合格になるため
-adb uninstall com.example.app
-# バックアップ元と同じ署名のAPKを使う。復元キーは署名に紐づくため
-adb install app-debug.apk
-```
+   ```bash
+   # 削除すると端末内のデータと復元キーが消える。古い状態が残ると偽の合格になるため
+   adb uninstall com.example.app
+   # バックアップ元と同じ署名のAPKを使う。復元キーは署名に紐づくため
+   adb install app-debug.apk
+   ```
 
 7. **Restore App Data** を押し、作成したバックアップを選びます。
 8. Logcat（＝Androidのログ表示）で `onRestoreFinished()` が鍵を取得したことを確認します。
@@ -533,6 +554,7 @@ flowchart LR
 
 > ⚠️ **テスト前に仕様として決めること**
 > 公式ガイドには、次の2つの指針があります。
+>
 > - ログアウトで鍵を消すときは、サーバー側の `credId` も無効にする
 > - 移行直後に旧端末をログアウトしても、新端末が使えるように、猶予期間中は公開鍵を有効に保つ
 >
