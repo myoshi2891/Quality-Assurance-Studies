@@ -23,7 +23,7 @@
     "eslint": "^10.1.0",
     "eslint-config-next": "^16.4.3",
     "happy-dom": "^21.0.4",
-    "markdownlint-cli": "^0.48.0",
+    "markdownlint-cli": "^0.50.1",
     "postcss": "^8.5.10",
     "postcss-selector-parser": "^7.2.1",
     "tailwindcss": "^4.3.5"
