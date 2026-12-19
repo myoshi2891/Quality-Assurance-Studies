@@ -960,7 +960,7 @@ table.istqb .status[data-st="gap"] { background: rgba(252, 129, 129, 0.12); colo
         <span><strong>Updated</strong> <time datetime="2026-11-15">2026-11-15</time></span>
         <span><strong>Branch</strong> dev</span>
         <span><strong>Runtime</strong> Bun 1.3.5 · Next 16.2.11 · React 19.2.6</span>
-        <span id="mc-scope"><strong>Scope</strong> 134 pages · 3 components · 15 libs · 5 scripts</span>
+        <span id="mc-scope"><strong>Scope</strong> 135 pages · 3 components · 15 libs · 5 scripts</span>
       </div>
     </div>
     <div class="mc-gauge" style="--coverage: 100;" role="img" aria-label="全ルートのユニットテスト登録率100パーセント">
@@ -985,14 +985,14 @@ table.istqb .status[data-st="gap"] { background: rgba(252, 129, 129, 0.12); colo
   <!-- ====================== KPI ====================== -->
   <section class="mc-kpi" aria-label="主要指標">
     <article class="kpi" data-tone="cyan">
-      <div class="kpi-num" id="kpi-total-files">300<span class="unit">files</span></div>
+      <div class="kpi-num" id="kpi-total-files">304<span class="unit">files</span></div>
       <div class="kpi-lbl">Inventory Files Total</div>
       <p class="kpi-desc">ユニットは Bun test runner + @testing-library/react + happy-dom、E2E / a11y は @playwright/test + axe-core 構成。Vitest / Jest は未導入。</p>
     </article>
     <article class="kpi" data-tone="ok">
-      <div class="kpi-num" id="kpi-pages-tested">134<span class="unit">/ 134</span></div>
+      <div class="kpi-num" id="kpi-pages-tested">135<span class="unit">/ 135</span></div>
       <div class="kpi-lbl" id="kpi-pages-label">Pages Tested · 100%</div>
-      <p class="kpi-desc">render-only スモークテストは <span id="kpi-pages-desc-tested">134</span> / <span id="kpi-pages-desc-count">134</span> ページ（P0 <span id="kpi-pages-desc-status">完了</span>）。E2E スモークは e2e/pages.ts の登録ルートが対象、a11y は e2e/a11y.e2e.ts（axe-core）を一覧に掲載済み、ビジュアル検証は CSS geometry による部分検証のみ（スクリーンショット基準は未整備）。</p>
+      <p class="kpi-desc">render-only スモークテストは <span id="kpi-pages-desc-tested">135</span> / <span id="kpi-pages-desc-count">135</span> ページ（P0 <span id="kpi-pages-desc-status">完了</span>）。E2E スモークは e2e/pages.ts の登録ルートが対象、a11y は e2e/a11y.e2e.ts（axe-core）を一覧に掲載済み、ビジュアル検証は CSS geometry による部分検証のみ（スクリーンショット基準は未整備）。</p>
     </article>
     <article class="kpi" data-tone="orange">
       <div class="kpi-num">2<span class="unit">/ 6</span></div>
@@ -1041,14 +1041,14 @@ table.istqb .status[data-st="gap"] { background: rgba(252, 129, 129, 0.12); colo
 
   <!-- ====================== PAGES ====================== -->
   <section class="mc-section" aria-labelledby="h-pages">
-    <h2 id="h-pages">Per-Page Coverage <span class="num"><span id="cnt-routes">134</span> routes</span></h2>
+    <h2 id="h-pages">Per-Page Coverage <span class="num"><span id="cnt-routes">135</span> routes</span></h2>
     <p class="lede">各ページの page.test.tsx 有無を一覧化。テスト済みは見出し描画 + リンク数 + 主要セクション存在の最低限の保証のみ。完了済み（E2E・a11y）ですが、ビジュアル確認は未実施です。</p>
 
     <div class="pages-toolbar" role="status" aria-live="polite">
-      <span class="chip" data-tone="ok"><strong id="cnt-tested">134</strong> Tested</span>
+      <span class="chip" data-tone="ok"><strong id="cnt-tested">135</strong> Tested</span>
       <span class="chip" data-tone="gap"><strong id="cnt-untested">0</strong> Untested</span>
-      <span class="chip"><strong id="cnt-total">134</strong> Total Routes</span>
-      <span class="chip" data-tone="ok"><strong id="cnt-e2e">134</strong> with E2E</span>
+      <span class="chip"><strong id="cnt-total">135</strong> Total Routes</span>
+      <span class="chip" data-tone="ok"><strong id="cnt-e2e">135</strong> with E2E</span>
     </div>
 
     <ul class="pages-grid" id="pages-grid">
@@ -1058,14 +1058,14 @@ table.istqb .status[data-st="gap"] { background: rgba(252, 129, 129, 0.12); colo
 
   <!-- ====================== INVENTORY ====================== -->
   <section class="mc-section" aria-labelledby="h-inv">
-    <h2 id="h-inv">Existing Test Inventory <span class="num" id="inv-total">300 files</span></h2>
+    <h2 id="h-inv">Existing Test Inventory <span class="num" id="inv-total">304 files</span></h2>
     <p class="lede">現存するテストファイルの完全リスト。グループをクリックして展開すると個別ファイルパスを表示します。</p>
 
     <div class="inventory-grid">
       <details class="inv" open>
         <summary>
           <span>Page, Registration &amp; Interaction Tests</span>
-          <span class="inv-count" id="inv-count-pages">230 files</span>
+          <span class="inv-count" id="inv-count-pages">233 files</span>
         </summary>
         <ul id="inv-pages"></ul>
       </details>
@@ -1093,7 +1093,7 @@ table.istqb .status[data-st="gap"] { background: rgba(252, 129, 129, 0.12); colo
       <details class="inv" open>
         <summary>
           <span>E2E (Playwright)</span>
-          <span class="inv-count" id="inv-count-e2e">44 files</span>
+          <span class="inv-count" id="inv-count-e2e">45 files</span>
         </summary>
         <ul id="inv-e2e"></ul>
       </details>
@@ -1177,6 +1177,7 @@ table.istqb .status[data-st="gap"] { background: rgba(252, 129, 129, 0.12); colo
    Update these arrays when tests are added.
    ============================================================ */
 const pages = [
+  { path: '/iso-29119-4-test-techniques-guide', topic: 'ISO/IEC/IEEE 29119-4:2021 テスト技法ガイド', tested: true },
   { path: '/iso-29119-2-test-processes-guide', topic: 'ISO/IEC/IEEE 29119-2:2021 テストプロセスガイド', tested: true },
   { path: '/iso-iec-42005-2025-beginner-guide', topic: 'ISO/IEC 42005:2025 初学者ガイド', tested: true },
   { path: '/iso-33063-fdis-guide', topic: 'ISO/IEC FDIS 33063 初学者ガイド', tested: true },
@@ -1454,6 +1455,9 @@ const DATA = {
   // 2026-11-14: add ISO 42005 contracts and the build-free comparison suite.
   inventory: {
   "pages": [
+    "tests/iso-29119-4-test-techniques-guide/page.test.tsx",
+    "tests/iso-29119-4-test-techniques-guide/interactions.test.tsx",
+    "tests/iso-29119-4-test-techniques-guide/integration.test.ts",
     "tests/iso-29119-2-test-processes-guide/page.test.tsx",
     "tests/iso-29119-2-test-processes-guide/interactions.test.tsx",
     "tests/iso-29119-2-test-processes-guide/integration.test.ts",
@@ -1715,6 +1719,7 @@ const DATA = {
     "tests/scripts/validate-fences.test.ts"
   ],
   "e2e": [
+    "e2e/iso-29119-4-layout.e2e.ts",
     "e2e/iso-29119-2-layout.e2e.ts",
     "e2e/iso-29119-2-drawer.e2e.ts",
     "e2e/iso-42005-layout.e2e.ts",
