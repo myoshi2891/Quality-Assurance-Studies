@@ -471,6 +471,7 @@
 
             /* ---- code ---- */
             .code-block {
+                position: relative;
                 border: 1px solid var(--border);
                 border-radius: 12px;
                 background: var(--bg-code);
@@ -503,6 +504,25 @@
             .copy-btn:hover {
                 color: #fff;
                 border-color: var(--accent);
+            }
+            .copy-status:not(.is-error) {
+                position: absolute;
+                width: 1px;
+                height: 1px;
+                padding: 0;
+                margin: -1px;
+                overflow: hidden;
+                clip-path: inset(50%);
+                white-space: nowrap;
+                border: 0;
+            }
+            .copy-status.is-error {
+                padding: 8px 14px;
+                font-size: 12.5px;
+                line-height: 1.5;
+                color: #fecdd3;
+                background: rgba(251, 113, 133, 0.12);
+                border-bottom: 1px solid rgba(251, 113, 133, 0.35);
             }
             .code-block pre {
                 margin: 0;
@@ -733,9 +753,17 @@
         </style>
     </head>
     <body>
-        <button class="nav-toggle" type="button" aria-label="目次を開く">☰ 目次</button>
+        <button
+            class="nav-toggle"
+            type="button"
+            aria-label="目次を開く"
+            aria-controls="sidebar-nav"
+            aria-expanded="false"
+        >
+            ☰ 目次
+        </button>
         <div class="scrim"></div>
-        <nav class="sidebar" aria-label="目次">
+        <nav class="sidebar" id="sidebar-nav" aria-label="目次">
             <div class="sidebar-title">Android · Credential Manager</div>
             <div class="sidebar-name">ゼロタップ ログイン<br />改修テスト 初学者ガイド</div>
             <ul>
@@ -5910,19 +5938,28 @@
 <span class="w">    </span><span class="n">context</span><span class="p">:</span><span class="w"> </span><span class="n">Context</span><span class="p">,</span>
 <span class="w">    </span><span class="n">manager</span><span class="p">:</span><span class="w"> </span><span class="n">CredentialManager</span><span class="p">,</span>
 <span class="w">    </span><span class="n">authenticationJson</span><span class="p">:</span><span class="w"> </span><span class="kt">String</span><span class="p">,</span>
-<span class="p">):</span><span class="w"> </span><span class="kt">String?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="c1">// 復元キーの指定は単独で使う。他の認証方式と混ぜるとIllegalArgumentExceptionになるため</span>
-<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">request</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">GetCredentialRequest</span><span class="p">(</span><span class="n">listOf</span><span class="p">(</span><span class="n">GetRestoreCredentialOption</span><span class="p">(</span><span class="n">authenticationJson</span><span class="p">)))</span>
-<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">credential</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">manager</span><span class="p">.</span><span class="na">getCredential</span><span class="p">(</span><span class="n">context</span><span class="p">,</span><span class="w"> </span><span class="n">request</span><span class="p">).</span><span class="na">credential</span>
-<span class="w">    </span><span class="c1">// RestoreCredentialはPublicKeyCredentialの子ではないので、専用の型で判定する</span>
-<span class="w">    </span><span class="p">(</span><span class="n">credential</span><span class="w"> </span><span class="k">as?</span><span class="w"> </span><span class="n">RestoreCredential</span><span class="p">)</span><span class="o">?.</span><span class="na">authenticationResponseJson</span>
-<span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">e</span><span class="p">:</span><span class="w"> </span><span class="n">NoCredentialException</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="c1">// 鍵がないのは新規利用者などの正常な状態。エラー画面を出さない</span>
-<span class="w">    </span><span class="kc">null</span>
-<span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">e</span><span class="p">:</span><span class="w"> </span><span class="n">GetCredentialException</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="c1">// 端末が非対応の場合なども通常ログインへ逃がす。例外の型名だけを記録する</span>
-<span class="w">    </span><span class="n">Log</span><span class="p">.</span><span class="na">w</span><span class="p">(</span><span class="s">"RestoreKey"</span><span class="p">,</span><span class="w"> </span><span class="n">e</span><span class="p">.</span><span class="na">javaClass</span><span class="p">.</span><span class="na">simpleName</span><span class="p">)</span>
-<span class="w">    </span><span class="kc">null</span>
+<span class="p">):</span><span class="w"> </span><span class="kt">String?</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">option</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">GetRestoreCredentialOption</span><span class="p">(</span><span class="n">authenticationJson</span><span class="p">)</span>
+<span class="w">    </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">e</span><span class="p">:</span><span class="w"> </span><span class="n">IllegalArgumentException</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="c1">// JSONが不正な場合も通常ログインへ逃がす。JSON本体はログに出さず型名だけを記録する</span>
+<span class="w">        </span><span class="n">Log</span><span class="p">.</span><span class="na">w</span><span class="p">(</span><span class="s">"RestoreKey"</span><span class="p">,</span><span class="w"> </span><span class="n">e</span><span class="p">.</span><span class="na">javaClass</span><span class="p">.</span><span class="na">simpleName</span><span class="p">)</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="kc">null</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="c1">// 復元キーの指定は単独で使う。他の認証方式と混ぜるとIllegalArgumentExceptionになるため</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">request</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">GetCredentialRequest</span><span class="p">(</span><span class="n">listOf</span><span class="p">(</span><span class="n">option</span><span class="p">))</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">credential</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">manager</span><span class="p">.</span><span class="na">getCredential</span><span class="p">(</span><span class="n">context</span><span class="p">,</span><span class="w"> </span><span class="n">request</span><span class="p">).</span><span class="na">credential</span>
+<span class="w">        </span><span class="c1">// RestoreCredentialはPublicKeyCredentialの子ではないので、専用の型で判定する</span>
+<span class="w">        </span><span class="p">(</span><span class="n">credential</span><span class="w"> </span><span class="k">as?</span><span class="w"> </span><span class="n">RestoreCredential</span><span class="p">)</span><span class="o">?.</span><span class="na">authenticationResponseJson</span>
+<span class="w">    </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">e</span><span class="p">:</span><span class="w"> </span><span class="n">NoCredentialException</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="c1">// 鍵がないのは新規利用者などの正常な状態。エラー画面を出さない</span>
+<span class="w">        </span><span class="kc">null</span>
+<span class="w">    </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">e</span><span class="p">:</span><span class="w"> </span><span class="n">GetCredentialException</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="c1">// 端末が非対応の場合なども通常ログインへ逃がす。例外の型名だけを記録する</span>
+<span class="w">        </span><span class="n">Log</span><span class="p">.</span><span class="na">w</span><span class="p">(</span><span class="s">"RestoreKey"</span><span class="p">,</span><span class="w"> </span><span class="n">e</span><span class="p">.</span><span class="na">javaClass</span><span class="p">.</span><span class="na">simpleName</span><span class="p">)</span>
+<span class="w">        </span><span class="kc">null</span>
+<span class="w">    </span><span class="p">}</span>
 <span class="p">}</span></code></pre>
                     </div>
                     <p>
@@ -7448,13 +7485,17 @@ adb<span class="w"> </span>install<span class="w"> </span>app-debug.apk</code></
                         </li>
                         <li>
                             <p>
-                                Logcat（＝Androidのログ表示）で
-                                <code>onRestoreFinished()</code> が鍵を取得したことを確認します。
+                                Tier
+                                1を試す場合は、アプリを起動する前にLogcat（＝Androidのログ表示）で
+                                <code>onRestoreFinished()</code>
+                                が鍵の取得に成功したことを確認します。Tier
+                                2の場合はこの手順を飛ばし、先に次の手順でアプリを起動します。
                             </p>
                         </li>
                         <li>
                             <p>
-                                アプリを起動し、ホーム画面が出ることと、アカウントが正しいことを確認します。
+                                アプリを起動し、ホーム画面が出ることと、アカウントが正しいことを確認します。Tier
+                                2の場合は、この起動時のLogcatとサーバーログで、鍵の取得とサーバー検証が成功したことも確認します。
                             </p>
                         </li>
                     </ol>
@@ -8247,50 +8288,6 @@ adb<span class="w"> </span>shell<span class="w"> </span>bmgr<span class="w"> </s
                                                         class="labelBkg"
                                                         style="
                                                             display: table-cell;
-                                                            white-space: nowrap;
-                                                            line-height: 1.5;
-                                                            max-width: 200px;
-                                                            text-align: center;
-                                                        "
-                                                    >
-                                                        <span class="edgeLabel"
-                                                            ><p>サーバーで失効</p></span
-                                                        >
-                                                    </div></foreignObject
-                                                >
-                                            </g>
-                                        </g>
-                                        <g
-                                            class="edgeLabel"
-                                            transform="translate(380.0390625, 179)"
-                                        >
-                                            <g
-                                                class="label"
-                                                data-id="L_N5_V_N5_N_0"
-                                                transform="translate(-61.3203125, -12)"
-                                            >
-                                                <foreignObject width="122.640625" height="24"
-                                                    ><div
-                                                        xmlns="http://www.w3.org/1999/xhtml"
-                                                        class="labelBkg"
-                                                        style="
-                                                            display: table-cell;
-                                                            white-space: nowrap;
-                                                            line-height: 1.5;
-                                                            max-width: 200px;
-                                                            text-align: center;
-                                                        "
-                                                    >
-                                                        <span class="edgeLabel"
-                                                            ><p>401を受けて削除</p></span
-                                                        >
-                                                    </div></foreignObject
-                                                >
-                                            </g>
-                                        </g>
-                                    </g>
-                                    <g class="nodes">
-                                        <g
                                             class="node default"
                                             id="mmdsvg5-flowchart-N5_N-0"
                                             data-look="classic"
@@ -11730,80 +11727,75 @@ adb<span class="w"> </span>shell<span class="w"> </span>bmgr<span class="w"> </s
                         </div>
                         <ul class="checklist">
                             <li>
-                                <label
-                                    ><label
-                                        ><input type="checkbox" />P0のテストがすべて合格した</label
-                                    ></label
+                                <label for="checklist-1"
+                                    ><input
+                                        id="checklist-1"
+                                        type="checkbox"
+                                    />P0のテストがすべて合格した</label
                                 >
                             </li>
                             <li>
-                                <label
-                                    ><label
-                                        ><input
-                                            type="checkbox"
-                                        />実機で、端末間転送とクラウド復元の両方を確認した</label
-                                    ></label
+                                <label for="checklist-2"
+                                    ><input
+                                        id="checklist-2"
+                                        type="checkbox"
+                                    />実機で、端末間転送とクラウド復元の両方を確認した</label
                                 >
                             </li>
                             <li>
-                                <label
-                                    ><label
-                                        ><input
-                                            type="checkbox"
-                                        />Playの署名が付いたアプリで確認した</label
-                                    ></label
+                                <label for="checklist-3"
+                                    ><input
+                                        id="checklist-3"
+                                        type="checkbox"
+                                    />Playの署名が付いたアプリで確認した</label
                                 >
                             </li>
                             <li>
-                                <label
-                                    ><label
-                                        ><input
-                                            type="checkbox"
-                                        />ログアウト、パスワード再設定、アカウント削除の後に復元されない</label
-                                    ></label
+                                <label for="checklist-4"
+                                    ><input
+                                        id="checklist-4"
+                                        type="checkbox"
+                                    />ログアウト、パスワード再設定、アカウント削除の後に復元されない</label
                                 >
                             </li>
                             <li>
-                                <label
-                                    ><label
-                                        ><input
-                                            type="checkbox"
-                                        />旧端末ログアウト時の扱いが、仕様として合意されている</label
-                                    ></label
+                                <label for="checklist-5"
+                                    ><input
+                                        id="checklist-5"
+                                        type="checkbox"
+                                    />旧端末ログアウト時の扱いが、仕様として合意されている</label
                                 >
                             </li>
                             <li>
-                                <label
-                                    ><label
-                                        ><input
-                                            type="checkbox"
-                                        />復元に失敗しても、通常ログインができる</label
-                                    ></label
+                                <label for="checklist-6"
+                                    ><input
+                                        id="checklist-6"
+                                        type="checkbox"
+                                    />復元に失敗しても、通常ログインができる</label
                                 >
                             </li>
                             <li>
-                                <label
-                                    ><label
-                                        ><input type="checkbox" />ログに認証情報が出ていない</label
-                                    ></label
+                                <label for="checklist-7"
+                                    ><input
+                                        id="checklist-7"
+                                        type="checkbox"
+                                    />ログに認証情報が出ていない</label
                                 >
                             </li>
                             <li>
-                                <label
-                                    ><label
-                                        ><input
-                                            type="checkbox"
-                                        />プライバシーの開示とデータ削除の手順を見直した</label
-                                    ></label
+                                <label for="checklist-8"
+                                    ><input
+                                        id="checklist-8"
+                                        type="checkbox"
+                                    />プライバシーの開示とデータ削除の手順を見直した</label
                                 >
                             </li>
                             <li>
-                                <label
-                                    ><label
-                                        ><input
-                                            type="checkbox"
-                                        />例外扱いや免除を使う場合、根拠と申請状況を記録した</label
-                                    ></label
+                                <label for="checklist-9"
+                                    ><input
+                                        id="checklist-9"
+                                        type="checkbox"
+                                    />例外扱いや免除を使う場合、根拠と申請状況を記録した</label
                                 >
                             </li>
                         </ul>
@@ -12094,20 +12086,89 @@ adb<span class="w"> </span>shell<span class="w"> </span>bmgr<span class="w"> </s
             (function () {
                 var body = document.body;
                 var tg = document.querySelector('.nav-toggle'),
-                    sc = document.querySelector('.scrim');
+                    sc = document.querySelector('.scrim'),
+                    sb = document.querySelector('.sidebar'),
+                    layout = document.querySelector('.layout');
+                var mq = window.matchMedia('(max-width: 960px)');
+
+                function setInert(el, value) {
+                    if (!el) return;
+                    el.inert = value;
+                    if (value) el.setAttribute('inert', '');
+                    else el.removeAttribute('inert');
+                }
+
+                function focusHeading(target) {
+                    if (!target) return;
+                    if (!target.hasAttribute('tabindex')) {
+                        target.setAttribute('tabindex', '-1');
+                        target.addEventListener(
+                            'blur',
+                            function () {
+                                target.removeAttribute('tabindex');
+                            },
+                            { once: true },
+                        );
+                    }
+                    target.focus({ preventScroll: true });
+                }
+
+                function syncNav(skipFocusRestore) {
+                    var mobile = mq.matches;
+                    if (!mobile) body.classList.remove('nav-open');
+                    var open = mobile && body.classList.contains('nav-open');
+                    var hideSidebar = mobile && !open;
+                    if (
+                        !skipFocusRestore &&
+                        hideSidebar &&
+                        sb &&
+                        sb.contains(document.activeElement) &&
+                        tg
+                    ) {
+                        tg.focus();
+                    }
+                    setInert(sb, hideSidebar);
+                    setInert(layout, open);
+                    if (tg) {
+                        tg.setAttribute('aria-expanded', open ? 'true' : 'false');
+                        tg.setAttribute('aria-label', open ? '目次を閉じる' : '目次を開く');
+                    }
+                    if (open && sb) {
+                        var activeLink = sb.querySelector('a.active');
+                        if (activeLink) {
+                            var r = activeLink.getBoundingClientRect();
+                            if (r.top < 60 || r.bottom > window.innerHeight - 20)
+                                activeLink.scrollIntoView({ block: 'center' });
+                        }
+                    }
+                }
+
+                function closeNav(restoreFocus) {
+                    var wasOpen = body.classList.contains('nav-open');
+                    body.classList.remove('nav-open');
+                    syncNav(!restoreFocus);
+                    if (restoreFocus && wasOpen && tg && document.activeElement !== tg) {
+                        tg.focus();
+                    }
+                }
+
                 if (tg)
                     tg.addEventListener('click', function () {
+                        if (!mq.matches) return;
                         body.classList.toggle('nav-open');
+                        syncNav(false);
                     });
                 if (sc)
                     sc.addEventListener('click', function () {
-                        body.classList.remove('nav-open');
+                        closeNav(true);
                     });
-                document.querySelectorAll('.sidebar a').forEach(function (a) {
-                    a.addEventListener('click', function () {
-                        body.classList.remove('nav-open');
-                    });
+                document.addEventListener('keydown', function (e) {
+                    if (e.key === 'Escape' && mq.matches && body.classList.contains('nav-open')) {
+                        closeNav(true);
+                    }
                 });
+                if (mq.addEventListener) mq.addEventListener('change', function () { syncNav(false); });
+                else if (mq.addListener) mq.addListener(function () { syncNav(false); });
 
                 // scroll-spy
                 var links = {};
@@ -12119,36 +12180,114 @@ adb<span class="w"> </span>shell<span class="w"> </span>bmgr<span class="w"> </s
                     .filter(function (h) {
                         return links[h.id];
                     });
+                var activeId = null;
                 function setActive(id) {
-                    document.querySelectorAll('.sidebar a.active').forEach(function (a) {
-                        a.classList.remove('active');
+                    if (!id || activeId === id) return;
+                    var a = links[id];
+                    if (!a) return;
+                    activeId = id;
+                    document.querySelectorAll('.sidebar a.active').forEach(function (el) {
+                        el.classList.remove('active');
+                        el.removeAttribute('aria-current');
                     });
                     document.querySelectorAll('.nav-group.open').forEach(function (g) {
                         g.classList.remove('open');
                     });
-                    var a = links[id];
-                    if (!a) return;
                     a.classList.add('active');
+                    a.setAttribute('aria-current', 'location');
                     var g = a.closest('.nav-group');
                     if (g) g.classList.add('open');
-                    var sb = document.querySelector('.sidebar'),
-                        r = a.getBoundingClientRect();
-                    if (r.top < 60 || r.bottom > window.innerHeight - 20)
-                        a.scrollIntoView({ block: 'center' });
+                    if (sb && !sb.inert) {
+                        var r = a.getBoundingClientRect();
+                        if (r.top < 60 || r.bottom > window.innerHeight - 20)
+                            a.scrollIntoView({ block: 'center' });
+                    }
                 }
+                function updateActiveFromScroll() {
+                    if (!heads.length) return;
+                    var atBottom =
+                        window.scrollY > 0 &&
+                        window.innerHeight + window.scrollY >=
+                            document.documentElement.scrollHeight - 4;
+                    if (atBottom) {
+                        setActive(heads[heads.length - 1].id);
+                        return;
+                    }
+                    var line = Math.min(Math.max(window.innerHeight * 0.15, 64), 120);
+                    var current = heads[0];
+                    for (var i = 0; i < heads.length; i++) {
+                        if (heads[i].getBoundingClientRect().top <= line) {
+                            current = heads[i];
+                        } else {
+                            break;
+                        }
+                    }
+                    setActive(current.id);
+                }
+
+                document.querySelectorAll('.sidebar a').forEach(function (a) {
+                    a.addEventListener('click', function (e) {
+                        if (
+                            e.metaKey ||
+                            e.ctrlKey ||
+                            e.shiftKey ||
+                            e.altKey ||
+                            (typeof e.button === 'number' && e.button !== 0)
+                        ) {
+                            return;
+                        }
+                        if (!mq.matches || !body.classList.contains('nav-open')) return;
+                        var id =
+                            a.dataset.target || (a.getAttribute('href') || '').replace(/^#/, '');
+                        var target = id ? document.getElementById(id) : null;
+                        if (target) {
+                            e.preventDefault();
+                            closeNav(false);
+                            if (window.location.hash !== '#' + id) {
+                                try {
+                                    window.history.pushState(null, '', '#' + id);
+                                } catch (_) {
+                                    window.location.hash = id;
+                                }
+                            }
+                            if (typeof target.scrollIntoView === 'function') {
+                                target.scrollIntoView({ block: 'start' });
+                            }
+                            focusHeading(target);
+                            setActive(id);
+                        } else {
+                            closeNav(true);
+                        }
+                    });
+                });
+
+                syncNav(false);
+
                 if ('IntersectionObserver' in window) {
                     var io = new IntersectionObserver(
-                        function (es) {
-                            es.forEach(function (e) {
-                                if (e.isIntersecting) setActive(e.target.id);
-                            });
+                        function () {
+                            updateActiveFromScroll();
                         },
                         { rootMargin: '-15% 0px -75% 0px' },
                     );
                     heads.forEach(function (h) {
                         io.observe(h);
                     });
+                    document.querySelectorAll('.chapter').forEach(function (sec) {
+                        io.observe(sec);
+                    });
                 }
+                var scrollRaf = 0;
+                function scheduleActiveUpdate() {
+                    if (scrollRaf) return;
+                    scrollRaf = window.requestAnimationFrame(function () {
+                        scrollRaf = 0;
+                        updateActiveFromScroll();
+                    });
+                }
+                window.addEventListener('scroll', scheduleActiveUpdate, { passive: true });
+                window.addEventListener('resize', scheduleActiveUpdate, { passive: true });
+                updateActiveFromScroll();
 
                 // checklist
                 document.querySelectorAll('.checklist-card').forEach(function (card) {
@@ -12170,18 +12309,95 @@ adb<span class="w"> </span>shell<span class="w"> </span>bmgr<span class="w"> </s
                 });
 
                 // copy
+                var lastCopyAnnouncement = '';
                 document.querySelectorAll('.copy-btn').forEach(function (btn) {
+                    var block = btn.closest('.code-block');
+                    var head = block ? block.querySelector('.code-head') : null;
+                    var pre = block ? block.querySelector('pre') : null;
+                    var defaultLabel = btn.textContent;
+                    var resetTimer = 0;
+                    var announceRaf = 0;
+                    var attempt = 0;
+                    var status = null;
+                    if (block && head) {
+                        status = document.createElement('div');
+                        status.className = 'copy-status';
+                        status.setAttribute('role', 'status');
+                        status.setAttribute('aria-live', 'polite');
+                        head.insertAdjacentElement('afterend', status);
+                    }
+                    function announce(message, isError) {
+                        if (!status) return;
+                        if (announceRaf) {
+                            window.cancelAnimationFrame(announceRaf);
+                            announceRaf = 0;
+                        }
+                        status.classList.toggle('is-error', Boolean(isError));
+                        status.textContent = '';
+                        var text = message;
+                        if (text && text === lastCopyAnnouncement) text += '\u00A0';
+                        lastCopyAnnouncement = text;
+                        announceRaf = window.requestAnimationFrame(function () {
+                            announceRaf = 0;
+                            if (status) status.textContent = text;
+                        });
+                    }
+                    function scheduleReset(delay) {
+                        if (resetTimer) {
+                            clearTimeout(resetTimer);
+                            resetTimer = 0;
+                        }
+                        resetTimer = setTimeout(function () {
+                            resetTimer = 0;
+                            btn.textContent = defaultLabel;
+                            if (status && !status.classList.contains('is-error')) {
+                                status.textContent = '';
+                            }
+                        }, delay);
+                    }
+                    function onSuccess() {
+                        btn.textContent = 'コピーしました';
+                        announce('コピーしました', false);
+                        scheduleReset(1400);
+                    }
+                    function onFailure() {
+                        btn.textContent = 'コピー失敗';
+                        announce(
+                            '自動コピーできませんでした。コード欄を選択して手動でコピーしてください（Ctrl+C / Cmd+C）。',
+                            true,
+                        );
+                        scheduleReset(2400);
+                    }
                     btn.addEventListener('click', function () {
-                        var code = btn.closest('.code-block').querySelector('pre').innerText;
-                        var done = function () {
-                            var o = btn.textContent;
-                            btn.textContent = 'コピーしました';
-                            setTimeout(function () {
-                                btn.textContent = o;
-                            }, 1400);
-                        };
-                        if (navigator.clipboard && navigator.clipboard.writeText) {
-                            navigator.clipboard.writeText(code).then(done, function () {});
+                        var currentAttempt = ++attempt;
+                        if (!pre) {
+                            onFailure();
+                            return;
+                        }
+                        var code = pre.innerText;
+                        if (
+                            !navigator.clipboard ||
+                            typeof navigator.clipboard.writeText !== 'function'
+                        ) {
+                            onFailure();
+                            return;
+                        }
+                        try {
+                            var result = navigator.clipboard.writeText(code);
+                            if (result && typeof result.then === 'function') {
+                                result.then(
+                                    function () {
+                                        if (currentAttempt === attempt) onSuccess();
+                                    },
+                                    function () {
+                                        if (currentAttempt === attempt) onFailure();
+                                    },
+                                );
+                            } else {
+                                onFailure();
+                            }
+                        } catch (_) {
+                            onFailure();
                         }
                     });
                 });

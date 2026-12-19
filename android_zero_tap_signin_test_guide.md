@@ -272,19 +272,28 @@ suspend fun tryGetRestoreKey(
     context: Context,
     manager: CredentialManager,
     authenticationJson: String,
-): String? = try {
-    // 復元キーの指定は単独で使う。他の認証方式と混ぜるとIllegalArgumentExceptionになるため
-    val request = GetCredentialRequest(listOf(GetRestoreCredentialOption(authenticationJson)))
-    val credential = manager.getCredential(context, request).credential
-    // RestoreCredentialはPublicKeyCredentialの子ではないので、専用の型で判定する
-    (credential as? RestoreCredential)?.authenticationResponseJson
-} catch (e: NoCredentialException) {
-    // 鍵がないのは新規利用者などの正常な状態。エラー画面を出さない
-    null
-} catch (e: GetCredentialException) {
-    // 端末が非対応の場合なども通常ログインへ逃がす。例外の型名だけを記録する
-    Log.w("RestoreKey", e.javaClass.simpleName)
-    null
+): String? {
+    val option = try {
+        GetRestoreCredentialOption(authenticationJson)
+    } catch (e: IllegalArgumentException) {
+        // JSONが不正な場合も通常ログインへ逃がす。JSON本体はログに出さず型名だけを記録する
+        Log.w("RestoreKey", e.javaClass.simpleName)
+        return null
+    }
+    return try {
+        // 復元キーの指定は単独で使う。他の認証方式と混ぜるとIllegalArgumentExceptionになるため
+        val request = GetCredentialRequest(listOf(option))
+        val credential = manager.getCredential(context, request).credential
+        // RestoreCredentialはPublicKeyCredentialの子ではないので、専用の型で判定する
+        (credential as? RestoreCredential)?.authenticationResponseJson
+    } catch (e: NoCredentialException) {
+        // 鍵がないのは新規利用者などの正常な状態。エラー画面を出さない
+        null
+    } catch (e: GetCredentialException) {
+        // 端末が非対応の場合なども通常ログインへ逃がす。例外の型名だけを記録する
+        Log.w("RestoreKey", e.javaClass.simpleName)
+        null
+    }
 }
 ```
 
@@ -450,8 +459,8 @@ flowchart TD
    ```
 
 7. **Restore App Data** を押し、作成したバックアップを選びます。
-8. Logcat（＝Androidのログ表示）で `onRestoreFinished()` が鍵を取得したことを確認します。
-9. アプリを起動し、ホーム画面が出ることと、アカウントが正しいことを確認します。
+8. Tier 1を試す場合は、アプリを起動する前にLogcat（＝Androidのログ表示）で `onRestoreFinished()` が鍵の取得に成功したことを確認します。Tier 2の場合はこの手順を飛ばし、先に次の手順でアプリを起動します。
+9. アプリを起動し、ホーム画面が出ることと、アカウントが正しいことを確認します。Tier 2の場合は、この起動時のLogcatとサーバーログで、鍵の取得とサーバー検証が成功したことも確認します。
 
 ### 6.3 コマンドラインで行う場合【公式】
 
