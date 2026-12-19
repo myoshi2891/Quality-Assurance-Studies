@@ -138,7 +138,7 @@ flowchart LR
 
 ### 1.6 テストレベルとテストピラミッド
 
-ISTQB は5つのテストレベル（component、component integration、system、system integration、acceptance）を示しています [S1]。自動テストの配分を考える比喩が**テストピラミッド**です。Martin Fowler の整理では、粒度の異なるテストを持つこと、上位（粒度の粗い）テストほど数を少なくすることが核心です [S8]。ただし Fowler 自身は、ピラミッドは単純化された目安であり、層の名前に固執しないよう注意しています [S8]。
+ISTQB は5つのテストレベル（component、component integration、system、system integration、acceptance）を示しています [S1]。自動テストの配分を考える比喩が**テストピラミッド**です。Ham Vocke（martinfowler.com 掲載）の整理では、粒度の異なるテストを持つこと、上位（粒度の粗い）テストほど数を少なくすることが核心です [S8]。また Martin Fowler 自身は、ピラミッドは単純化された目安であり、層の名前に固執しないよう注意しています [S8]。
 
 | 層 | 速度 | 安定性 | 保守での使いどころ |
 |---|---|---|---|
@@ -557,7 +557,7 @@ flowchart TD
 
 | リスク項目 | 考え方の例（教材用） |
 |---|---|
-| 不具合修正サイクル（test-fix cycle） | 実行工数の 20〜30% を再テスト用に見込む [S11] |
+| 不具合修正サイクル（test-fix cycle） | 実行工数の 20〜30% を再テスト用に見込む [S11]。**二重計上を避けるため**、例2（5.2節）のように WBS に再テスト項目を独立させない場合の代替とするか、WBS・Step 6 の合計に含まれていない追加の再テスト分だけを対象にする |
 | 環境・データ待ち | 待ち時間は**工数ではなく期間**に加算 |
 | 仕様確認の往復 | 有識者の可用性で期間が延びる |
 | flaky テストの調査 | 大きなテストが多いほど増える [S12] |
@@ -893,9 +893,9 @@ flowchart TD
 
 実践的な解説では、AI コーディングアシスタントはレガシーコードの**意図を教えてくれるのではなく、現状の挙動を速く網羅的に書き出す**もので、それがまさに変更前に必要なものだとされています [S18]。
 
-### 8.2 Martin Fowler の警告（2026年11月）
+### 8.2 Matteo Vaccari の警告（2026年11月）
 
-Martin Fowler は 2026年11月の記事「Tests as data」で、2026年初頭に 26 人の開発者へ行ったインタビューを紹介しています。「AI が機能追加のたびにコードと既存テストの両方をリファクタリングするため、テストが正しい挙動を保証し続けているか確信が持てない」という懸念が語られました [S9]。同記事は、AI 生成テストの問題を次のようにまとめています [S9]。
+Matteo Vaccari は 2026年11月に martinfowler.com へ寄稿した記事「Tests as data」で、2026年初頭に 26 人の開発者へ行ったインタビューを紹介しています。「AI が機能追加のたびにコードと既存テストの両方をリファクタリングするため、テストが正しい挙動を保証し続けているか確信が持てない」という懸念が語られました [S9]。同記事は、AI 生成テストの問題を次のようにまとめています [S9]。
 
 - テストコードの**量が多い**
 - テストコードが**読みにくい**
@@ -956,6 +956,81 @@ flowchart LR
 
 ### 10.1 見積書テンプレート（コピーして使う）
 
+以下は見積書テンプレートのプレビューです。コピーして使う場合は、直後の「コピー用 Markdown 原文」をそのまま貼り付けてください。
+
+**テスト見積書（保守案件）**
+
+| 項目 | 内容 |
+|---|---|
+| 案件名 | |
+| 依頼元 / 担当 | |
+| 見積もり日 / 版 | YYYY-MM-DD / v1 |
+| 確度 | 概算 / 暫定 / 確定 のいずれか |
+
+#### 1. 変更の概要
+
+- 保守の種類: 是正 / 適応 / 改善（計画 / 緊急）
+- トリガー: 変更 / 移行 / 廃止
+- 変更サイズ: S / M / L / XL
+- 変更内容の要約:
+
+#### 2. テスト範囲
+
+| 領域 | 含む/含まない | リスク | 理由 |
+|---|---|---|---|
+| | | H / M / L | |
+
+#### 3. テスト資産の状態
+
+- 診断パターン: A / B / C / D
+- 根拠:
+
+#### 4. 工数見積もり（人時）
+
+| 作業 | O | M | P | 期待値 | σ |
+|---|---|---|---|---|---|
+| | | | | | |
+| 小計 | | | | | |
+| 再テスト用リスクプール（根拠: ） | | | | | |
+| 管理（根拠: ） | | | | | |
+| **最小の合計（Oの合計＋管理）** | | | | | |
+| **期待値の合計** | | | | | |
+| **安全側の合計（E+2σ）** | | | | | |
+
+- 最小の合計の前提: 小計の楽観値（O）の合計に「管理」のみを含め、不具合が発生しない場合を想定して「再テスト用リスクプール」は含めない（最低限の再テストを含める場合は根拠を併記）。期待値・安全側の合計は小計（E または E+2σ）に「再テスト用リスクプール」と「管理」を加える。
+
+#### 5. 検算（別手法による確認）
+
+- 手法: 過去実績比較 / 比率 / 外挿 / Delphi
+- 結果と乖離の理由:
+
+#### 6. 期間見積もり
+
+- 担当人数: / 1日の有効時間: / 待ち時間:
+- 予定休暇・他案件との並行:
+- 期間: 約 日
+
+#### 7. 前提条件
+
+- （前提条件を記載。文例は 10.2 参照）
+
+#### 8. 主要リスクと対策
+
+| リスク | 影響 | 対策 | バッファ内訳 |
+|---|---|---|---|
+| | | | |
+
+#### 9. 再見積もりの条件
+
+- 影響分析で新たな影響範囲が見つかった場合
+- 仕様変更、環境の利用不可、前提条件の不成立
+
+#### 10. 対象外
+
+- （対象外とする領域と理由を記載）
+
+#### コピー用 Markdown 原文
+
 ```markdown
 # テスト見積書（保守案件）
 
@@ -992,8 +1067,11 @@ flowchart LR
 | 小計 | | | | | |
 | 再テスト用リスクプール（根拠: ） | | | | | |
 | 管理（根拠: ） | | | | | |
+| **最小の合計（Oの合計＋管理）** | | | | | |
 | **期待値の合計** | | | | | |
 | **安全側の合計（E+2σ）** | | | | | |
+
+- 最小の合計の前提: 小計の楽観値（O）の合計に「管理」のみを含め、不具合が発生しない場合を想定して「再テスト用リスクプール」は含めない（最低限の再テストを含める場合は根拠を併記）。期待値・安全側の合計は小計（E または E+2σ）に「再テスト用リスクプール」と「管理」を加える。
 
 ## 5. 検算（別手法による確認）
 
@@ -1166,8 +1244,8 @@ flowchart LR
 | S5 | Steve McConnell *Software Estimation: Demystifying the Black Art* 関連（Cone of Uncertainty） | 著名な書籍 | [https://www.construx.com/books/the-cone-of-uncertainty/](https://www.construx.com/books/the-cone-of-uncertainty/) ／ [https://blog.codinghorror.com/the-mysterious-cone-of-uncertainty/](https://blog.codinghorror.com/the-mysterious-cone-of-uncertainty/) ／ [https://en.wikipedia.org/wiki/Cone_of_uncertainty](https://en.wikipedia.org/wiki/Cone_of_uncertainty) ／ [https://www.theregister.com/2006/04/28/software_estimation](https://www.theregister.com/2006/04/28/software_estimation) ／ [https://ptgmedia.pearsoncmg.com:443/images/9780735605350/samplepages/9780735605350.pdf](https://ptgmedia.pearsoncmg.com:443/images/9780735605350/samplepages/9780735605350.pdf) ／ [https://resources.rework.com/libraries/project-management/cone-of-uncertainty](https://resources.rework.com/libraries/project-management/cone-of-uncertainty) |
 | S6 | Joel Spolsky「Evidence Based Scheduling」 | 著名な開発者 | [https://www.joelonsoftware.com/2007/10/26/evidence-based-scheduling/](https://www.joelonsoftware.com/2007/10/26/evidence-based-scheduling/) ／ [https://www.infoq.com/news/2007/11/evidence-based-scheduling](https://www.infoq.com/news/2007/11/evidence-based-scheduling) |
 | S7 | Michael Feathers *Working Effectively with Legacy Code*、Martin Fowler「Legacy Seam」 | 著名な書籍・開発者 | [https://www.oreilly.com/library/view/working-effectively-with/0131177052/ch04.html](https://www.oreilly.com/library/view/working-effectively-with/0131177052/ch04.html) ／ [https://www.oreilly.com/library/view/working-effectively-with/0131177052/gloss.html](https://www.oreilly.com/library/view/working-effectively-with/0131177052/gloss.html) ／ [https://martinfowler.com/bliki/LegacySeam.html](https://martinfowler.com/bliki/LegacySeam.html) ／ [https://www.infoq.com/podcasts/working-effectively-legacy-code/](https://www.infoq.com/podcasts/working-effectively-legacy-code/) ／ [https://gist.github.com/jkone27/2587bdd8d0816b4bf74263f3c1a1287a](https://gist.github.com/jkone27/2587bdd8d0816b4bf74263f3c1a1287a)（読書ノート・二次資料） |
-| S8 | Martin Fowler「The Practical Test Pyramid」ほか | 著名な開発者 | [https://martinfowler.com/articles/practical-test-pyramid.html](https://martinfowler.com/articles/practical-test-pyramid.html) ／ [https://martinfowler.com/bliki/TestPyramid.html](https://martinfowler.com/bliki/TestPyramid.html) ／ [https://martinfowler.com/articles/2021-test-shapes.html](https://martinfowler.com/articles/2021-test-shapes.html) |
-| S9 | Martin Fowler「Tests as data」（2026-11-11） | 著名な開発者（最新） | [https://www.martinfowler.com/articles/tests-as-data.html](https://www.martinfowler.com/articles/tests-as-data.html) |
+| S8 | Ham Vocke「The Practical Test Pyramid」（martinfowler.com）、Martin Fowler「Test Pyramid」「On the Diverse And Fantastical Shapes of Testing」 | 著名な開発者 | [https://martinfowler.com/articles/practical-test-pyramid.html](https://martinfowler.com/articles/practical-test-pyramid.html) ／ [https://martinfowler.com/bliki/TestPyramid.html](https://martinfowler.com/bliki/TestPyramid.html) ／ [https://martinfowler.com/articles/2021-test-shapes.html](https://martinfowler.com/articles/2021-test-shapes.html) |
+| S9 | Matteo Vaccari「Tests as data」（martinfowler.com、2026-11-11） | 著名な開発者（最新） | [https://www.martinfowler.com/articles/tests-as-data.html](https://www.martinfowler.com/articles/tests-as-data.html) |
 | S10 | Thoughtworks「The Future of Software Engineering」リトリート報告書（2026年6月） | 業界レポート（最新） | [https://www.thoughtworks.com/content/dam/thoughtworks/documents/report/tw_future_of_software_engineering_europe_2026.pdf](https://www.thoughtworks.com/content/dam/thoughtworks/documents/report/tw_future_of_software_engineering_europe_2026.pdf) |
 | S11 | NASA Software Engineering Handbook「Software Test Estimation and Testing Levels」 | 公的機関 | [https://swehb.nasa.gov/x/GQH7](https://swehb.nasa.gov/x/GQH7) ／ [https://swehb.nasa.gov/x/pQBiC](https://swehb.nasa.gov/x/pQBiC) |
 | S12 | Google Testing Blog（flaky tests の調査 2017、テストサイズ 2011）、*Software Engineering at Google* 14章 | 著名な企業の公開知見 | [https://testing.googleblog.com/2017/04](https://testing.googleblog.com/2017/04) ／ [https://testing.googleblog.com/2011/03/](https://testing.googleblog.com/2011/03/) ／ [https://www.oreilly.com/library/view/software-engineering-at/9781492082781/ch14.html](https://www.oreilly.com/library/view/software-engineering-at/9781492082781/ch14.html) |
@@ -1196,7 +1274,7 @@ flowchart LR
 2. **Michael Bolton の見積もり連載（Part 1〜5）** — [S2]
 3. **Joel Spolsky「Evidence Based Scheduling」** — [S6]
 4. **Michael Feathers *Working Effectively with Legacy Code*** — [S7]
-5. **Martin Fowler「Tests as data」と Practical Test Pyramid** — [S8], [S9]
+5. **Ham Vocke「The Practical Test Pyramid」と Matteo Vaccari「Tests as data」（いずれも martinfowler.com）** — [S8], [S9]
 
 ---
 

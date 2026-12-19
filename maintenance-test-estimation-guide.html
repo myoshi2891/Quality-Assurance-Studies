@@ -458,6 +458,35 @@
             .diagram-error {
                 color: var(--color-text-danger);
             }
+            .diagram-fallback {
+                width: 100%;
+                text-align: left;
+            }
+            .diagram-fallback-note {
+                margin: 0 0 10px;
+                color: var(--color-text-tertiary);
+                font-size: 0.9rem;
+            }
+            .diagram-fallback-code {
+                margin: 0;
+                padding: 14px 16px;
+                border: 1px solid var(--color-border-tertiary);
+                border-radius: var(--border-radius-md);
+                background: #0a1628;
+                color: var(--color-text-secondary);
+                font-family: var(--font-mono);
+                font-size: 0.9rem;
+                line-height: 1.6;
+                white-space: pre-wrap;
+                overflow-x: auto;
+            }
+            .diagram-fallback-code code {
+                background: transparent;
+                border: 0;
+                padding: 0;
+                color: inherit;
+                font-size: inherit;
+            }
 
             /* ---------- Q&A ---------- */
             .qa {
@@ -692,6 +721,10 @@
                     width: max-content;
                     min-width: 100%;
                     justify-content: flex-start;
+                }
+                .diagram-target[data-rendered='fallback'],
+                .diagram-target[data-rendered='error'] {
+                    width: 100%;
                 }
                 .diagram-target svg {
                     max-width: none;
@@ -965,7 +998,7 @@
                                 </li>
                                 <li>
                                     <a class="nav-sublink" href="#s8-2" data-target="s8-2"
-                                        >8.2 Martin Fowler の警告（2026年11月）</a
+                                        >8.2 Matteo Vaccari の警告（2026年11月）</a
                                     >
                                 </li>
                                 <li>
@@ -1099,7 +1132,7 @@
                     </div>
                 </header>
                 <section class="section" id="s0">
-                    <h2 id="s0">0. はじめに</h2>
+                    <h2>0. はじめに</h2>
                     <h3 id="s0-1">0.1 このガイドのゴール</h3>
                     <p>このガイドを読み終えると、次のことができるようになります。</p>
                     <ol>
@@ -1198,7 +1231,7 @@
                     </ol>
                 </section>
                 <section class="section" id="s1">
-                    <h2 id="s1">1. 保守案件とテストの基礎知識</h2>
+                    <h2>1. 保守案件とテストの基礎知識</h2>
                     <h3 id="s1-1">1.1 保守（メンテナンス）とは何か</h3>
                     <p>
                         ISTQB Foundation
@@ -1387,10 +1420,10 @@
                         ISTQB は5つのテストレベル（component、component integration、system、system
                         integration、acceptance）を示しています
                         <a class="cite" href="#ref-S1">[S1]</a
-                        >。自動テストの配分を考える比喩が<strong>テストピラミッド</strong>です。Martin
-                        Fowler
-                        の整理では、粒度の異なるテストを持つこと、上位（粒度の粗い）テストほど数を少なくすることが核心です
-                        <a class="cite" href="#ref-S8">[S8]</a>。ただし Fowler
+                        >。自動テストの配分を考える比喩が<strong>テストピラミッド</strong>です。Ham
+                        Vocke（martinfowler.com
+                        掲載）の整理では、粒度の異なるテストを持つこと、上位（粒度の粗い）テストほど数を少なくすることが核心です
+                        <a class="cite" href="#ref-S8">[S8]</a>。また Martin Fowler
                         自身は、ピラミッドは単純化された目安であり、層の名前に固執しないよう注意しています
                         <a class="cite" href="#ref-S8">[S8]</a>。
                     </p>
@@ -1435,7 +1468,7 @@
                     </p>
                 </section>
                 <section class="section" id="s2">
-                    <h2 id="s2">2. 見積もりの基本の考え方</h2>
+                    <h2>2. 見積もりの基本の考え方</h2>
                     <h3 id="s2-1">2.1 「見積もり」「目標」「コミットメント」は別物</h3>
                     <div class="table-wrap">
                         <table>
@@ -1627,7 +1660,7 @@
                     </p>
                 </section>
                 <section class="section" id="s3">
-                    <h2 id="s3">3. 見積もり手法カタログ</h2>
+                    <h2>3. 見積もり手法カタログ</h2>
                     <h3 id="s3-1">3.1 手法の全体マップ</h3>
                     <p>
                         ISTQB Foundation（v4.0）が挙げる4つの代表手法は、<strong
@@ -1914,7 +1947,7 @@
                     </div>
                 </section>
                 <section class="section" id="s4">
-                    <h2 id="s4">4. ステップバイステップ実践（Step 0〜9）</h2>
+                    <h2>4. ステップバイステップ実践（Step 0〜9）</h2>
                     <p>
                         ここからが本編です。各 Step は「目的 → やること → 成果物 →
                         注意点」の順に解説します。
@@ -2478,7 +2511,10 @@
                                     <td>不具合修正サイクル（test-fix cycle）</td>
                                     <td>
                                         実行工数の 20〜30% を再テスト用に見込む
-                                        <a class="cite" href="#ref-S11">[S11]</a>
+                                        <a class="cite" href="#ref-S11">[S11]</a
+                                        >。<strong>二重計上を避けるため</strong>、例2（5.2節）のように
+                                        WBS に再テスト項目を独立させない場合の代替とするか、WBS・Step
+                                        6 の合計に含まれていない追加の再テスト分だけを対象にする
                                     </td>
                                 </tr>
                                 <tr>
@@ -2607,7 +2643,7 @@
                     </p>
                 </section>
                 <section class="section" id="s5">
-                    <h2 id="s5">5. 計算例（3つの架空案件）</h2>
+                    <h2>5. 計算例（3つの架空案件）</h2>
                     <div class="callout">
                         <i class="ti ti-info-circle" aria-hidden="true"></i>
                         <div class="callout-body">
@@ -3000,7 +3036,7 @@
                     </p>
                 </section>
                 <section class="section" id="s6">
-                    <h2 id="s6">6. Python で試す（3点見積もりとモンテカルロ）</h2>
+                    <h2>6. Python で試す（3点見積もりとモンテカルロ）</h2>
                     <h3 id="s6-1">6.1 3点見積もりの計算</h3>
                     <div class="code-block">
                         <div class="code-lang">python</div>
@@ -3112,7 +3148,7 @@ for q in (0.5, 0.8, 0.9, 0.95):
                     </div>
                 </section>
                 <section class="section" id="s7">
-                    <h2 id="s7">7. 回帰テスト範囲を絞り込む</h2>
+                    <h2>7. 回帰テスト範囲を絞り込む</h2>
                     <p>
                         保守の見積もりで最も大きく動く項目の一つが<strong>回帰テストの範囲</strong>です。「全件実行」は安全ですが、手動中心だと工数が膨大になります。
                     </p>
@@ -3201,7 +3237,7 @@ for q in (0.5, 0.8, 0.9, 0.95):
                     </p>
                 </section>
                 <section class="section" id="s8">
-                    <h2 id="s8">8. AI 時代の保守テスト見積もり（2026年）</h2>
+                    <h2>8. AI 時代の保守テスト見積もり（2026年）</h2>
                     <p>
                         2026年現在、AI
                         コーディングエージェントによるテスト生成が現実的になり、保守案件でもよく使われます。見積もりへの影響を整理します。
@@ -3254,10 +3290,10 @@ for q in (0.5, 0.8, 0.9, 0.95):
                         コーディングアシスタントはレガシーコードの<strong>意図を教えてくれるのではなく、現状の挙動を速く網羅的に書き出す</strong>もので、それがまさに変更前に必要なものだとされています
                         <a class="cite" href="#ref-S18">[S18]</a>。
                     </p>
-                    <h3 id="s8-2">8.2 Martin Fowler の警告（2026年11月）</h3>
+                    <h3 id="s8-2">8.2 Matteo Vaccari の警告（2026年11月）</h3>
                     <p>
-                        Martin Fowler は 2026年11月の記事「Tests as data」で、2026年初頭に 26
-                        人の開発者へ行ったインタビューを紹介しています。「AI
+                        Matteo Vaccari は 2026年11月に martinfowler.com へ寄稿した記事「Tests as
+                        data」で、2026年初頭に 26 人の開発者へ行ったインタビューを紹介しています。「AI
                         が機能追加のたびにコードと既存テストの両方をリファクタリングするため、テストが正しい挙動を保証し続けているか確信が持てない」という懸念が語られました
                         <a class="cite" href="#ref-S9">[S9]</a>。同記事は、AI
                         生成テストの問題を次のようにまとめています
@@ -3347,7 +3383,7 @@ for q in (0.5, 0.8, 0.9, 0.95):
                     </p>
                 </section>
                 <section class="section" id="s9">
-                    <h2 id="s9">9. よくある落とし穴</h2>
+                    <h2>9. よくある落とし穴</h2>
                     <div class="table-wrap">
                         <table>
                             <thead>
@@ -3462,8 +3498,200 @@ for q in (0.5, 0.8, 0.9, 0.95):
                     </div>
                 </section>
                 <section class="section" id="s10">
-                    <h2 id="s10">10. 見積書テンプレートとチェックリスト</h2>
+                    <h2>10. 見積書テンプレートとチェックリスト</h2>
                     <h3 id="s10-1">10.1 見積書テンプレート（コピーして使う）</h3>
+                    <p>
+                        以下は見積書テンプレートのプレビューです。コピーして使う場合は、直後の「コピー用
+                        Markdown 原文」をそのまま貼り付けてください。
+                    </p>
+                    <p><strong>テスト見積書（保守案件）</strong></p>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>項目</th>
+                                    <th>内容</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>案件名</td>
+                                    <td></td>
+                                </tr>
+                                <tr>
+                                    <td>依頼元 / 担当</td>
+                                    <td></td>
+                                </tr>
+                                <tr>
+                                    <td>見積もり日 / 版</td>
+                                    <td>YYYY-MM-DD / v1</td>
+                                </tr>
+                                <tr>
+                                    <td>確度</td>
+                                    <td>概算 / 暫定 / 確定 のいずれか</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <h4>1. 変更の概要</h4>
+                    <ul>
+                        <li>保守の種類: 是正 / 適応 / 改善（計画 / 緊急）</li>
+                        <li>トリガー: 変更 / 移行 / 廃止</li>
+                        <li>変更サイズ: S / M / L / XL</li>
+                        <li>変更内容の要約:</li>
+                    </ul>
+                    <h4>2. テスト範囲</h4>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>領域</th>
+                                    <th>含む/含まない</th>
+                                    <th>リスク</th>
+                                    <th>理由</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td></td>
+                                    <td></td>
+                                    <td>H / M / L</td>
+                                    <td></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <h4>3. テスト資産の状態</h4>
+                    <ul>
+                        <li>診断パターン: A / B / C / D</li>
+                        <li>根拠:</li>
+                    </ul>
+                    <h4>4. 工数見積もり（人時）</h4>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>作業</th>
+                                    <th>O</th>
+                                    <th>M</th>
+                                    <th>P</th>
+                                    <th>期待値</th>
+                                    <th>σ</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td></td>
+                                    <td></td>
+                                    <td></td>
+                                    <td></td>
+                                    <td></td>
+                                    <td></td>
+                                </tr>
+                                <tr>
+                                    <td>小計</td>
+                                    <td></td>
+                                    <td></td>
+                                    <td></td>
+                                    <td></td>
+                                    <td></td>
+                                </tr>
+                                <tr>
+                                    <td>再テスト用リスクプール（根拠: ）</td>
+                                    <td></td>
+                                    <td></td>
+                                    <td></td>
+                                    <td></td>
+                                    <td></td>
+                                </tr>
+                                <tr>
+                                    <td>管理（根拠: ）</td>
+                                    <td></td>
+                                    <td></td>
+                                    <td></td>
+                                    <td></td>
+                                    <td></td>
+                                </tr>
+                                <tr>
+                                    <td><strong>最小の合計（Oの合計＋管理）</strong></td>
+                                    <td></td>
+                                    <td></td>
+                                    <td></td>
+                                    <td></td>
+                                    <td></td>
+                                </tr>
+                                <tr>
+                                    <td><strong>期待値の合計</strong></td>
+                                    <td></td>
+                                    <td></td>
+                                    <td></td>
+                                    <td></td>
+                                    <td></td>
+                                </tr>
+                                <tr>
+                                    <td><strong>安全側の合計（E+2σ）</strong></td>
+                                    <td></td>
+                                    <td></td>
+                                    <td></td>
+                                    <td></td>
+                                    <td></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <ul>
+                        <li>
+                            最小の合計の前提:
+                            小計の楽観値（O）の合計に「管理」のみを含め、不具合が発生しない場合を想定して「再テスト用リスクプール」は含めない（最低限の再テストを含める場合は根拠を併記）。期待値・安全側の合計は小計（E
+                            または E+2σ）に「再テスト用リスクプール」と「管理」を加える。
+                        </li>
+                    </ul>
+                    <h4>5. 検算（別手法による確認）</h4>
+                    <ul>
+                        <li>手法: 過去実績比較 / 比率 / 外挿 / Delphi</li>
+                        <li>結果と乖離の理由:</li>
+                    </ul>
+                    <h4>6. 期間見積もり</h4>
+                    <ul>
+                        <li>担当人数: / 1日の有効時間: / 待ち時間:</li>
+                        <li>予定休暇・他案件との並行:</li>
+                        <li>期間: 約 日</li>
+                    </ul>
+                    <h4>7. 前提条件</h4>
+                    <ul>
+                        <li>（前提条件を記載。文例は 10.2 参照）</li>
+                    </ul>
+                    <h4>8. 主要リスクと対策</h4>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>リスク</th>
+                                    <th>影響</th>
+                                    <th>対策</th>
+                                    <th>バッファ内訳</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td></td>
+                                    <td></td>
+                                    <td></td>
+                                    <td></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <h4>9. 再見積もりの条件</h4>
+                    <ul>
+                        <li>影響分析で新たな影響範囲が見つかった場合</li>
+                        <li>仕様変更、環境の利用不可、前提条件の不成立</li>
+                    </ul>
+                    <h4>10. 対象外</h4>
+                    <ul>
+                        <li>（対象外とする領域と理由を記載）</li>
+                    </ul>
+                    <h4>コピー用 Markdown 原文</h4>
                     <div class="code-block">
                         <div class="code-lang">markdown</div>
                         <pre><code class="language-markdown"># テスト見積書（保守案件）
@@ -3476,52 +3704,65 @@ for q in (0.5, 0.8, 0.9, 0.95):
 | 確度 | 概算 / 暫定 / 確定 のいずれか |
 
 ## 1. 変更の概要
+
 - 保守の種類: 是正 / 適応 / 改善（計画 / 緊急）
 - トリガー: 変更 / 移行 / 廃止
 - 変更サイズ: S / M / L / XL
 - 変更内容の要約:
 
 ## 2. テスト範囲
+
 | 領域 | 含む/含まない | リスク | 理由 |
 |---|---|---|---|
 | | | H / M / L | |
 
 ## 3. テスト資産の状態
+
 - 診断パターン: A / B / C / D
 - 根拠:
 
 ## 4. 工数見積もり（人時）
+
 | 作業 | O | M | P | 期待値 | σ |
 |---|---|---|---|---|---|
 | | | | | | |
 | 小計 | | | | | |
 | 再テスト用リスクプール（根拠: ） | | | | | |
 | 管理（根拠: ） | | | | | |
+| **最小の合計（Oの合計＋管理）** | | | | | |
 | **期待値の合計** | | | | | |
 | **安全側の合計（E+2σ）** | | | | | |
 
+- 最小の合計の前提: 小計の楽観値（O）の合計に「管理」のみを含め、不具合が発生しない場合を想定して「再テスト用リスクプール」は含めない（最低限の再テストを含める場合は根拠を併記）。期待値・安全側の合計は小計（E または E+2σ）に「再テスト用リスクプール」と「管理」を加える。
+
 ## 5. 検算（別手法による確認）
+
 - 手法: 過去実績比較 / 比率 / 外挿 / Delphi
 - 結果と乖離の理由:
 
 ## 6. 期間見積もり
+
 - 担当人数: / 1日の有効時間: / 待ち時間:
 - 予定休暇・他案件との並行:
 - 期間: 約 日
 
 ## 7. 前提条件
+
 -
 
 ## 8. 主要リスクと対策
+
 | リスク | 影響 | 対策 | バッファ内訳 |
 |---|---|---|---|
 | | | | |
 
 ## 9. 再見積もりの条件
+
 - 影響分析で新たな影響範囲が見つかった場合
 - 仕様変更、環境の利用不可、前提条件の不成立
 
 ## 10. 対象外
+
 -</code></pre>
                     </div>
                     <h3 id="s10-2">10.2 前提条件の文例</h3>
@@ -3698,7 +3939,7 @@ for q in (0.5, 0.8, 0.9, 0.95):
                     </div>
                 </section>
                 <section class="section" id="s11">
-                    <h2 id="s11">11. 演習問題</h2>
+                    <h2>11. 演習問題</h2>
                     <h3 id="s11-q">問題</h3>
                     <p class="qa q">
                         <strong>Q1（3点見積もり）</strong>: ある確認テストの見積もりは、楽観 2
@@ -3776,7 +4017,7 @@ for q in (0.5, 0.8, 0.9, 0.95):
                     </p>
                 </section>
                 <section class="section" id="s12">
-                    <h2 id="s12">12. 用語集</h2>
+                    <h2>12. 用語集</h2>
                     <div class="table-wrap">
                         <table>
                             <thead>
@@ -3931,7 +4172,7 @@ for q in (0.5, 0.8, 0.9, 0.95):
                     </div>
                 </section>
                 <section class="section" id="s13">
-                    <h2 id="s13">13. 参考文献・出典 URL</h2>
+                    <h2>13. 参考文献・出典 URL</h2>
                     <div class="callout">
                         <i class="ti ti-info-circle" aria-hidden="true"></i>
                         <div class="callout-body">
@@ -4210,7 +4451,9 @@ for q in (0.5, 0.8, 0.9, 0.95):
                             <div class="ref-badge">S8</div>
                             <div class="ref-body">
                                 <div class="ref-title">
-                                    Martin Fowler「The Practical Test Pyramid」ほか
+                                    Ham Vocke「The Practical Test Pyramid」（martinfowler.com）、Martin
+                                    Fowler「Test Pyramid」「On the Diverse And Fantastical Shapes of
+                                    Testing」
                                 </div>
                                 <div class="ref-tag">著名な開発者</div>
                                 <div class="ref-links">
@@ -4249,7 +4492,7 @@ for q in (0.5, 0.8, 0.9, 0.95):
                             <div class="ref-badge">S9</div>
                             <div class="ref-body">
                                 <div class="ref-title">
-                                    Martin Fowler「Tests as data」（2026-11-11）
+                                    Matteo Vaccari「Tests as data」（martinfowler.com、2026-11-11）
                                 </div>
                                 <div class="ref-tag">著名な開発者（最新）</div>
                                 <div class="ref-links">
@@ -4651,7 +4894,10 @@ for q in (0.5, 0.8, 0.9, 0.95):
                             — <a class="cite" href="#ref-S7">[S7]</a>
                         </li>
                         <li>
-                            <strong>Martin Fowler「Tests as data」と Practical Test Pyramid</strong>
+                            <strong
+                                >Ham Vocke「The Practical Test Pyramid」と Matteo Vaccari「Tests as
+                                data」（いずれも martinfowler.com）</strong
+                            >
                             — <a class="cite" href="#ref-S8">[S8]</a
                             ><a class="cite" href="#ref-S9">[S9]</a>
                         </li>
@@ -4787,26 +5033,135 @@ D --> E["Lv5 回帰テスト選択の最適化と AI 活用の係数化"]`,
                 var sidebar = document.getElementById('sidebar');
                 var btn = document.getElementById('menuBtn');
                 var backdrop = document.getElementById('backdrop');
-                function setOpen(open) {
-                    sidebar.classList.toggle('open', open);
-                    backdrop.classList.toggle('show', open);
-                    document.body.classList.toggle('no-scroll', open);
-                    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-                    btn.setAttribute('aria-label', open ? '目次を閉じる' : '目次を開く');
-                    btn.querySelector('i').className = open ? 'ti ti-x' : 'ti ti-menu-2';
+                var main = document.querySelector('main.main');
+                var mobileMq = window.matchMedia('(max-width: 1100px)');
+
+                function focusElement(el) {
+                    if (!el) return;
+                    if (
+                        !el.hasAttribute('tabindex') &&
+                        !/^(A|BUTTON|INPUT|SELECT|TEXTAREA)$/.test(el.tagName)
+                    ) {
+                        el.setAttribute('tabindex', '-1');
+                    }
+                    try {
+                        el.focus({ preventScroll: true });
+                    } catch (e) {
+                        el.focus();
+                    }
                 }
+
+                function getDrawerFocusTarget() {
+                    return (
+                        sidebar.querySelector('.nav-group.active .nav-sublink.active') ||
+                        sidebar.querySelector('.nav-group.active > .nav-link') ||
+                        sidebar.querySelector('a[href]')
+                    );
+                }
+
+                function resolveDestinationHeading(link) {
+                    var href = link.getAttribute('href') || '';
+                    if (href.charAt(0) !== '#' || href.length < 2) return null;
+                    var target = document.getElementById(href.slice(1));
+                    if (!target) return null;
+                    return /^H[1-6]$/.test(target.tagName)
+                        ? target
+                        : target.querySelector('h2, h3, h4, h5, h6');
+                }
+
+                function setOpen(open, options) {
+                    options = options || {};
+                    var isMobile = mobileMq.matches;
+                    var shouldOpen = Boolean(open) && isMobile;
+
+                    sidebar.classList.toggle('open', shouldOpen);
+                    backdrop.classList.toggle('show', shouldOpen);
+                    document.body.classList.toggle('no-scroll', shouldOpen);
+                    btn.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
+                    btn.setAttribute('aria-label', shouldOpen ? '目次を閉じる' : '目次を開く');
+                    btn.querySelector('i').className = shouldOpen ? 'ti ti-x' : 'ti ti-menu-2';
+
+                    if (isMobile) {
+                        if (shouldOpen) {
+                            sidebar.inert = false;
+                            sidebar.setAttribute('role', 'dialog');
+                            sidebar.setAttribute('aria-modal', 'true');
+                            if (main) main.inert = true;
+                            focusElement(getDrawerFocusTarget() || sidebar);
+                        } else {
+                            if (main) main.inert = false;
+                            sidebar.removeAttribute('role');
+                            sidebar.removeAttribute('aria-modal');
+                            if (options.returnFocusTo) {
+                                focusElement(options.returnFocusTo);
+                            } else if (options.restoreTriggerFocus) {
+                                focusElement(btn);
+                            }
+                            sidebar.inert = true;
+                        }
+                    } else {
+                        if (main) main.inert = false;
+                        sidebar.removeAttribute('role');
+                        sidebar.removeAttribute('aria-modal');
+                        sidebar.inert = false;
+                    }
+                }
+
+                function syncViewportMode() {
+                    if (mobileMq.matches) {
+                        if (!sidebar.classList.contains('open')) {
+                            var wasFocusedInSidebar = sidebar.contains(document.activeElement);
+                            setOpen(false, { restoreTriggerFocus: wasFocusedInSidebar });
+                        }
+                    } else {
+                        setOpen(false);
+                    }
+                }
+
+                syncViewportMode();
+                if (typeof mobileMq.addEventListener === 'function') {
+                    mobileMq.addEventListener('change', syncViewportMode);
+                } else if (typeof mobileMq.addListener === 'function') {
+                    mobileMq.addListener(syncViewportMode);
+                }
+
                 btn.addEventListener('click', function () {
-                    setOpen(!sidebar.classList.contains('open'));
+                    var opening = !sidebar.classList.contains('open');
+                    setOpen(opening, { restoreTriggerFocus: !opening });
                 });
                 backdrop.addEventListener('click', function () {
-                    setOpen(false);
+                    if (sidebar.classList.contains('open')) {
+                        setOpen(false, { restoreTriggerFocus: true });
+                    }
                 });
                 document.addEventListener('keydown', function (e) {
-                    if (e.key === 'Escape') setOpen(false);
+                    if (e.key === 'Escape' && sidebar.classList.contains('open')) {
+                        setOpen(false, { restoreTriggerFocus: true });
+                    }
                 });
                 sidebar.querySelectorAll('a').forEach(function (a) {
-                    a.addEventListener('click', function () {
-                        setOpen(false);
+                    a.addEventListener('click', function (e) {
+                        if (
+                            !mobileMq.matches ||
+                            !sidebar.classList.contains('open') ||
+                            e.metaKey ||
+                            e.ctrlKey ||
+                            e.shiftKey ||
+                            e.altKey ||
+                            e.button !== 0
+                        ) {
+                            return;
+                        }
+                        var heading = resolveDestinationHeading(a);
+                        setOpen(false, {
+                            returnFocusTo: heading,
+                            restoreTriggerFocus: !heading,
+                        });
+                        if (heading) {
+                            requestAnimationFrame(function () {
+                                focusElement(heading);
+                            });
+                        }
                     });
                 });
 
@@ -4868,85 +5223,129 @@ D --> E["Lv5 回帰テスト選択の最適化と AI 活用の係数化"]`,
                     }
                     svg.style.overflow = 'visible';
                 }
+                function renderFallback(el, id) {
+                    var source = (window.DIAGRAMS && window.DIAGRAMS[id]) || '';
+                    el.removeAttribute('role');
+                    el.textContent = '';
+
+                    var wrap = document.createElement('div');
+                    wrap.className = 'diagram-fallback';
+
+                    var note = document.createElement('p');
+                    note.className = 'diagram-fallback-note';
+                    note.textContent =
+                        '図を表示できない環境向けに、図の定義テキストを表示しています（Mermaid 未読み込み・描画失敗時のフォールバック）。';
+                    wrap.appendChild(note);
+
+                    if (source) {
+                        var pre = document.createElement('pre');
+                        pre.className = 'diagram-fallback-code';
+                        var code = document.createElement('code');
+                        code.className = 'nohighlight';
+                        code.textContent = source;
+                        pre.appendChild(code);
+                        wrap.appendChild(pre);
+                    }
+
+                    el.appendChild(wrap);
+                    el.setAttribute('data-rendered', 'fallback');
+                }
                 async function renderAll() {
+                    var targets = document.querySelectorAll('.diagram-target');
+                    for (var i = 0; i < targets.length; i++) {
+                        renderFallback(targets[i], targets[i].getAttribute('data-id'));
+                    }
                     if (!window.mermaid) {
+                        document.body.setAttribute('data-mermaid-done', 'fallback');
                         return;
                     }
                     try {
                         await document.fonts.ready;
                     } catch (e) {}
-                    mermaid.initialize({
-                        startOnLoad: false,
-                        theme: 'dark',
-                        securityLevel: 'loose',
-                        fontFamily:
-                            '"Noto Sans JP","Hiragino Sans","Yu Gothic UI",Meiryo,system-ui,sans-serif',
-                        flowchart: {
-                            useMaxWidth: false,
-                            htmlLabels: true,
-                            nodeSpacing: 45,
-                            rankSpacing: 50,
-                            padding: 12,
-                            curve: 'basis',
-                        },
-                        pie: { useMaxWidth: false, textPosition: 0.75 },
-                        themeVariables: {
-                            fontSize: '16px',
-                            background: '#07111e',
-                            primaryColor: '#16294d',
-                            primaryTextColor: '#f3f5fa',
-                            primaryBorderColor: '#7c9eff',
-                            secondaryColor: '#13243f',
-                            secondaryTextColor: '#f3f5fa',
-                            secondaryBorderColor: '#3e5c8f',
-                            tertiaryColor: '#0d1b30',
-                            tertiaryTextColor: '#f3f5fa',
-                            tertiaryBorderColor: '#3e5c8f',
-                            mainBkg: '#16294d',
-                            nodeBorder: '#7c9eff',
-                            lineColor: '#93a1bd',
-                            textColor: '#f3f5fa',
-                            clusterBkg: '#0d1b30',
-                            clusterBorder: '#3e5c8f',
-                            edgeLabelBackground: '#0d1b30',
-                            titleColor: '#f3f5fa',
-                            pie1: '#7c9eff',
-                            pie2: '#2dd4bf',
-                            pie3: '#ff8a65',
-                            pie4: '#f472b6',
-                            pie5: '#a78bfa',
-                            pie6: '#fbbf24',
-                            pie7: '#86efac',
-                            pie8: '#22d3ee',
-                            pieStrokeColor: '#07111e',
-                            pieStrokeWidth: '2px',
-                            pieOuterStrokeColor: '#07111e',
-                            pieOuterStrokeWidth: '2px',
-                            pieOpacity: '1',
-                            pieSectionTextColor: '#07111e',
-                            pieSectionTextSize: '16px',
-                            pieLegendTextColor: '#f3f5fa',
-                            pieLegendTextSize: '16px',
-                            pieTitleTextColor: '#f3f5fa',
-                            pieTitleTextSize: '16px',
-                        },
-                    });
-                    var targets = document.querySelectorAll('.diagram-target');
-                    for (var i = 0; i < targets.length; i++) {
-                        var el = targets[i];
+                    try {
+                        mermaid.initialize({
+                            startOnLoad: false,
+                            theme: 'dark',
+                            securityLevel: 'loose',
+                            fontFamily:
+                                '"Noto Sans JP","Hiragino Sans","Yu Gothic UI",Meiryo,system-ui,sans-serif',
+                            flowchart: {
+                                useMaxWidth: false,
+                                htmlLabels: true,
+                                nodeSpacing: 45,
+                                rankSpacing: 50,
+                                padding: 12,
+                                curve: 'basis',
+                            },
+                            pie: { useMaxWidth: false, textPosition: 0.75 },
+                            themeVariables: {
+                                fontSize: '16px',
+                                background: '#07111e',
+                                primaryColor: '#16294d',
+                                primaryTextColor: '#f3f5fa',
+                                primaryBorderColor: '#7c9eff',
+                                secondaryColor: '#13243f',
+                                secondaryTextColor: '#f3f5fa',
+                                secondaryBorderColor: '#3e5c8f',
+                                tertiaryColor: '#0d1b30',
+                                tertiaryTextColor: '#f3f5fa',
+                                tertiaryBorderColor: '#3e5c8f',
+                                mainBkg: '#16294d',
+                                nodeBorder: '#7c9eff',
+                                lineColor: '#93a1bd',
+                                textColor: '#f3f5fa',
+                                clusterBkg: '#0d1b30',
+                                clusterBorder: '#3e5c8f',
+                                edgeLabelBackground: '#0d1b30',
+                                titleColor: '#f3f5fa',
+                                pie1: '#7c9eff',
+                                pie2: '#2dd4bf',
+                                pie3: '#ff8a65',
+                                pie4: '#f472b6',
+                                pie5: '#a78bfa',
+                                pie6: '#fbbf24',
+                                pie7: '#86efac',
+                                pie8: '#22d3ee',
+                                pieStrokeColor: '#07111e',
+                                pieStrokeWidth: '2px',
+                                pieOuterStrokeColor: '#07111e',
+                                pieOuterStrokeWidth: '2px',
+                                pieOpacity: '1',
+                                pieSectionTextColor: '#07111e',
+                                pieSectionTextSize: '16px',
+                                pieLegendTextColor: '#f3f5fa',
+                                pieLegendTextSize: '16px',
+                                pieTitleTextColor: '#f3f5fa',
+                                pieTitleTextSize: '16px',
+                            },
+                        });
+                    } catch (err) {
+                        console.error('mermaid initialize failed', err);
+                        document.body.setAttribute('data-mermaid-done', 'error');
+                        return;
+                    }
+                    for (var j = 0; j < targets.length; j++) {
+                        var el = targets[j];
                         var id = el.getAttribute('data-id');
                         try {
                             var out = await mermaid.render('mmd-' + id, window.DIAGRAMS[id]);
-                            el.innerHTML = out.svg;
-                            fit(el.querySelector('svg'));
+                            if (!out || !out.svg) {
+                                throw new Error('Empty Mermaid SVG');
+                            }
+                            var temp = document.createElement('div');
+                            temp.innerHTML = out.svg;
+                            var svg = temp.querySelector('svg');
+                            if (!svg) {
+                                throw new Error('Rendered output did not contain an SVG');
+                            }
+                            el.textContent = '';
+                            el.appendChild(svg);
+                            el.setAttribute('role', 'img');
+                            fit(svg);
                             el.setAttribute('data-rendered', 'ok');
                         } catch (err) {
                             console.error('mermaid render failed', id, err);
                             el.setAttribute('data-rendered', 'error');
-                            el.innerHTML =
-                                '<div class="diagram-error">図の描画に失敗しました（' +
-                                id +
-                                '）</div>';
                         }
                     }
                     document.body.setAttribute('data-mermaid-done', '1');
