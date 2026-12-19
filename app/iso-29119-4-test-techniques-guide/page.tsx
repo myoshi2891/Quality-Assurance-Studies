@@ -1,0 +1,20 @@
+import React from 'react';
+import type { Metadata } from 'next';
+import './guide.css';
+import NavBar from './NavBar';
+
+export const metadata: Metadata = {
+    title: 'ISO/IEC/IEEE 29119-4:2021 テスト技法 ― 初学者向けステップバイステップ解説',
+    description:
+        'テスト設計技法の「道具箱」であるISO/IEC/IEEE 29119-4:2021を、仕様・構造・経験ベースの例題と図解で一歩ずつ理解する学習ガイド。',
+};
+
+/** ISO/IEC/IEEE 29119-4:2021 Test Techniques beginner guide page. */
+export default function Page() {
+    return (
+        <div className="iso29119-4-page">
+            <NavBar />
+            <main className="main" />
+        </div>
+    );
+}
