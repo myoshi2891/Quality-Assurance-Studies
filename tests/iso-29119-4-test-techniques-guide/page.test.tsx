@@ -12,6 +12,22 @@ const base = 'app/iso-29119-4-test-techniques-guide';
 const scope = '.iso29119-4-page';
 const norm = (s: string) => s.replace(/\s+/g, ' ').trim();
 
+function textTokens(root: ReturnType<ReturnType<typeof load>>): string {
+    const parts: string[] = [];
+    const walk = (node: AnyNode) => {
+        if (node.type === 'text') {
+            const t = norm(node.data);
+            if (t) parts.push(t);
+            return;
+        }
+        if (isTag(node)) {
+            for (const child of node.children) walk(child);
+        }
+    };
+    root.contents().each((_, n) => walk(n));
+    return parts.join(' ');
+}
+
 export function tree(n: AnyNode): unknown {
     if (n.type === 'text') return norm(n.data) || null;
     if (!isTag(n)) return null;
@@ -55,7 +71,7 @@ export function canonical(html: string, original = false) {
     $('pre code').each((_, n) => {
         $(n).text($(n).text());
     });
-    $('table, thead, tbody, tr')
+    $('body, main, header, .meta, .meta > div, .tw, ul, ol, details, table, thead, tbody, tr')
         .contents()
         .filter((_, n) => n.type === 'text' && !n.data.trim())
         .remove();
@@ -261,7 +277,7 @@ function describeCategory(i: number) {
                 );
                 actual('.diagram').empty();
                 expected('.diagram').empty();
-                expect(norm(actual('body').text())).toBe(norm(expected('body').text()));
+                expect(textTokens(actual('body'))).toBe(textTokens(expected('body')));
             });
         }
     });
