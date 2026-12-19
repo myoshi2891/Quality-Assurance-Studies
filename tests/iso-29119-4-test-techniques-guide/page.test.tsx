@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'bun:test';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { load } from 'cheerio';
 import { isTag, type AnyNode } from 'domhandler';
 import postcss from 'postcss';
@@ -333,3 +334,14 @@ for (const development of [false, true]) {
         expect(new Set(ids).size).toBe(ids.length);
     });
 }
+
+it('archives identical original HTML and Markdown with no root duplicates', () => {
+    for (const ext of ['html', 'md'] as const) {
+        const file = `archive/${ext}-archive/iso/Iso-29119-4-test-techniques-guide.${ext}`;
+        expect(existsSync(file)).toBe(true);
+        expect(createHash('sha256').update(readFileSync(file)).digest('hex')).toBe(
+            inventory.hashes[ext],
+        );
+        expect(existsSync(`Iso-29119-4-test-techniques-guide.${ext}`)).toBe(false);
+    }
+});

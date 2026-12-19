@@ -32,6 +32,18 @@ it('registers the same route and matching h1 in the E2E registry', () => {
     expect(entries[0]!.h1.test(h1)).toBe(true);
 });
 
+it('tracks both archived originals in Git', () => {
+    for (const ext of ['html', 'md']) {
+        expect(
+            execFileSync(
+                'git',
+                ['ls-files', `archive/${ext}-archive/iso/Iso-29119-4-test-techniques-guide.${ext}`],
+                { encoding: 'utf8' },
+            ).trim(),
+        ).not.toBe('');
+    }
+});
+
 it('reproduces the fixed inventory from sources without rewriting it', () => {
     expect(() =>
         execFileSync(process.execPath, ['scripts/generate-iso-29119-4-inventory.mjs', '--check'], {
