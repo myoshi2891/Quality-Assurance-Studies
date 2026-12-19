@@ -2,6 +2,7 @@ import React from 'react';
 import type { Metadata } from 'next';
 import './guide.css';
 import NavBar from './NavBar';
+import Section00 from './Section00';
 
 export const metadata: Metadata = {
     title: 'ISO/IEC/IEEE 29119-4:2021 テスト技法 ― 初学者向けステップバイステップ解説',
@@ -14,7 +15,9 @@ export default function Page() {
     return (
         <div className="iso29119-4-page">
             <NavBar />
-            <main className="main" />
+            <main className="main">
+                <Section00 />
+            </main>
         </div>
     );
 }
