@@ -238,3 +238,33 @@ describe('sidebar navigation structure', () => {
         expect(navSource).not.toContain('href="#');
     });
 });
+
+function describeCategory(i: number) {
+    const section = inventory.sections[i]!;
+    describe(`category ${i}: ${section.name}`, () => {
+        for (const dev of [false, true]) {
+            it(`complete ordered DOM and text: SWC development=${dev}`, () => {
+                const actual = render(`Section${String(i).padStart(2, '0')}`, dev);
+                const expected = canonical(section.html, true);
+                expect(
+                    actual('body')
+                        .contents()
+                        .toArray()
+                        .map(tree)
+                        .filter((c) => c !== null),
+                ).toEqual(
+                    expected('body')
+                        .contents()
+                        .toArray()
+                        .map(tree)
+                        .filter((c) => c !== null),
+                );
+                actual('.diagram').empty();
+                expected('.diagram').empty();
+                expect(norm(actual('body').text())).toBe(norm(expected('body').text()));
+            });
+        }
+    });
+}
+
+describeCategory(0);
