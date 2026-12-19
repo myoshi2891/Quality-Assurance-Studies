@@ -15,6 +15,7 @@ import Section09 from './Section09';
 import Section10 from './Section10';
 import Section11 from './Section11';
 import Section12 from './Section12';
+import Section13 from './Section13';
 
 export const metadata: Metadata = {
     title: 'ISO/IEC/IEEE 29119-4:2021 テスト技法 ― 初学者向けステップバイステップ解説',
@@ -41,6 +42,7 @@ export default function Page() {
                 <Section10 />
                 <Section11 />
                 <Section12 />
+                <Section13 />
             </main>
         </div>
     );
