@@ -20,7 +20,7 @@ describe('navigation registry ↔ e2e page registry', () => {
   });
 
   it('tracks the expected total route count', () => {
-    expect(EXPECTED_PAGE_COUNT).toBe(134);
+    expect(EXPECTED_PAGE_COUNT).toBe(135);
   });
 
   it('keeps EXPECTED_PAGE_COUNT in sync with the PAGES array', () => {
