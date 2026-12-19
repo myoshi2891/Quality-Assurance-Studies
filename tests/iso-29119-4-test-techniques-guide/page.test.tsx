@@ -286,3 +286,4 @@ function describeCategory(i: number) {
 describeCategory(0);
 describeCategory(1);
 describeCategory(2);
+describeCategory(3);
