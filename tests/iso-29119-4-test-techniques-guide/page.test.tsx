@@ -296,3 +296,40 @@ describeCategory(9);
 describeCategory(10);
 describeCategory(11);
 describeCategory(12);
+describeCategory(13);
+
+describe('fixed ordered inventories (1-to-1 with zero missing or extra)', () => {
+    for (const [group, { selector, items }] of Object.entries(inventory.groups)) {
+        it(`${group}: exact count (${items.length}) rejects missing AND extra elements`, () => {
+            expect(render('page')(selector).length).toBe(items.length);
+        });
+        items.forEach((html, i) =>
+            it(`${group}[${i}]: complete structure, attributes and text`, () => {
+                const actual = render('page')(selector).eq(i);
+                const expected = canonical(html, true)('body').children().first();
+                expect(tree(actual[0]!)).toEqual(tree(expected[0]!));
+            }),
+        );
+    }
+
+    it('contains zero Gherkin/Feature code blocks as in original HTML', () => {
+        expect(render('page')('code.language-gherkin').length).toBe(0);
+    });
+});
+
+for (const development of [false, true]) {
+    it(`complete assembled page and sidebar, SWC development=${development}`, () => {
+        const actual = render('page', development);
+        const original = canonical(inventory.originalBody, true);
+        for (const selector of ['main.main', '#sb', '#tg']) {
+            expect(tree(actual(selector)[0]!)).toEqual(tree(original(selector)[0]!));
+        }
+        actual('.diagram').empty();
+        original('.diagram').empty();
+        expect(textTokens(actual('main'))).toBe(textTokens(original('main')));
+        const ids = actual('[id]')
+            .map((_, n) => actual(n).attr('id'))
+            .get();
+        expect(new Set(ids).size).toBe(ids.length);
+    });
+}

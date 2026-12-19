@@ -1,6 +1,8 @@
 import { afterEach, expect, it } from 'bun:test';
 import React, { act } from 'react';
 import { render, fireEvent, cleanup } from '@testing-library/react';
+import { renderToString } from 'react-dom/server';
+import { hydrateRoot } from 'react-dom/client';
 import { sourceModule } from '../helpers/source-module';
 import inventory from '../../docs/migration-inventory/iso-29119-4-test-techniques-guide.json';
 
@@ -243,5 +245,29 @@ it('moves focus from mobile toggle to desktop TOC link on resize, preserving oth
         expect(document.activeElement).toBe(bodyLink);
     } finally {
         window.matchMedia = original;
+    }
+});
+
+it('server-rendered full page hydrates without warnings or mismatches', async () => {
+    const Page = component('page');
+    const container = document.createElement('div');
+    document.body.append(container);
+    container.innerHTML = renderToString(<Page />);
+    const errors: unknown[] = [];
+    const previous = console.error;
+    console.error = (...args) => errors.push(args);
+    let root: ReturnType<typeof hydrateRoot> | undefined;
+    try {
+        await act(async () => {
+            root = hydrateRoot(container, <Page />, {
+                onRecoverableError: (e) => errors.push(e),
+            });
+        });
+        expect(errors).toEqual([]);
+        expect(container.querySelectorAll('#src')).toHaveLength(1);
+    } finally {
+        await act(async () => root?.unmount());
+        console.error = previous;
+        container.remove();
     }
 });
