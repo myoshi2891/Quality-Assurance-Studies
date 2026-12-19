@@ -289,3 +289,4 @@ describeCategory(2);
 describeCategory(3);
 describeCategory(4);
 describeCategory(5);
+describeCategory(6);
