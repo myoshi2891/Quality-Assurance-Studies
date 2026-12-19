@@ -295,3 +295,4 @@ describeCategory(8);
 describeCategory(9);
 describeCategory(10);
 describeCategory(11);
+describeCategory(12);
