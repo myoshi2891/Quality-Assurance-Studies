@@ -1,5 +1,7 @@
 # Android ゼロタップ ログイン（Zero-Tap Sign-In）改修テスト 初学者ガイド
 
+(最終更新日: 2026-12-19)
+
 > **情報基準日**: 2026年12月13日
 > **対象読者**: Androidの認証まわりの改修を、初めてテストする開発者・QAエンジニア
 > **起点となる公式ページ**: [Play Console technical quality requirements](https://support.google.com/googleplay/android-developer/answer/17492799?hl=en)
@@ -272,19 +274,28 @@ suspend fun tryGetRestoreKey(
     context: Context,
     manager: CredentialManager,
     authenticationJson: String,
-): String? = try {
-    // 復元キーの指定は単独で使う。他の認証方式と混ぜるとIllegalArgumentExceptionになるため
-    val request = GetCredentialRequest(listOf(GetRestoreCredentialOption(authenticationJson)))
-    val credential = manager.getCredential(context, request).credential
-    // RestoreCredentialはPublicKeyCredentialの子ではないので、専用の型で判定する
-    (credential as? RestoreCredential)?.authenticationResponseJson
-} catch (e: NoCredentialException) {
-    // 鍵がないのは新規利用者などの正常な状態。エラー画面を出さない
-    null
-} catch (e: GetCredentialException) {
-    // 端末が非対応の場合なども通常ログインへ逃がす。例外の型名だけを記録する
-    Log.w("RestoreKey", e.javaClass.simpleName)
-    null
+): String? {
+    val option = try {
+        GetRestoreCredentialOption(authenticationJson)
+    } catch (e: IllegalArgumentException) {
+        // JSONが不正な場合も通常ログインへ逃がす。JSON本体はログに出さず型名だけを記録する
+        Log.w("RestoreKey", e.javaClass.simpleName)
+        return null
+    }
+    return try {
+        // 復元キーの指定は単独で使う。他の認証方式と混ぜるとIllegalArgumentExceptionになるため
+        val request = GetCredentialRequest(listOf(option))
+        val credential = manager.getCredential(context, request).credential
+        // RestoreCredentialはPublicKeyCredentialの子ではないので、専用の型で判定する
+        (credential as? RestoreCredential)?.authenticationResponseJson
+    } catch (e: NoCredentialException) {
+        // 鍵がないのは新規利用者などの正常な状態。エラー画面を出さない
+        null
+    } catch (e: GetCredentialException) {
+        // 端末が非対応の場合なども通常ログインへ逃がす。例外の型名だけを記録する
+        Log.w("RestoreKey", e.javaClass.simpleName)
+        null
+    }
 }
 ```
 
@@ -296,14 +307,33 @@ suspend fun tryGetRestoreKey(
 
 ```kotlin
 suspend fun clearOnSignOut(manager: CredentialManager, syncMarker: File) {
-    // 1回目: 通常の認証状態を消す。復元キーはこれでは消えない
-    manager.clearCredentialState(ClearCredentialStateRequest())
-    // 2回目: 復元キーを指定して消す。忘れるとログアウト後も新端末で復元される
-    manager.clearCredentialState(
-        ClearCredentialStateRequest(ClearCredentialStateRequest.TYPE_CLEAR_RESTORE_CREDENTIAL)
-    )
+    var firstError: ClearCredentialException? = null
+    try {
+        // 1回目: 通常の認証状態を消す。復元キーはこれでは消えない
+        manager.clearCredentialState(ClearCredentialStateRequest())
+    } catch (e: ClearCredentialException) {
+        // 1回目が失敗しても、2回目の復元キー削除を止めない
+        Log.w("RestoreKey", e.javaClass.simpleName)
+        firstError = e
+    }
+
+    var restoreError: ClearCredentialException? = null
+    try {
+        // 2回目: 復元キーを指定して消す。忘れるとログアウト後も新端末で復元される
+        manager.clearCredentialState(
+            ClearCredentialStateRequest(ClearCredentialStateRequest.TYPE_CLEAR_RESTORE_CREDENTIAL)
+        )
+    } catch (e: ClearCredentialException) {
+        // 削除失敗は記録し、後で再試行できるよう呼び出し元へ伝える
+        Log.w("RestoreKey", e.javaClass.simpleName)
+        restoreError = e
+    }
+
     // 目印も消す。残ると次のログインで鍵が作り直されないため
     syncMarker.delete()
+
+    // どちらかが失敗していたら呼び出し元へ伝え、必要に応じて再試行する
+    (restoreError ?: firstError)?.let { throw it }
 }
 ```
 
@@ -326,6 +356,8 @@ Tier 1を使う場合の例です。既存の独自 `BackupAgent` がある場�
         android:value="false" />
 </application>
 ```
+
+> ⚠️ **注意**: `android:allowBackup="true"`（既定値も `true`）の場合、アプリデータのバックアップ自体が有効になります。アプリデータのバックアップを無効にしたい場合は、属性の省略に頼らず明示的に `android:allowBackup="false"` を指定してください。なお、Android 12以降では端末間転送の挙動が端末や設定（`android:dataExtractionRules` など）によって異なる場合があります。`android:allowBackup="false"` にしても、Tier 2（起動時の復元）は動作します（3.4節参照）【公式】。
 
 `onRestoreFinished()` の中では、処理が終わるまで待つ必要があります。非同期で投げっぱなしにすると、途中でプロセスが終了する可能性があるためです【公式】。待ち時間には上限を付けてください。
 
@@ -418,19 +450,19 @@ flowchart TD
 2. 任意の方式でログインします。
 3. サーバーのログで、公開鍵と `credId`（＝鍵の識別番号）が登録されたことを確認し、値を控えます。
 4. 実行中の端末画面の上部にある **Backup App Data** を押し、**Device to Device** か **Cloud** を選びます。
-5. Tier 1を試す場合は、再インストールの前に **Run > Edit Configurations** の **Launch Options > Launch** を **Nothing** にします。復元前にアプリが起動すると、ログイン画面に進んでしまうためです。
+5. Tier 1を試す場合は、再インストールの前に **Run > Edit Configurations** の **Launch Options > Launch** を **Nothing** にします。復元前にアプリが起動すると、ログイン画面に進んでしまうためです。Tier 2を試す場合は、あらかじめテスト用ビルドでTier 1（`onRestoreFinished()` での背景復元）を無効化しておきます。Tier 1が有効なままだと、手順7の復元時点でログイン済みになり（3.3節）、手順9の起動時にTier 2の鍵取得とサーバー検証が動かず確認できないためです。
 6. 次のコマンドで削除と再インストールをします。
 
-```bash
-# 削除すると端末内のデータと復元キーが消える。古い状態が残ると偽の合格になるため
-adb uninstall com.example.app
-# バックアップ元と同じ署名のAPKを使う。復元キーは署名に紐づくため
-adb install app-debug.apk
-```
+   ```bash
+   # 削除すると端末内のデータと復元キーが消える。古い状態が残ると偽の合格になるため
+   adb uninstall com.example.app
+   # バックアップ元と同じ署名のAPKを使う。復元キーは署名に紐づくため
+   adb install app-debug.apk
+   ```
 
 7. **Restore App Data** を押し、作成したバックアップを選びます。
-8. Logcat（＝Androidのログ表示）で `onRestoreFinished()` が鍵を取得したことを確認します。
-9. アプリを起動し、ホーム画面が出ることと、アカウントが正しいことを確認します。
+8. Tier 1を試す場合は、アプリを起動する前にLogcat（＝Androidのログ表示）で `onRestoreFinished()` が鍵の取得に成功したことを確認します。Tier 2の場合は、あらかじめテスト用ビルドでTier 1を無効化した状態（手順5）でこの手順を飛ばし、先に次の手順でアプリを起動します。
+9. アプリを起動し、ホーム画面が出ることと、アカウントが正しいことを確認します。Tier 2の場合は、この起動時のLogcatとサーバーログで、鍵の取得とサーバー検証が成功したことも確認します。
 
 ### 6.3 コマンドラインで行う場合【公式】
 
@@ -533,6 +565,7 @@ flowchart LR
 
 > ⚠️ **テスト前に仕様として決めること**
 > 公式ガイドには、次の2つの指針があります。
+>
 > - ログアウトで鍵を消すときは、サーバー側の `credId` も無効にする
 > - 移行直後に旧端末をログアウトしても、新端末が使えるように、猶予期間中は公開鍵を有効に保つ
 >
