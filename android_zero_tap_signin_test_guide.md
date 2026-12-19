@@ -1,5 +1,7 @@
 # Android ゼロタップ ログイン（Zero-Tap Sign-In）改修テスト 初学者ガイド
 
+(最終更新日: 2026-12-19)
+
 > **情報基準日**: 2026年12月13日
 > **対象読者**: Androidの認証まわりの改修を、初めてテストする開発者・QAエンジニア
 > **起点となる公式ページ**: [Play Console technical quality requirements](https://support.google.com/googleplay/android-developer/answer/17492799?hl=en)
@@ -355,7 +357,7 @@ Tier 1を使う場合の例です。既存の独自 `BackupAgent` がある場�
 </application>
 ```
 
-> ⚠️ **注意**: `android:allowBackup="true"` を指定すると、アプリデータのバックアップ自体が有効になります。アプリデータのバックアップを有効にしたくない場合でも、Tier 2（起動時の復元）は `allowBackup="true"` なしで動作します（3.4節参照）【公式】。
+> ⚠️ **注意**: `android:allowBackup="true"`（既定値も `true`）の場合、アプリデータのバックアップ自体が有効になります。アプリデータのバックアップを無効にしたい場合は、属性の省略に頼らず明示的に `android:allowBackup="false"` を指定してください。なお、Android 12以降では端末間転送の挙動が端末や設定（`android:dataExtractionRules` など）によって異なる場合があります。`android:allowBackup="false"` にしても、Tier 2（起動時の復元）は動作します（3.4節参照）【公式】。
 
 `onRestoreFinished()` の中では、処理が終わるまで待つ必要があります。非同期で投げっぱなしにすると、途中でプロセスが終了する可能性があるためです【公式】。待ち時間には上限を付けてください。
 

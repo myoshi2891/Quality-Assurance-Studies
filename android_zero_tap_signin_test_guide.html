@@ -6050,10 +6050,13 @@
                         <div class="callout-body">
                             <p>
                                 <strong>注意</strong>:
-                                <code>android:allowBackup="true"</code>
-                                を指定すると、アプリデータのバックアップ自体が有効になります。アプリデータのバックアップを有効にしたくない場合でも、Tier
-                                2（起動時の復元）は
-                                <code>allowBackup="true"</code> なしで動作します（3.4節参照）<span
+                                <code>android:allowBackup="true"</code>（既定値も
+                                <code>true</code>）の場合、アプリデータのバックアップ自体が有効になります。アプリデータのバックアップを無効にしたい場合は、属性の省略に頼らず明示的に
+                                <code>android:allowBackup="false"</code>
+                                を指定してください。なお、Android
+                                12以降では端末間転送の挙動が端末や設定（<code>android:dataExtractionRules</code>
+                                など）によって異なる場合があります。<code>android:allowBackup="false"</code>
+                                にしても、Tier 2（起動時の復元）は動作します（3.4節参照）<span
                                     class="tag tag-official"
                                     >公式</span
                                 >。
@@ -8288,6 +8291,50 @@ adb<span class="w"> </span>shell<span class="w"> </span>bmgr<span class="w"> </s
                                                         class="labelBkg"
                                                         style="
                                                             display: table-cell;
+                                                            white-space: nowrap;
+                                                            line-height: 1.5;
+                                                            max-width: 200px;
+                                                            text-align: center;
+                                                        "
+                                                    >
+                                                        <span class="edgeLabel"
+                                                            ><p>サーバーで失効</p></span
+                                                        >
+                                                    </div></foreignObject
+                                                >
+                                            </g>
+                                        </g>
+                                        <g
+                                            class="edgeLabel"
+                                            transform="translate(380.0390625, 179)"
+                                        >
+                                            <g
+                                                class="label"
+                                                data-id="L_N5_V_N5_N_0"
+                                                transform="translate(-61.3203125, -12)"
+                                            >
+                                                <foreignObject width="122.640625" height="24"
+                                                    ><div
+                                                        xmlns="http://www.w3.org/1999/xhtml"
+                                                        class="labelBkg"
+                                                        style="
+                                                            display: table-cell;
+                                                            white-space: nowrap;
+                                                            line-height: 1.5;
+                                                            max-width: 200px;
+                                                            text-align: center;
+                                                        "
+                                                    >
+                                                        <span class="edgeLabel"
+                                                            ><p>401を受けて削除</p></span
+                                                        >
+                                                    </div></foreignObject
+                                                >
+                                            </g>
+                                        </g>
+                                    </g>
+                                    <g class="nodes">
+                                        <g
                                             class="node default"
                                             id="mmdsvg5-flowchart-N5_N-0"
                                             data-look="classic"
