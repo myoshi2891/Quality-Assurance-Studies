@@ -4,6 +4,7 @@ import './guide.css';
 import NavBar from './NavBar';
 import Section00 from './Section00';
 import Section01 from './Section01';
+import Section02 from './Section02';
 
 export const metadata: Metadata = {
     title: 'ISO/IEC/IEEE 29119-4:2021 テスト技法 ― 初学者向けステップバイステップ解説',
@@ -19,6 +20,7 @@ export default function Page() {
             <main className="main">
                 <Section00 />
                 <Section01 />
+                <Section02 />
             </main>
         </div>
     );
