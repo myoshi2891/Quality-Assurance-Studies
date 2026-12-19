@@ -7464,7 +7464,12 @@ adb<span class="w"> </span>shell<span class="w"> </span>dumpsys<span class="w"> 
                                 <strong>Run &gt; Edit Configurations</strong> の
                                 <strong>Launch Options &gt; Launch</strong> を
                                 <strong>Nothing</strong>
-                                にします。復元前にアプリが起動すると、ログイン画面に進んでしまうためです。
+                                にします。復元前にアプリが起動すると、ログイン画面に進んでしまうためです。Tier
+                                2を試す場合は、あらかじめテスト用ビルドでTier
+                                1（<code>onRestoreFinished()</code>
+                                での背景復元）を無効化しておきます。Tier
+                                1が有効なままだと、手順7の復元時点でログイン済みになり（3.3節）、手順9の起動時にTier
+                                2の鍵取得とサーバー検証が動かず確認できないためです。
                             </p>
                         </li>
                         <li>
@@ -7492,7 +7497,8 @@ adb<span class="w"> </span>install<span class="w"> </span>app-debug.apk</code></
                                 1を試す場合は、アプリを起動する前にLogcat（＝Androidのログ表示）で
                                 <code>onRestoreFinished()</code>
                                 が鍵の取得に成功したことを確認します。Tier
-                                2の場合はこの手順を飛ばし、先に次の手順でアプリを起動します。
+                                2の場合は、あらかじめテスト用ビルドでTier
+                                1を無効化した状態（手順5）でこの手順を飛ばし、先に次の手順でアプリを起動します。
                             </p>
                         </li>
                         <li>
