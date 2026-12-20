@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Updated 2026-12-12
+Updated 2026-12-20
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
