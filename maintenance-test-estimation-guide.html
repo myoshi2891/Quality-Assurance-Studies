@@ -487,6 +487,17 @@
                 color: inherit;
                 font-size: inherit;
             }
+            .visually-hidden:where(:not(:focus-within, :active)) {
+                position: absolute !important;
+                clip-path: inset(50%) !important;
+                overflow: hidden !important;
+                width: 1px !important;
+                height: 1px !important;
+                margin: -1px !important;
+                padding: 0 !important;
+                border: 0 !important;
+                white-space: nowrap !important;
+            }
 
             /* ---------- Q&A ---------- */
             .qa {
@@ -1192,9 +1203,20 @@
                             class="diagram-target"
                             data-id="d0"
                             role="img"
-                            aria-label="Mermaid diagram 1 (flowchart)"
+                            aria-label="保守テスト見積もりの全体フロー（Step 0からStep 9）"
+                            aria-describedby="diagram-desc-d0"
                         ></div>
                     </div>
+                    <p class="visually-hidden" id="diagram-desc-d0">
+                        保守案件の依頼を受けてから、Step 0（前提の確認）、Step
+                        1（変更の分類とサイズ判定）、Step 2（影響分析）、Step
+                        3（テスト範囲と深さの決定）、Step 4（テスト資産の診断）、Step
+                        5（作業分解 WBS）、Step 6（複数手法で三角測量する工数算出）、Step
+                        7（バッファと稼働率の反映）、Step 8（レビューと合意・見積書作成）、Step
+                        9（実績の記録と再見積もり）の順に進む。Step
+                        2で不明点が多い場合はStep 6の見積もり幅を広げ、Step
+                        9の実績は次回のStep 6の見積もりへ反映する。
+                    </p>
                     <h3 id="s0-4">0.4 先に結論：保守テスト見積もりの5原則</h3>
                     <ol>
                         <li>
@@ -1412,9 +1434,13 @@
                             class="diagram-target"
                             data-id="d1"
                             role="img"
-                            aria-label="Mermaid diagram 2 (flowchart)"
+                            aria-label="変更内容から直接影響・間接影響を経て見積もり工数に至る流れ"
+                            aria-describedby="diagram-desc-d1"
                         ></div>
                     </div>
+                    <p class="visually-hidden" id="diagram-desc-d1">
+                        変更内容は、変更した機能自体への直接影響と、呼び出し元・データ・帳票・バッチ・外部IFへの間接影響に分かれる。直接影響は確認テストの範囲を、間接影響は回帰テストの範囲を決め、両方を合わせて見積もり工数を算出する。
+                    </p>
                     <h3 id="s1-6">1.6 テストレベルとテストピラミッド</h3>
                     <p>
                         ISTQB は5つのテストレベル（component、component integration、system、system
@@ -1912,9 +1938,15 @@
                             class="diagram-target"
                             data-id="d2"
                             role="img"
-                            aria-label="Mermaid diagram 3 (flowchart)"
+                            aria-label="保守テスト見積もり手法の選び方フローチャート"
+                            aria-describedby="diagram-desc-d2"
                         ></div>
                     </div>
+                    <p class="visually-hidden" id="diagram-desc-d2">
+                        過去に似た保守案件の実績データがある場合、定期リリース（月次・スプリント）型ならExtrapolation（直近の実績から外挿）を選び、定期リリース型でなければRatio-basedまたは類似案件との比較を選ぶ。実績データがない場合、作業を細かく分解できるならWBSとThree-pointを選ぶ。作業を細かく分解できず影響が読めない場合は、探索的テストが中心ならSession-based（セッション数で見積もり）を、探索的テストが中心でなければWideband
+                        Delphiと広い幅の概算を選ぶ。いずれの手法を選んだ場合も、最終的にStep
+                        6で複数手法による三角測量を行う。
+                    </p>
                     <h3 id="s3-4">3.4 1つの手法に頼らない（三角測量）</h3>
                     <p>
                         McConnell の書籍には「複数のアプローチの併用（Use of Multiple
@@ -2214,9 +2246,13 @@
                             class="diagram-target"
                             data-id="d3"
                             role="img"
-                            aria-label="Mermaid diagram 4 (flowchart)"
+                            aria-label="影響マトリクスに基づく3層のテスト範囲と深さの決定フロー"
+                            aria-describedby="diagram-desc-d3"
                         ></div>
                     </div>
+                    <p class="visually-hidden" id="diagram-desc-d3">
+                        影響マトリクスから、層1（変更箇所の確認テストと新規テスト）、層2（影響範囲のリグレッション）、層3（システム全体のスモーク）の3層に分ける。層1と層2はリスク判定（H・M・L）を行い、Hは手動と自動を組み合わせて詳細に確認、Mは自動テストまたは主要シナリオ、Lはスモークのみまたは理由を記録して対象外とする。層3は本番相当環境で主要フローを確認する。
+                    </p>
                     <p>
                         <strong>リスクに応じた深さの目安</strong>（リスク＝起きやすさ ×
                         影響の大きさ）:
@@ -2311,9 +2347,13 @@
                             class="diagram-target"
                             data-id="d4"
                             role="img"
-                            aria-label="Mermaid diagram 5 (flowchart)"
+                            aria-label="既存テスト資産の診断チャート（パターンAからD）"
+                            aria-describedby="diagram-desc-d4"
                         ></div>
                     </div>
+                    <p class="visually-hidden" id="diagram-desc-d4">
+                        既存の自動テストがあり、安定していて信頼できflakyが少なければパターンA（資産充実：実行と分析が中心で見積もりが安定）、そうでなければパターンD（資産が劣化：テスト修復とflaky調査の工数を加算）となる。既存の自動テストがない場合は手動テスト仕様書の有無を確認し、仕様書があり最新ならパターンB（手動中心：実行コストが大きく回帰は毎回人手）、最新でなければパターンD（仕様書の再確認工数を加算）、仕様書もなければパターンC（資産なし：特性化テストの作成工数を加算）となる。
+                    </p>
                     <div class="table-wrap">
                         <table>
                             <thead>
@@ -2608,9 +2648,13 @@
                             class="diagram-target"
                             data-id="d5"
                             role="img"
-                            aria-label="Mermaid diagram 6 (flowchart)"
+                            aria-label="実績記録と再見積もりの継続的改善サイクル"
+                            aria-describedby="diagram-desc-d5"
                         ></div>
                     </div>
+                    <p class="visually-hidden" id="diagram-desc-d5">
+                        見積もり、テスト実施、実績工数の記録、見積もりと実績の比（velocity）の算出、外れた原因を分析する振り返り、実績データベースの更新の順に進み、次の見積もりへ循環させる。テスト実施中も、節目ごとに残作業を再見積もりして見積もりへ反映する。
+                    </p>
                     <p><strong>やること</strong>:</p>
                     <ol>
                         <li>
@@ -2861,9 +2905,13 @@
                             class="diagram-target"
                             data-id="d6"
                             role="img"
-                            aria-label="Mermaid diagram 7 (pie)"
+                            aria-label="例2における期待値工数の内訳（円グラフ・人時）"
+                            aria-describedby="diagram-desc-d6"
                         ></div>
                     </div>
+                    <p class="visually-hidden" id="diagram-desc-d6">
+                        例2の期待値工数の内訳（単位は人時）は、特性化テスト作成が18.7、手動回帰が13.3、新規テスト設計が11.0、影響分析が8.7、管理が6.9、新規・確認テスト実行が6.7、再テスト用リスクプールが6.0、環境・データ準備が5.0である。
+                    </p>
                     <p>
                         <strong>読み取れること</strong>: 工数の約 3
                         割が「特性化テスト作成」と「影響分析」という<strong>既存資産の不足を補う作業</strong>です。もし既存の自動テストがあれば（パターン
@@ -3158,9 +3206,13 @@ for q in (0.5, 0.8, 0.9, 0.95):
                             class="diagram-target"
                             data-id="d7"
                             role="img"
-                            aria-label="Mermaid diagram 8 (flowchart)"
+                            aria-label="回帰テスト範囲決定のフローチャート"
+                            aria-describedby="diagram-desc-d7"
                         ></div>
                     </div>
+                    <p class="visually-hidden" id="diagram-desc-d7">
+                        変更の影響分析が完了したら、自動回帰テストが十分にあるかを確認する。十分にある場合、全件実行が時間内に終わるなら追加工数の小さい全件実行を行い、終わらないなら変更に関連するテストを選ぶ回帰テスト選択（RTS）を実施し夜間や定期実行で全件を補完する。自動回帰テストが十分にない場合は、リスクベースで手動回帰の対象を選定し、高リスク領域を優先して低リスク領域はスモークのみとする。いずれの経路も、最後に結果を分析し不具合は再テストする。
+                    </p>
                     <h3 id="s7-2">7.2 選択の考え方</h3>
                     <div class="table-wrap">
                         <table>
@@ -3321,9 +3373,13 @@ for q in (0.5, 0.8, 0.9, 0.95):
                             class="diagram-target"
                             data-id="d8"
                             role="img"
-                            aria-label="Mermaid diagram 9 (flowchart)"
+                            aria-label="従来とAI活用時におけるテスト工数配分の変化"
+                            aria-describedby="diagram-desc-d8"
                         ></div>
                     </div>
+                    <p class="visually-hidden" id="diagram-desc-d8">
+                        従来はテスト作成の工数が大、レビューが中であったのに対し、AI活用時はテスト作成の工数が小となり、レビューと検証の工数が大へ移る変化を示す。
+                    </p>
                     <div class="table-wrap">
                         <table>
                             <thead>
@@ -3934,9 +3990,13 @@ for q in (0.5, 0.8, 0.9, 0.95):
                             class="diagram-target"
                             data-id="d9"
                             role="img"
-                            aria-label="Mermaid diagram 10 (flowchart)"
+                            aria-label="保守テスト見積もりの5段階学習ロードマップ"
+                            aria-describedby="diagram-desc-d9"
                         ></div>
                     </div>
+                    <p class="visually-hidden" id="diagram-desc-d9">
+                        Lv1（3点見積もりとWBSを使えるようになる）から、Lv2（影響分析とリスクベースの範囲決定）、Lv3（実績記録とvelocityの算出）、Lv4（複数手法での三角測量とDelphi）、Lv5（回帰テスト選択の最適化とAI活用の係数化）へと段階的に習熟する流れを示す。
+                    </p>
                 </section>
                 <section class="section" id="s11">
                     <h2>11. 演習問題</h2>
@@ -5225,7 +5285,7 @@ D --> E["Lv5 回帰テスト選択の最適化と AI 活用の係数化"]`,
                 }
                 function renderFallback(el, id) {
                     var source = (window.DIAGRAMS && window.DIAGRAMS[id]) || '';
-                    el.removeAttribute('role');
+                    el.setAttribute('role', 'group');
                     el.textContent = '';
 
                     var wrap = document.createElement('div');
@@ -5341,6 +5401,7 @@ D --> E["Lv5 回帰テスト選択の最適化と AI 活用の係数化"]`,
                             el.textContent = '';
                             el.appendChild(svg);
                             el.setAttribute('role', 'img');
+                            svg.setAttribute('aria-hidden', 'true');
                             fit(svg);
                             el.setAttribute('data-rendered', 'ok');
                         } catch (err) {
