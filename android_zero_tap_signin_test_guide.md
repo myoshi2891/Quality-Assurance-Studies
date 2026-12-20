@@ -450,7 +450,7 @@ flowchart TD
 2. 任意の方式でログインします。
 3. サーバーのログで、公開鍵と `credId`（＝鍵の識別番号）が登録されたことを確認し、値を控えます。
 4. 実行中の端末画面の上部にある **Backup App Data** を押し、**Device to Device** か **Cloud** を選びます。
-5. Tier 1を試す場合は、再インストールの前に **Run > Edit Configurations** の **Launch Options > Launch** を **Nothing** にします。復元前にアプリが起動すると、ログイン画面に進んでしまうためです。Tier 2を試す場合は、あらかじめテスト用ビルドでTier 1（`onRestoreFinished()` での背景復元）を無効化しておきます。Tier 1が有効なままだと、手順7の復元時点でログイン済みになり（3.3節）、手順9の起動時にTier 2の鍵取得とサーバー検証が動かず確認できないためです。
+5. Tier 1を試す場合は、再インストールの前に **Run > Edit Configurations** の **Launch Options > Launch** を **Nothing** にします。復元前にアプリが起動すると、ログイン画面に進んでしまうためです。Tier 2を試す場合は、あらかじめ（手順4のバックアップ前に）テスト用ビルドでTier 1（`onRestoreFinished()` での背景復元）を無効化し、あわせてログイン済みセッション（トークン保存先など）をテスト用バックアップから除外する（例: `android:dataExtractionRules` / `android:fullBackupContent` や `noBackupFilesDir` での除外、または `android:allowBackup="false"` にして **Device to Device** でテストする等）などして、復元キーを残したまま復元後のアプリが未ログイン状態を保つようにしておきます。Tier 1が有効なままだと手順7の復元時点でログイン済みになり、また通常のアプリデータ復元でセッションまで引き継がれる場合も手順9の起動時にログイン済みと判定されて（3.3節）、Tier 2の鍵取得とサーバー検証が動かず確認できないためです。
 6. 次のコマンドで削除と再インストールをします。
 
    ```bash
