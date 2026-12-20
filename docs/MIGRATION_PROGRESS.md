@@ -12,10 +12,10 @@ HTML → Next.js App Router 移行の進行状況。セッション終了前に�
 ## 2026-12-20: ISO/IEC/IEEE 29119-4:2021 テスト技法ガイドの移行
 
 - `/iso-29119-4-test-techniques-guide` を ISO カテゴリーへ登録。135 ルート（ホーム＋134 ガイド）、ISO は 30 件へ同期。
-- 導入・位置づけ＋Step 0〜10＋演習問題＋参考ソースURL の全 14 カテゴリーを 1 カテゴリーずつ厳格な TDD（Red コミット → Green 実装・検証 → Green コミット）で移行。28 見出し、13 目次リンク、21 表の全セル、4 Mermaid 図（flowchart 3 件＋stateDiagram-v2 1 件）、2 Python コードブロック（`.tk-*` 構文ハイライト・`.code-line` 行ラップ）、8 インラインコード、4 コールアウト、4 `<details>` 開閉回答、4 `<ul>` リスト、18 外部リンク、全 61 CSS ルールを固定インベントリと一対一照合。Gherkin コードブロックは原本どおり 0 件。
+- 導入・位置づけ＋Step 0〜10＋演習問題＋参考ソースURL の全 14 カテゴリーを 1 カテゴリーずつ厳格な TDD（Red コミット → Green 実装・検証 → Green コミット）で移行。28 見出し、13 目次リンク、21 表の全セル、4 Mermaid 図（flowchart 3 件＋stateDiagram-v2 1 件）、現行ページ 3 Python コードブロック（`.tk-*` 構文ハイライト・`.code-line` 行ラップ、原本アーカイブ・固定インベントリは 2 件を保持）、現行ページ 7 インラインコード（原本アーカイブ・固定インベントリは 8 件を保持。レビュー修正で Step 4 の不正な 1 行 Python スニペットを実行可能な複数行 `def f(x)` ブロックへ置換）、4 コールアウト、4 `<details>` 開閉回答、4 `<ul>` リスト、18 外部リンク、全 61 CSS ルールを固定インベントリ（レビュー補正適用）と一対一照合。Gherkin コードブロックは原本どおり 0 件。
 - `app/iso-29119-4-test-techniques-guide/` に `page.tsx`・`guide.css`・`Section00.tsx`〜`Section13.tsx`・`NavBar.tsx`・`toc.ts`・`Diagram.tsx`・`diagrams.ts`・`PythonCodeBlock.tsx` を配置。260px 固定目次、900px 境界、ダーク配色、ヒーロー装飾、表・注記・`<details>`・Python 構文配色を保持。目次はモーダル境界・Tab 循環・Escape・背景 `inert`・共有スクロールロック・動的免責高さ・スクロールスパイに対応。共有 Mermaid コンポーネントは変更せず、ページ側 `MERMAID_CONFIG`（`theme: "base"`、シングルクォートなし）と `.mermaid-wrapper` / `.statediagram-state` / `.edgeLabel` / `foreignObject` 保護 CSS を適用。
 - 原本は `archive/html-archive/iso/Iso-29119-4-test-techniques-guide.html` と `archive/md-archive/iso/Iso-29119-4-test-techniques-guide.md` へ `git mv`（rename 100%）。SHA-256 一致・Git 追跡・`scripts/generate-iso-29119-4-inventory.mjs --check` 再現性を検証。
-- 検証はすべて `npm` 経由（本番ビルド未実施、目視確認はユーザー担当：`http://localhost:3000/iso-29119-4-test-techniques-guide`）。対象 231 件（3 ファイル、失敗 0）、関連 584 件＋台帳/ISO 同期 29 件、ビルド・サーバー不要の Chromium 原本比較 24 件（5 幅×CSS 2 順序、4 実 SVG×2 幅、5 幅×免責高さ 3 条件＆`<details>` キーボード開閉、Python 2 例のトークン・配色・空白完全一致）、JSX `class=` 漏れ検査、全体 ESLint、PII スキャンがすべて成功。全体 `npm test` は 15,428 件中 15,421 件成功（関連 5 件は同期後に全件解消済み、残 2 件は対象外 `tests/font-display-optional.test.ts` の既存 `@fontsource/source-serif-4` 差分）。
+- 検証はすべて `npm` 経由（本番ビルド未実施、目視確認はユーザー担当：`http://localhost:3000/iso-29119-4-test-techniques-guide`）。対象 231 件（3 ファイル、失敗 0）、関連 584 件＋台帳/ISO 同期 29 件、ビルド・サーバー不要の Chromium 原本比較 24 件（5 幅×CSS 2 順序、4 実 SVG×2 幅、5 幅×免責高さ 3 条件＆`<details>` キーボード開閉、Python 3 例（原本アーカイブ 2 例＋レビュー修正 1 例）のトークン・配色・空白完全一致）、JSX `class=` 漏れ検査、全体 ESLint、PII スキャンがすべて成功。全体 `npm test` は 15,428 件中 15,421 件成功（関連 5 件は同期後に全件解消済み、残 2 件は対象外 `tests/font-display-optional.test.ts` の既存 `@fontsource/source-serif-4` 差分）。
 
 ## 2026-11-15: ISOガイドのフォーカス・末尾追従・移行表の修正
 
@@ -655,8 +655,8 @@ HTML → Next.js App Router 移行の進行状況。セッション終了前に�
 | フィールド | 値 |
 |---|---|
 | 更新日 | Updated 2026-12-20 |
-| 最新 HEAD | `06a9703c` |
-| 最新コミット内容 | `chore(tests): sync ISO route inventory and coverage dashboard for 29119-4`（`/iso-29119-4-test-techniques-guide` 全 14 カテゴリー TDD 移行・アーカイブ・台帳同期） |
+| 最新 HEAD | `c0a13d1e` |
+| 最新コミット内容 | `docs(android): add Android latest SDK beginner guide` |
 | 次の作業 | `/iso-29119-4-test-techniques-guide` の目視確認（ユーザー担当）。ビルド未実施。 |
 | ビルド状態 | npm 経由で対象 231 件（3 ファイル）、関連 584 件、台帳・ISO 統合同期 29 件、Chromium 原本レイアウト比較 24 件、JSX `class=` 漏れ検査、全体 ESLint、PII スキャンが成功。全体 `npm test` は 15,428 件中関連すべて成功（残 2 件は対象外 `tests/font-display-optional.test.ts` の既存 `@fontsource/source-serif-4` 差分）。ビルド未実施、目視確認はユーザー担当。 |
 
@@ -2219,7 +2219,7 @@ HTML 移行とは独立した可視化タスク. プロジェクト自身のテ�
 | `Quality-is-free-guide.html` | `/quality-is-free-guide` | ✅ 紙色テーマ・目次15リンク・全16セクション・6表・Mermaid8図・チェック11項目・参考文献16カード (archive/html-archive/books/) |
 | `Iec-62304-beginner-guide.html` | `/iec-62304-beginner-guide` | ✅ ダーク配色・22セクション・目次50リンク・37表・18図・13注記・30外部リンク (tests/fixtures/source-html/、HTML・MD両方) |
 | `Iec62304-beginner-guide.html` | `/iec62304-beginner-guide` | ✅ 21カテゴリー・58見出し・目次21リンク・34表・18図・注記18件・外部リンク20件・回答7件・49 CSSルール、HTML・MDアーカイブ済み |
-| `Iso-29119-4-test-techniques-guide.html` | `/iso-29119-4-test-techniques-guide` | ✅ 14カテゴリー・28見出し・13目次・21表・4図・Python2例・4注記・4回答・18外部リンク・全61 CSSルール・HTML/MDアーカイブ済み |
+| `Iso-29119-4-test-techniques-guide.html` | `/iso-29119-4-test-techniques-guide` | ✅ 14カテゴリー・28見出し・13目次・21表・4図・現行Python3例／インラインコード7件（原本アーカイブ2例／8件保持）・4注記・4回答・18外部リンク・全61 CSSルール・HTML/MDアーカイブ済み |
 | `Iso-29119-2-test-processes-guide.html` | `/iso-29119-2-test-processes-guide` | ✅ 14カテゴリー・73見出し・55目次・27表・17図・10チェック・全57 CSSルール・HTML/MDアーカイブ済み |
 | `Iso-iec-42005-2025-beginner-guide.html` | `/iso-iec-42005-2025-beginner-guide` | ✅ 17カテゴリー・79見出し・67目次・47表・12図・13チェック・全72 CSSルール・HTML/MDアーカイブ済み |
 | `Iso-33063-fdis-guide.html` | `/iso-33063-fdis-guide` | ✅ 15カテゴリー・51見出し・14目次・24表・9図・全50 CSSルール・HTML/MDアーカイブ済み |
