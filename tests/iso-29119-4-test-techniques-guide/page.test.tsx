@@ -7,6 +7,11 @@ import { load } from 'cheerio';
 import { isTag, type AnyNode } from 'domhandler';
 import postcss from 'postcss';
 import inventory from '../../docs/migration-inventory/iso-29119-4-test-techniques-guide.json';
+import {
+    applyReviewCorrections,
+    REVIEWED_STATEMENT_COVERAGE_PYTHON,
+    reviewedGroupItems,
+} from './review-corrections';
 import { sourceModule } from '../helpers/source-module';
 
 const base = 'app/iso-29119-4-test-techniques-guide';
@@ -50,7 +55,7 @@ export function tree(n: AnyNode): unknown {
 }
 
 export function canonical(html: string, original = false) {
-    const $ = load(html);
+    const $ = load(original ? applyReviewCorrections(html) : html);
     $('script').remove();
     if (original) {
         $('a[href^="http"]').attr('target', '_blank').attr('rel', 'noopener noreferrer');
@@ -230,7 +235,13 @@ describe('all original diagrams', () => {
 });
 
 describe('PythonCodeBlock syntax highlighter', () => {
-    inventory.groups.codeBlocks.items.forEach((html, i) =>
+    const expectedCodeBlocks = reviewedGroupItems(
+        'codeBlocks',
+        inventory.groups.codeBlocks.selector,
+        inventory.groups.codeBlocks.items,
+        inventory.originalBody,
+    );
+    expectedCodeBlocks.forEach((html, i) =>
         it(`code block ${i}: preserves exact text, wraps lines in .code-line, and emits .tk-* tokens`, () => {
             const expectedText = load(html)('code').text();
             const PythonCodeBlock = sourceModule(`${base}/PythonCodeBlock.tsx`)
@@ -241,6 +252,16 @@ describe('PythonCodeBlock syntax highlighter', () => {
             expect($('pre code span[class^="tk-"]').length).toBeGreaterThan(0);
         }),
     );
+
+    it('Section05 statement-coverage callout defines runnable multiline def f(x)', () => {
+        const $ = render('Section05');
+        const callout = $('.callout.warn');
+        expect(callout.find('pre code.language-python').text()).toBe(
+            REVIEWED_STATEMENT_COVERAGE_PYTHON,
+        );
+        expect(callout.text()).not.toContain('y=0; if x>0: y=1; return y');
+        expect(callout.text()).toContain('f(1)');
+    });
 });
 
 describe('sidebar navigation structure', () => {
@@ -301,10 +322,11 @@ describeCategory(13);
 
 describe('fixed ordered inventories (1-to-1 with zero missing or extra)', () => {
     for (const [group, { selector, items }] of Object.entries(inventory.groups)) {
-        it(`${group}: exact count (${items.length}) rejects missing AND extra elements`, () => {
-            expect(render('page')(selector).length).toBe(items.length);
+        const expectedItems = reviewedGroupItems(group, selector, items, inventory.originalBody);
+        it(`${group}: exact count (${expectedItems.length}) rejects missing AND extra elements`, () => {
+            expect(render('page')(selector).length).toBe(expectedItems.length);
         });
-        items.forEach((html, i) =>
+        expectedItems.forEach((html, i) =>
             it(`${group}[${i}]: complete structure, attributes and text`, () => {
                 const actual = render('page')(selector).eq(i);
                 const expected = canonical(html, true)('body').children().first();

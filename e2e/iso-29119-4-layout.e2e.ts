@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { readFileSync, existsSync } from 'node:fs';
 import { transformSync } from 'next/dist/build/swc';
 import { sourceModule } from '../tests/helpers/source-module';
+import { applyReviewCorrections } from '../tests/iso-29119-4-test-techniques-guide/review-corrections';
 import inventory from '../docs/migration-inventory/iso-29119-4-test-techniques-guide.json';
 
 const base = 'app/iso-29119-4-test-techniques-guide';
@@ -115,7 +116,9 @@ for (const width of [390, 768, 900, 901, 1440]) {
             await page.setViewportSize({ width, height: 980 });
             const ref = await page.context().newPage();
             await ref.setViewportSize({ width, height: 980 });
-            await ref.setContent(`<style>${inventory.originalCss}</style>${inventory.originalBody}`);
+            await ref.setContent(
+                `<style>${inventory.originalCss}</style>${applyReviewCorrections(inventory.originalBody)}`,
+            );
             const own = readFileSync(`${base}/guide.css`, 'utf8');
             await page.setContent(
                 `<style>${globals}${order === 'before' ? retained + own : own + retained}</style>${markup()}`,
@@ -300,11 +303,13 @@ for (const width of [390, 768, 900, 901, 1440]) {
     });
 }
 
-test('both Python code blocks preserve original syntax tokens, colors and whitespace', async ({
+test('all Python code blocks preserve original syntax tokens, colors and whitespace', async ({
     page,
 }) => {
     const ref = await page.context().newPage();
-    await ref.setContent(`<style>${inventory.originalCss}</style>${inventory.originalBody}`);
+    await ref.setContent(
+        `<style>${inventory.originalCss}</style>${applyReviewCorrections(inventory.originalBody)}`,
+    );
     const original = readOriginalHtml();
     const start = original.indexOf('var KW =');
     const end = original.indexOf('</script>', start);
@@ -322,8 +327,8 @@ test('both Python code blocks preserve original syntax tokens, colors and whites
             fontStyle: getComputedStyle(s).fontStyle,
         })),
     });
-    expect(await page.locator('pre code.language-python').count()).toBe(2);
-    for (let i = 0; i < 2; i++) {
+    expect(await page.locator('pre code.language-python').count()).toBe(3);
+    for (let i = 0; i < 3; i++) {
         expect(await page.locator('pre code.language-python').nth(i).evaluate(collect)).toEqual(
             await ref.locator('pre code.language-python').nth(i).evaluate(collect),
         );

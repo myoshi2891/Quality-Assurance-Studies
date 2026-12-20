@@ -6,6 +6,12 @@ const GRANT_ACCESS_CODE = `def grant_access(is_admin: bool, is_active: bool, has
         return True
     return False`;
 
+const STATEMENT_COVERAGE_LIMIT_CODE = `def f(x):
+    y = 0
+    if x > 0:
+        y = 1
+    return y`;
+
 /** Category 5: Step 4 — Structure-based test techniques (7 techniques). */
 export default function Section05() {
     return (
@@ -48,8 +54,8 @@ export default function Section05() {
             </p>
             <div className="callout warn">
                 <b className="t">文カバレッジの限界</b>
-                <code>y=0; if x&gt;0: y=1; return y</code> を <code>f(1)</code>{' '}
-                だけで試すと文カバレッジは100%ですが、if
+                <PythonCodeBlock code={STATEMENT_COVERAGE_LIMIT_CODE} />
+                この関数を <code>f(1)</code> だけで試すと文カバレッジは100%ですが、if
                 が偽になる経路は未実施で分岐カバレッジは50%です。
             </div>
             <h3>テスト数の比較（上の例）</h3>
