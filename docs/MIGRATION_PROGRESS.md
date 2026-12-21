@@ -1,6 +1,6 @@
 # Migration Progress
 
-Updated 2026-12-20
+Updated 2026-12-21
 
 HTML → Next.js App Router 移行の進行状況。セッション終了前に必ず更新すること。
 更新手順は `.claude/rules/migration-progress-sync.md` を参照。
@@ -654,9 +654,9 @@ HTML → Next.js App Router 移行の進行状況。セッション終了前に�
 
 | フィールド | 値 |
 |---|---|
-| 更新日 | Updated 2026-12-20 |
-| 最新 HEAD | `c0a13d1e` |
-| 最新コミット内容 | `docs(android): add Android latest SDK beginner guide` |
+| 更新日 | Updated 2026-12-21 |
+| 最新 HEAD | `13be83c9` |
+| 最新コミット内容 | `docs(android): embed SVGs, improve sidebar a11y, and format SDK guide HTML` |
 | 次の作業 | `/iso-29119-4-test-techniques-guide` の目視確認（ユーザー担当）。ビルド未実施。 |
 | ビルド状態 | npm 経由で対象 231 件（3 ファイル）、関連 584 件、台帳・ISO 統合同期 29 件、Chromium 原本レイアウト比較 24 件、JSX `class=` 漏れ検査、全体 ESLint、PII スキャンが成功。全体 `npm test` は 15,428 件中関連すべて成功（残 2 件は対象外 `tests/font-display-optional.test.ts` の既存 `@fontsource/source-serif-4` 差分）。ビルド未実施、目視確認はユーザー担当。 |
 
@@ -2263,7 +2263,9 @@ HTML 移行とは独立した可視化タスク. プロジェクト自身のテ�
 | ツール系（1 ファイル）: `Sonarqube.html` | 未定 | ⏸ ルート登録対象外 | `/sonarqube-intermediate-guide` とは別系統の旧ドキュメント |
 | 新規ガイド系（1 ファイル）: `Ctal-ta-v4-chapter3-testanalysisanddesign-guide.md` | 未定 | ⏸ ルート登録対象外 | 静的ドキュメントとして残置。ルート化の可否は未定 |
 | 新規ガイド系（2 ファイル）: `Swagger.html` / `Swagger.md` | 未定 | ⏸ ルート登録対象外 | Swagger / OpenAPI 入門ガイドの静的ドキュメントとして残置。ルート化の可否は未定 |
-| 新規ガイド系（1 ファイル）: `android-sdk-guide.md` | 未定 | ⏸ ルート登録対象外 | Android 最新 SDK 完全ガイドの静的ドキュメントとして残置。ルート化の可否は未定 |
+| 新規ガイド系（2 ファイル）: `android-sdk-guide.html` / `android-sdk-guide.md` | 未定 | ⏸ ルート登録対象外 | Android 最新 SDK 完全ガイドの静的ドキュメントとして残置。ルート化の可否は未定 |
+| 新規ガイド系（2 ファイル）: `android_zero_tap_signin_test_guide.html` / `android_zero_tap_signin_test_guide.md` | 未定 | ⏸ ルート登録対象外 | Android ゼロタップ ログイン改修テスト初学者ガイドの静的ドキュメントとして残置。ルート化の可否は未定 |
+| 新規ガイド系（2 ファイル）: `maintenance-test-estimation-guide.html` / `maintenance-test-estimation-guide.md` | 未定 | ⏸ ルート登録対象外 | 保守案件のテスト見積もり入門ガイドの静的ドキュメントとして残置。ルート化の可否は未定 |
 | 新規ガイド系（1 ファイル）: `iOS-27-SDK.md` | 未定 | ⏸ ルート登録対象外 | iOS 最新 SDK 入門ガイドの静的ドキュメントとして残置。ルート化の可否は未定 |
 | 追加ガイド系: `Iso-*.html` / `Iso-*.md` | 未定 | ⏸ 未移行の追加ソース | CTAL-TAE第1〜8章は移行・アーカイブ済み。ISO 規格各部などの残存ソース。23009-1:2026、27799:2025、TS 30149:2024、29119-3:2021、9075-1:2023追加原本、40500:2025、19770-1:2017、27031:2025、30173:2023、TR 29119-13:2022、AWI TS 42119-7、42001:2023、29110-5-1-2:2025、2382-15:1999、FDIS 33063、42005:2025、29119-2:2021、29119-4:2021は移行・アーカイブ済み。既存登録ルートと重なる内容は差分を確認して移行方針を決定 |
 
