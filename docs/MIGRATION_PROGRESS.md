@@ -1,6 +1,6 @@
 # Migration Progress
 
-Updated 2026-12-21
+Updated 2026-12-22
 
 HTML → Next.js App Router 移行の進行状況。セッション終了前に必ず更新すること。
 更新手順は `.claude/rules/migration-progress-sync.md` を参照。
@@ -654,9 +654,9 @@ HTML → Next.js App Router 移行の進行状況。セッション終了前に�
 
 | フィールド | 値 |
 |---|---|
-| 更新日 | Updated 2026-12-21 |
-| 最新 HEAD | `13be83c9` |
-| 最新コミット内容 | `docs(android): embed SVGs, improve sidebar a11y, and format SDK guide HTML` |
+| 更新日 | Updated 2026-12-22 |
+| 最新 HEAD | `40393c91` |
+| 最新コミット内容 | `docs(android): fix missing rect opening tag in SDK guide SVG` |
 | 次の作業 | `/iso-29119-4-test-techniques-guide` の目視確認（ユーザー担当）。ビルド未実施。 |
 | ビルド状態 | npm 経由で対象 231 件（3 ファイル）、関連 584 件、台帳・ISO 統合同期 29 件、Chromium 原本レイアウト比較 24 件、JSX `class=` 漏れ検査、全体 ESLint、PII スキャンが成功。全体 `npm test` は 15,428 件中関連すべて成功（残 2 件は対象外 `tests/font-display-optional.test.ts` の既存 `@fontsource/source-serif-4` 差分）。ビルド未実施、目視確認はユーザー担当。 |
 
