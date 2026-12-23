@@ -1,6 +1,6 @@
 # Migration Progress
 
-Updated 2026-12-22
+Updated 2026-12-23
 
 HTML → Next.js App Router 移行の進行状況。セッション終了前に必ず更新すること。
 更新手順は `.claude/rules/migration-progress-sync.md` を参照。
@@ -8,6 +8,13 @@ HTML → Next.js App Router 移行の進行状況。セッション終了前に�
 > **✅ 登録済みガイドの移行完了**: 「移行状況テーブル」に掲載した静的 HTML / Markdown の Next.js App Router への移行が完了しました（合計 135 ルート = ガイドライブラリ index + 134 ガイド）。
 >
 > **⏸ 残存**: プロジェクトルートには App Router に未登録の静的ドキュメントが残っています（内訳は「未移行（プロジェクトルートに残存）」節を参照）。現時点ではルート登録対象外の静的ドキュメントとして扱っており、ルート化の可否は未決定です。
+
+## 2026-12-23: 目次とグローバルメニューの競合、Android SDK ガイドのレビュー修正
+
+- グローバルメニューの上に 29119-4 の目次が重なると、Escape 1 回で両方が閉じていた。`lib/modalOwner.ts` の `claimModal` を追加し、後から開いたモーダルが前のモーダルを閉じて所有権を引き継ぐよう変更。横取りで閉じた側はフォーカスを戻さない。`lib/bodyScrollLock.ts` は変更なし。
+- 対象は Header と 29119-4。33063・42005・29119-2 の目次にも同じ構造が残る（今回のブランチ以前からあり、未変更）。2382 はグローバルメニューを優先する既存の仕様を維持。
+- Android SDK ガイド（Markdown・HTML）: `USSD_ERROR_NOT_ALLOWED`・`REASON_MEMORY_LIMITER` は API 37.2 で追加されたため、Step 2 を `minorApiLevel = 2` へ変更。Step 1 と 7-4 の SDK Platform を `platforms;android-37.2` にし、必要な Android Studio・AGP・Gradle・JDK を公式の対応表に合わせて明記。Step 7 の targetSdk は変更なし。
+- 検証: 全体 15,531 件中 15,528 件成功。失敗 3 件は今回の変更範囲外（`tests/font-display-optional.test.ts` の既存差分 2 件と、`tests/rules/no-absolute-paths.test.ts` の VT/FF の 1 件が 5 秒の制限を超過）。全体 ESLint、変更ファイルの型診断 0 件、Markdown lint が成功。Chromium では 2 幅×2 条件で目次の Escape とフォーカス復帰を確認。Safari、本番ビルド、目視確認は未実施。
 
 ## 2026-12-20: ISO/IEC/IEEE 29119-4:2021 テスト技法ガイドの移行
 
@@ -654,9 +661,9 @@ HTML → Next.js App Router 移行の進行状況。セッション終了前に�
 
 | フィールド | 値 |
 |---|---|
-| 更新日 | Updated 2026-12-22 |
-| 最新 HEAD | `40393c91` |
-| 最新コミット内容 | `docs(android): fix missing rect opening tag in SDK guide SVG` |
+| 更新日 | Updated 2026-12-23 |
+| 最新 HEAD | `6799ed2a` |
+| 最新コミット内容 | `docs(android): compile against API 37.2 for QPR2 constants` |
 | 次の作業 | `/iso-29119-4-test-techniques-guide` の目視確認（ユーザー担当）。ビルド未実施。 |
 | ビルド状態 | npm 経由で対象 231 件（3 ファイル）、関連 584 件、台帳・ISO 統合同期 29 件、Chromium 原本レイアウト比較 24 件、JSX `class=` 漏れ検査、全体 ESLint、PII スキャンが成功。全体 `npm test` は 15,428 件中関連すべて成功（残 2 件は対象外 `tests/font-display-optional.test.ts` の既存 `@fontsource/source-serif-4` 差分）。ビルド未実施、目視確認はユーザー担当。 |
 
