@@ -6,6 +6,7 @@ import './header.css';
 import { usePathname } from 'next/navigation';
 import { NAV_ITEMS, groupByCategory, matchesQuery, type NavCategory } from '../lib/navigation';
 import { acquireBodyScrollLock } from '../lib/bodyScrollLock';
+import { claimModal } from '../lib/modalOwner';
 
 interface HeaderProps {
   className?: string;
@@ -110,8 +111,14 @@ export default function Header({ className }: HeaderProps) {
   useEffect(() => {
     if (!isOpen) return;
     const releaseScrollLock = acquireBodyScrollLock();
+    // 目次など別のモーダルが開いたら閉じる。フォーカスは新しいモーダルに委ねる。
+    const releaseModal = claimModal(() => {
+      restoreFocusRef.current = false;
+      setIsOpen(false);
+    });
     searchRef.current?.focus();
     return () => {
+      releaseModal();
       releaseScrollLock();
       // Escape / オーバーレイなど遷移を伴わない閉じ方では、
       // フォーカスを起点のハンバーガーへ戻す（キーボード操作の迷子を防ぐ）。

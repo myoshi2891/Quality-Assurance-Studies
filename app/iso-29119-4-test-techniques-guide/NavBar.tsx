@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { TOC_ITEMS } from './toc';
 import { acquireBodyScrollLock } from '../../lib/bodyScrollLock';
+import { claimModal } from '../../lib/modalOwner';
 
 /** Render the fixed sidebar TOC and responsive mobile drawer with keyboard and scroll-spy support. */
 export default function NavBar() {
@@ -63,11 +64,13 @@ export default function NavBar() {
             current = current.parentElement;
         }
         const releaseScrollLock = acquireBodyScrollLock();
+        const releaseModal = claimModal(() => setOpen(false));
         app?.classList.add('nav-open');
         nav.current?.querySelector<HTMLAnchorElement>('a')?.focus();
         return () => {
             app?.classList.remove('nav-open');
             background.forEach((element) => element.removeAttribute('inert'));
+            releaseModal();
             releaseScrollLock();
         };
     }, [mobile, open]);
