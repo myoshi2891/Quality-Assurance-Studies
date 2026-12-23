@@ -10,6 +10,7 @@ import { render, screen, cleanup, fireEvent, within } from '@testing-library/rea
 import Header from '../../components/Header';
 import Nav33063 from '../../app/iso-33063-fdis-guide/NavBar';
 import Nav2382 from '../../app/iso-iec-2382-15-guide/NavBar';
+import Nav29119Part4 from '../../app/iso-29119-4-test-techniques-guide/NavBar';
 
 afterEach(() => {
   cleanup();
@@ -397,5 +398,52 @@ it('2382: global drawer owns Tab and Escape while the TOC remains open', () => {
   } finally {
     r.unmount();
     window.matchMedia = matchMedia;
+  }
+});
+
+it('29119-4: opening the TOC takes modal ownership from the global menu', () => {
+  const matchMedia = window.matchMedia;
+  const overflow = document.body.style.overflow;
+  window.matchMedia = (() => ({ matches: true, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
+  document.body.style.overflow = 'auto';
+  const r = render(<><Header /><div className="iso29119-4-page"><Nav29119Part4 /><main className="main" /></div></>);
+  // 失敗時に DOM ツリー全体が出力されないよう、要素ではなく真偽値で比較する
+  const globalMenuOpen = () => document.getElementById('global-nav-panel') !== null;
+  const tocOpen = () => r.container.querySelector('[role="dialog"][aria-label="目次"]') !== null;
+  try {
+    const globalToggle = r.getByRole('button', { name: 'ガイドを探す' });
+    const tocToggle = r.container.querySelector<HTMLButtonElement>('#tg')!;
+    fireEvent.click(globalToggle);
+    expect(globalMenuOpen()).toBe(true);
+
+    // 目次を開くとグローバルメニューは閉じ、フォーカスとスクロールロックは目次が引き継ぐ
+    fireEvent.click(tocToggle);
+    expect(globalMenuOpen()).toBe(false);
+    expect(tocOpen()).toBe(true);
+    expect(document.activeElement === r.container.querySelector('#sb a')).toBe(true);
+    expect(document.body.style.overflow).toBe('hidden');
+
+    // Escape 1 回で閉じるのは目次だけで、フォーカスは目次ボタンへ戻る
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(tocOpen()).toBe(false);
+    expect(document.activeElement === tocToggle).toBe(true);
+    expect(document.body.style.overflow).toBe('auto');
+
+    // 横取りで閉じた後も、次に Escape で閉じたときはハンバーガーへフォーカスが戻る
+    fireEvent.click(globalToggle);
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(globalMenuOpen()).toBe(false);
+    expect(document.activeElement === globalToggle).toBe(true);
+
+    // 逆順でも占有者は常に 1 つ
+    fireEvent.click(tocToggle);
+    fireEvent.click(globalToggle);
+    expect(tocOpen()).toBe(false);
+    expect(globalMenuOpen()).toBe(true);
+    expect(document.body.style.overflow).toBe('hidden');
+  } finally {
+    r.unmount();
+    window.matchMedia = matchMedia;
+    document.body.style.overflow = overflow;
   }
 });
