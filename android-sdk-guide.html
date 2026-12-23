@@ -1091,7 +1091,7 @@
                         </div>
                         <div class="m">
                             <div class="k">最終更新日</div>
-                            <div class="v">2026年12月12日</div>
+                            <div class="v">2026年12月23日</div>
                         </div>
                         <div class="m">
                             <div class="k">最新の確認内容</div>
@@ -6761,9 +6761,9 @@
 
 <span class="tk-c"># 3. SDK のパッケージ一覧を確認する（Platform-Tools と Platform の最新版を確認できる）</span>
 <span class="tk-f">sdkmanager</span> <span class="tk-fl">--list</span>
-<span class="tk-c"># 4. Platform-Tools と Android 17 の SDK Platform をインストールする</span>
+<span class="tk-c"># 4. Platform-Tools と Android 17 QPR2（API 37.2）の SDK Platform をインストールする</span>
 <span class="tk-c">#    パッケージ名は sdkmanager --list の出力で確認すること</span>
-<span class="tk-f">sdkmanager</span> <span class="tk-s">"platform-tools"</span> <span class="tk-s">"platforms;android-37"</span>
+<span class="tk-f">sdkmanager</span> <span class="tk-s">"platform-tools"</span> <span class="tk-s">"platforms;android-37.2"</span>
 <span class="tk-c"># 5. QR コードでワイヤレスペアリングする（Platform-Tools 37.0.3 以降）</span>
 <span class="tk-f">adb</span> pair <span class="tk-fl">--qr</span></code></pre>
                 <h3 id="7-5-更新フロー">7-5. 更新フロー</h3>
@@ -10106,7 +10106,7 @@ dependencyResolutionManagement {
                     </li>
                     <li>
                         「SDK Platforms」で
-                        <strong>Android 17（API 37）</strong> にチェックして入れます。
+                        <strong>Android SDK Platform 37.2（Android 17 QPR2）</strong> にチェックして入れます。
                     </li>
                 </ol>
                 <div class="callout warn">
@@ -10118,16 +10118,33 @@ dependencyResolutionManagement {
                 </div>
                 <h3 id="step-2-compilesdk-を-37-にする">Step 2. compileSdk を 37 にする</h3>
                 <pre class="kotlin" data-lang="kotlin"><code>android {
-    compileSdk = <span class="tk-n">37</span> <span class="tk-c">// targetSdk はまだ変更しない</span>
+    compileSdk {
+        version = release(<span class="tk-n">37</span>) {
+            minorApiLevel = <span class="tk-n">2</span> <span class="tk-c">// Android 17 QPR2（API 37.2）</span>
+        }
+    }
+    <span class="tk-c">// targetSdk はまだ変更しない</span>
 }</code></pre>
                 <p>
-                    <code>compileSdk = 37</code> を設定してビルドするには、Compose を使わない View
+                    Step 4 の <code>USSD_ERROR_NOT_ALLOWED</code> と Step 8 の
+                    <code>REASON_MEMORY_LIMITER</code> は、<strong
+                        >API 37.2 で追加された定数</strong
+                    >です。<code>compileSdk = 37</code>（API 37.0）のままではコードから参照できません。Step
+                    3 で QPR2 のエミュレータを選んでも、compileSdk は変わりません。
+                </p>
+                <p>
+                    この設定でビルドするには、Compose を使わない View
                     ベースのアプリを含む<strong>すべてのアプリ</strong>で、事前に
-                    <strong>AGP 9.1.1 以上</strong>および<strong
-                        >選択した AGP が要求する最小版以上の Gradle</strong
-                    >（AGP 9.1.1 では 9.3.1 以上、より新しい AGP を使う場合はその最小要件以上）と
-                    <strong>JDK 17 以上</strong
-                    >であることを確認してから進めます。ここでの目的は「<strong
+                    <strong>Android Studio Quail 4（2026.1.4）以上</strong>、<strong
+                        >AGP 9.4.0 以上</strong
+                    >、<strong>選択した AGP が要求する最小版以上の Gradle</strong>（AGP 9.4 では 9.6.0
+                    以上）、<strong>JDK 17 以上</strong>であることを確認してから進めます（<a
+                        href="https://developer.android.com/build/releases/about-agp"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        >API レベルごとの最小ツールバージョン</a
+                    >）。<a href="#10-4-agp-と-compose-の組み合わせ早見表">10-4 章</a>の AGP 9.1.1
+                    は、API 37.0 でビルドする場合の下限です。ここでの目的は「<strong
                         >新しい API を参照できる状態</strong
                     >にして、ビルドが通ること」の確認です。
                 </p>

@@ -1,6 +1,6 @@
 # Android 最新 SDK 完全ガイド（初学者向け・2026年12月3日時点）
 
-(最終更新日: 2026-12-12)
+(最終更新日: 2026-12-23)
 
 > **このガイドの目的**
 > Android の「最新 SDK」とは何か、いま何が最新なのか、アプリ開発者は何をすればよいのかを、ステップバイステップで理解できるようにします。
@@ -455,9 +455,9 @@ adb devices
 # 3. SDK のパッケージ一覧を確認する（Platform-Tools と Platform の最新版を確認できる）
 sdkmanager --list
 
-# 4. Platform-Tools と Android 17 の SDK Platform をインストールする
+# 4. Platform-Tools と Android 17 QPR2（API 37.2）の SDK Platform をインストールする
 #    パッケージ名は sdkmanager --list の出力で確認すること
-sdkmanager "platform-tools" "platforms;android-37"
+sdkmanager "platform-tools" "platforms;android-37.2"
 
 # 5. QR コードでワイヤレスペアリングする（Platform-Tools 37.0.3 以降）
 adb pair --qr
@@ -674,7 +674,7 @@ flowchart TD
 
 1. Android Studio を最新の Stable（Rabbit 2）に更新します。
 2. SDK Manager を開き、「SDK Tools」で **Platform-Tools（37.0.3）**、**Command-line Tools**、**Build-Tools** を最新にします。
-3. 「SDK Platforms」で **Android 17（API 37）** にチェックして入れます。
+3. 「SDK Platforms」で **Android SDK Platform 37.2（Android 17 QPR2）** にチェックして入れます。
 
 > 重要: SDK Platform リリースノートの注意書きにあるとおり、新しい Android システムコンポーネントを表示させるには、先に最新の**コマンドラインツール**を入れてください。
 
@@ -682,11 +682,18 @@ flowchart TD
 
 ```kotlin
 android {
-    compileSdk = 37   // targetSdk はまだ変更しない
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2   // Android 17 QPR2（API 37.2）
+        }
+    }
+    // targetSdk はまだ変更しない
 }
 ```
 
-`compileSdk = 37` を設定してビルドするには、Compose を使わない View ベースのアプリを含む**すべてのアプリ**で、事前に **AGP 9.1.1 以上**および**選択した AGP が要求する最小版以上の Gradle**（AGP 9.1.1 では 9.3.1 以上、より新しい AGP を使う場合はその最小要件以上）と **JDK 17 以上**であることを確認してから進めます。ここでの目的は「**新しい API を参照できる状態**にして、ビルドが通ること」の確認です。
+Step 4 の `USSD_ERROR_NOT_ALLOWED` と Step 8 の `REASON_MEMORY_LIMITER` は、**API 37.2 で追加された定数**です。`compileSdk = 37`（API 37.0）のままではコードから参照できません。Step 3 で QPR2 のエミュレータを選んでも、compileSdk は変わりません。
+
+この設定でビルドするには、Compose を使わない View ベースのアプリを含む**すべてのアプリ**で、事前に **Android Studio Quail 4（2026.1.4）以上**、**AGP 9.4.0 以上**、**選択した AGP が要求する最小版以上の Gradle**（AGP 9.4 では 9.6.0 以上）、**JDK 17 以上**であることを確認してから進めます（<a href="https://developer.android.com/build/releases/about-agp" target="_blank" rel="noopener noreferrer">API レベルごとの最小ツールバージョン</a>）。[10-4 章](#10-4-agp-と-compose-の組み合わせ早見表)の AGP 9.1.1 は、API 37.0 でビルドする場合の下限です。ここでの目的は「**新しい API を参照できる状態**にして、ビルドが通ること」の確認です。
 
 > **Compose 1.12 を使う場合**: BOM の指定など Compose 固有の導入手順は [10-2 章](#10-2-compose-112-の導入手順) および [10-4 章](#10-4-agp-と-compose-の組み合わせ早見表) を参照してください。
 
