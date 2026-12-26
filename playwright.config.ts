@@ -36,7 +36,8 @@ export default defineConfig({
   ],
   webServer: {
     command: 'bun run build && bun run start',
-    // 既定のビルドは公開対象だけを含むため、開発環境専用のガイドも検証できるよう全画面でビルドする
+    // 既定のビルドは公開対象だけを含むため、開発環境専用のガイドも検証できるよう全画面でビルドする。
+    // 成果物は .next/all に分かれ、公開用の .next は上書きしない（next.config.ts）
     env: { GUIDE_SCOPE: 'all' },
     url: 'http://127.0.0.1:3000',
     reuseExistingServer: !process.env.CI,

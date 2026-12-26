@@ -19,10 +19,14 @@ function resolveGuideScope(phase: string): GuideScope {
 
 export default function nextConfig(phase: string): NextConfig {
   const scope = resolveGuideScope(phase);
+  // 全画面のビルドを公開用の成果物と分け、後の next start が開発環境専用のガイドを配信しないようにする。
+  // build と start の両方がこの設定を読むため、同じ GUIDE_SCOPE なら同じ出力先になる。
+  const isFullBuild = scope === "all" && phase !== PHASE_DEVELOPMENT_SERVER;
   return {
     reactStrictMode: true,
-    // 本番ビルドの型検査は tests/ を除いた設定で行う（tsconfig.build.json 参照）。
-    typescript: { tsconfigPath: "tsconfig.build.json" },
+    distDir: isFullBuild ? ".next/all" : ".next",
+    // 本番ビルドの型検査は tests/ を除いた設定で行う（各 tsconfig のコメント参照）。
+    typescript: { tsconfigPath: isFullBuild ? "tsconfig.build.all.json" : "tsconfig.build.json" },
     // page.dev.tsx は範囲が all のときだけルートになる。public では読み込まれず、成果物に残らない。
     pageExtensions: scope === "all" ? ["dev.tsx", ...PAGE_EXTENSIONS] : PAGE_EXTENSIONS,
     // ナビゲーションの絞り込み（lib/navigation.ts）にも同じ範囲を渡し、ルートとの食い違いを防ぐ。
