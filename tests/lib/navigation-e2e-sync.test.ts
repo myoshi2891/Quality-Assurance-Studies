@@ -3,6 +3,7 @@ import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { PHASE_DEVELOPMENT_SERVER, PHASE_PRODUCTION_BUILD, PHASE_PRODUCTION_SERVER } from 'next/constants';
 import { createValidFileMatcher } from 'next/dist/server/lib/find-page-file';
+import ts from 'typescript';
 import nextConfig from '../../next.config';
 import { DEV_ONLY_HREFS, selectVisible } from '../../lib/guide-visibility';
 import { NAV_ITEMS } from '../../lib/navigation';
@@ -124,6 +125,19 @@ describe('guide publication scope', () => {
     [PHASE_DEVELOPMENT_SERVER, 'all', '.next'],
   ])('keeps the %s output with GUIDE_SCOPE=%s in %s', (phase, requested, expected) => {
     expect(configFor(phase, requested).distDir).toBe(expected);
+  });
+
+  // 別の出力先に残った古い型を検査すると、ページの改名後にビルドが失敗する
+  it.each([undefined, 'all'])('type-checks only its own generated types with GUIDE_SCOPE=%s', (requested) => {
+    const { distDir, typescript } = configFor(PHASE_PRODUCTION_BUILD, requested);
+    const root = join(import.meta.dir, '../..');
+    const { config, error } = ts.readConfigFile(join(root, typescript?.tsconfigPath ?? ''), ts.sys.readFile);
+    expect(error).toBeUndefined();
+    // include を省いた設定は継承元の tsconfig.json の値を使う
+    const include: string[] = config.include ?? ts.readConfigFile(join(root, 'tsconfig.json'), ts.sys.readFile).config.include;
+    // <distDir>/dev は Next.js 自身が型検査から除く
+    const generated = include.filter((glob) => glob.startsWith('.next/') && glob !== `${distDir}/dev/types/**/*.ts`);
+    expect(generated).toEqual([`${distDir}/types/**/*.ts`]);
   });
 
   it('serves every registered route from the development server', () => {
