@@ -192,6 +192,10 @@ describe('guide publication scope', () => {
       ['is empty', '{}'],
       ['is not valid JSON', '{'],
       ['is not an object', 'null'],
+      ['is an array of routes', '["/"]'],
+      ['is an array containing null', '[null]'],
+      ['has a null route', '{"/page":"/","/quality-is-free-guide/page":null}'],
+      ['has a route without a leading slash', '{"/page":"/","/quality-is-free-guide/page":"quality-is-free-guide"}'],
     ])('refuses a build whose route manifest %s', async (_, manifest) => {
       const artifact = { BUILD_ID: 'test-build', ...(manifest !== undefined && { [MANIFEST]: manifest }) };
       expect(await start(artifact, PHASE_PRODUCTION_SERVER)).toThrow(MANIFEST);
