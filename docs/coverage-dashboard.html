@@ -985,7 +985,7 @@ table.istqb .status[data-st="gap"] { background: rgba(252, 129, 129, 0.12); colo
   <!-- ====================== KPI ====================== -->
   <section class="mc-kpi" aria-label="主要指標">
     <article class="kpi" data-tone="cyan">
-      <div class="kpi-num" id="kpi-total-files">304<span class="unit">files</span></div>
+      <div class="kpi-num" id="kpi-total-files">305<span class="unit">files</span></div>
       <div class="kpi-lbl">Inventory Files Total</div>
       <p class="kpi-desc">ユニットは Bun test runner + @testing-library/react + happy-dom、E2E / a11y は @playwright/test + axe-core 構成。Vitest / Jest は未導入。</p>
     </article>
@@ -1058,7 +1058,7 @@ table.istqb .status[data-st="gap"] { background: rgba(252, 129, 129, 0.12); colo
 
   <!-- ====================== INVENTORY ====================== -->
   <section class="mc-section" aria-labelledby="h-inv">
-    <h2 id="h-inv">Existing Test Inventory <span class="num" id="inv-total">304 files</span></h2>
+    <h2 id="h-inv">Existing Test Inventory <span class="num" id="inv-total">305 files</span></h2>
     <p class="lede">現存するテストファイルの完全リスト。グループをクリックして展開すると個別ファイルパスを表示します。</p>
 
     <div class="inventory-grid">
@@ -1086,7 +1086,7 @@ table.istqb .status[data-st="gap"] { background: rgba(252, 129, 129, 0.12); colo
       <details class="inv" open>
         <summary>
           <span>Script Utility Tests</span>
-          <span class="inv-count" id="inv-count-scripts">5 files</span>
+          <span class="inv-count" id="inv-count-scripts">6 files</span>
         </summary>
         <ul id="inv-scripts"></ul>
       </details>
@@ -1716,7 +1716,8 @@ const DATA = {
     "tests/scripts/fix-fences.test.ts",
     "tests/scripts/format-markdown.test.ts",
     "tests/scripts/html-to-tsx.test.ts",
-    "tests/scripts/validate-fences.test.ts"
+    "tests/scripts/validate-fences.test.ts",
+    "tests/scripts/verify-public-build.test.ts"
   ],
   "e2e": [
     "e2e/iso-29119-4-layout.e2e.ts",

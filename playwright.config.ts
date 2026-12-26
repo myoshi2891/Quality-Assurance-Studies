@@ -36,6 +36,8 @@ export default defineConfig({
   ],
   webServer: {
     command: 'bun run build && bun run start',
+    // 既定のビルドは公開対象だけを含むため、開発環境専用のガイドも検証できるよう全画面でビルドする
+    env: { GUIDE_SCOPE: 'all' },
     url: 'http://127.0.0.1:3000',
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,
