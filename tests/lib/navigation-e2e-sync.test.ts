@@ -112,6 +112,20 @@ describe('guide publication scope', () => {
     expect(configFor(phase, requested).env?.NEXT_PUBLIC_GUIDE_SCOPE).toBe(expected);
   });
 
+  // 全画面のビルドを .next に残すと、次の next start が開発環境専用のガイドを配信してしまう
+  it.each([
+    [PHASE_PRODUCTION_BUILD, undefined, '.next'],
+    [PHASE_PRODUCTION_SERVER, undefined, '.next'],
+    [PHASE_PRODUCTION_BUILD, 'ALL', '.next'],
+    [PHASE_PRODUCTION_BUILD, 'all', '.next/all'],
+    [PHASE_PRODUCTION_SERVER, 'all', '.next/all'],
+    // 開発サーバーは Next.js が .next/dev へ分けるため、範囲によらず既定のまま使う
+    [PHASE_DEVELOPMENT_SERVER, undefined, '.next'],
+    [PHASE_DEVELOPMENT_SERVER, 'all', '.next'],
+  ])('keeps the %s output with GUIDE_SCOPE=%s in %s', (phase, requested, expected) => {
+    expect(configFor(phase, requested).distDir).toBe(expected);
+  });
+
   it('serves every registered route from the development server', () => {
     const routes = discoveredRoutes(configFor(PHASE_DEVELOPMENT_SERVER).pageExtensions);
     expect(routes).toEqual(NAV_ITEMS.map((item) => item.href).sort());
