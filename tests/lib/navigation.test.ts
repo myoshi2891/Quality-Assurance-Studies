@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'bun:test';
+import { DEV_ONLY_HREFS, selectVisible } from '../../lib/guide-visibility';
 import {
   NAV_ITEMS,
   groupByCategory,
@@ -519,4 +520,45 @@ it('registers ISO/IEC 30173:2023 under ISO', () => {
 
 it('registers ISO/IEC TR 29119-13 biometric testing under ISO', () => {
   expect(NAV_ITEMS.find(item => item.href === '/iso-iec-tr-29119-13-guide')).toEqual({ href: '/iso-iec-tr-29119-13-guide', label: 'ISO/IEC TR 29119-13 生体認証テストガイド', description: '生体認証の性能指標・全品質特性・リスクベースドテストと29119シリーズの適用を学ぶ。', category: 'iso' });
+});
+
+describe('selectVisible', () => {
+  it.each([undefined, 'all', ''])('returns every guide in order for scope %p', (scope) => {
+    expect(selectVisible(NAV_ITEMS, scope)).toEqual(NAV_ITEMS);
+  });
+
+  it('removes only the dev-only guides from the public scope and keeps the order', () => {
+    const visible = selectVisible(NAV_ITEMS, 'public');
+    expect(visible).toEqual(NAV_ITEMS.filter((item) => !DEV_ONLY_HREFS.includes(item.href)));
+    expect(visible).toHaveLength(NAV_ITEMS.length - DEV_ONLY_HREFS.length);
+  });
+
+  it('drops the books category from the public index because all of its guides are dev-only', () => {
+    const categories = groupByCategory(selectVisible(NAV_ITEMS, 'public')).map((group) => group.category);
+    expect(categories).toEqual(CATEGORY_ORDER.filter((category) => category !== 'books-practices'));
+  });
+});
+
+describe('NAV_ITEMS under a build scope', () => {
+  // NAV_ITEMS は読み込み時に確定するため、クエリ付き import で別インスタンスとして評価する
+  const loadNavigation = async (scope: 'all' | 'public'): Promise<readonly NavItem[]> => {
+    const original = process.env.NEXT_PUBLIC_GUIDE_SCOPE;
+    process.env.NEXT_PUBLIC_GUIDE_SCOPE = scope;
+    try {
+      const specifier = `../../lib/navigation?scope=${scope}`;
+      const loaded: { NAV_ITEMS: readonly NavItem[] } = await import(specifier);
+      return loaded.NAV_ITEMS;
+    } finally {
+      if (original === undefined) delete process.env.NEXT_PUBLIC_GUIDE_SCOPE;
+      else process.env.NEXT_PUBLIC_GUIDE_SCOPE = original;
+    }
+  };
+
+  it('exposes only published guides to the header and the index in a public build', async () => {
+    expect(await loadNavigation('public')).toEqual(selectVisible(NAV_ITEMS, 'public'));
+  });
+
+  it('exposes every guide when the scope is all', async () => {
+    expect(await loadNavigation('all')).toEqual(NAV_ITEMS);
+  });
 });
