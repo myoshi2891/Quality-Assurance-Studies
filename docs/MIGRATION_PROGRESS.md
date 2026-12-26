@@ -9,9 +9,17 @@ HTML → Next.js App Router 移行の進行状況。セッション終了前に�
 >
 > **⏸ 残存**: プロジェクトルートには App Router に未登録の静的ドキュメントが残っています（内訳は「未移行（プロジェクトルートに残存）」節を参照）。現時点ではルート登録対象外の静的ドキュメントとして扱っており、ルート化の可否は未決定です。
 
+## 2026-12-26: 公開用の起動での成果物の検査
+
+- 公開範囲の `next start` は、`.next` のルート一覧（`app-path-routes-manifest.json`）に `DEV_ONLY_HREFS` のガイドが 1 件でもあれば起動を中止する。従来は、出力先を分ける前の全画面ビルドが `.next` に残っていると、更新後の `bun run start` がそのまま配信していた。一覧が欠落・破損した成果物も拒否する。検査は `next.config.ts` の `assertPublicArtifact` で行うため、`bunx next start` も対象になる。
+- 中止された場合は `bun run build` で再ビルドする。ビルド、開発サーバー、`GUIDE_SCOPE=all` の起動は検査しない。
+- 設定ファイルを読まない起動は検査されない。`.next/standalone/server.js` を直接起動する場合と Docker で公開する場合は、更新後に必ず再ビルドする（Docker は `make build` の後に `make up`。`make up` だけでは既存のイメージを使う）。
+- `next.config.ts` が `lib/guide-visibility.ts` を相対 import するため、`next` のコマンドはプロジェクトルートで実行する（Next.js はカレントディレクトリを基準に解決する）。
+- 検証: 全体 15,524 件（258 ファイル）中 15,522 件が成功し、失敗は既存の `tests/font-display-optional.test.ts` の 2 件のみ。全体 ESLint と両方のビルド用 tsconfig の型検査が成功。最小の Next.js アプリで、公開範囲の導入前の設定で作った成果物が修正前は配信され、修正後は終了コード 1 で起動しないこと、再ビルド後は公開分だけを配信すること、`GUIDE_SCOPE=all` の起動が従来どおり動くことを確認。本リポジトリの本番ビルドと E2E は未実施。
+
 ## 2026-12-26: 全画面ビルドの出力先の分離
 
-- `GUIDE_SCOPE=all` のビルドは `.next/all` へ出力し、公開用の `.next` を上書きしない。従来は E2E の後に `bun run start` を実行すると、開発環境専用の 29 ガイドを配信し得た。`next.config.ts` の `distDir` を build と start の両方が読むため、範囲を指定しない `start` は常に公開用の成果物を使い、公開用のビルドがなければ起動に失敗する。開発サーバーは従来どおり `.next/dev`。
+- `GUIDE_SCOPE=all` のビルドは `.next/all` へ出力し、公開用の `.next` を上書きしない。従来は E2E の後に `bun run start` を実行すると、開発環境専用の 29 ガイドを配信し得た。`next.config.ts` の `distDir` を build と start の両方が読むため、範囲を指定しない `start` は `.next` の成果物を使い、ビルドがなければ起動に失敗する（中身は前節の検査で確認する）。開発サーバーは従来どおり `.next/dev`。
 - 公開用のビルドを実行すると `.next/all` も消えるため、全画面で起動する前に再ビルドする。
 - 全画面ビルドの型検査は `tsconfig.build.all.json` を使う。`.next/types` に残った公開用の型を検査すると、`page.tsx` と `page.dev.tsx` の間で改名した後に失敗するため、自身の型だけを対象にする。
 - 検証: 全体 15,510 件（258 ファイル）中 15,507 件が成功。失敗は既存の `tests/font-display-optional.test.ts` の 2 件と、5 秒の制限時間を超えた `tests/rules/no-absolute-paths.test.ts` の 1 件（制限を 30 秒にすると成功）。全体 ESLint と両方のビルド用 tsconfig の型検査が成功。同じ設定ファイルを使う最小の Next.js アプリで、実際の build と start の配信範囲を確認。本リポジトリの本番ビルドと E2E は未実施。
@@ -677,10 +685,10 @@ HTML → Next.js App Router 移行の進行状況。セッション終了前に�
 | フィールド | 値 |
 |---|---|
 | 更新日 | Updated 2026-12-26 |
-| 最新 HEAD | `5b20e66c` |
-| 最新コミット内容 | `fix(build): keep full-scope builds out of the public output directory` |
+| 最新 HEAD | `83c34004` |
+| 最新コミット内容 | `fix(build): refuse to publicly start artifacts with dev-only guides` |
 | 次の作業 | `dev` の push、PR の CI（ビルドと公開ルートの検査）の確認、マージ後の本番デプロイで公開 106 ルートになったことの確認（ユーザー担当）。`/iso-29119-4-test-techniques-guide` の目視確認（ユーザー担当）。 |
-| ビルド状態 | 全体 15,510 件（258 ファイル）中 15,507 件が成功（残 3 件は `tests/font-display-optional.test.ts` の既存 `@fontsource/source-serif-4` 差分 2 件と、`tests/rules/no-absolute-paths.test.ts` の制限時間超過 1 件）。全体 ESLint、Markdown lint、PII スキャンが成功。本番ビルドは未実施で、CI の Build と `scripts/verify-public-build.mjs` で確認する。 |
+| ビルド状態 | 全体 15,524 件（258 ファイル）中 15,522 件が成功（残 2 件は `tests/font-display-optional.test.ts` の既存 `@fontsource/source-serif-4` 差分）。全体 ESLint、Markdown lint、PII スキャンが成功。本番ビルドは未実施で、CI の Build と `scripts/verify-public-build.mjs` で確認する。 |
 
 ## 2026-10-25: Testing Computer Software入門ガイドの移行
 
