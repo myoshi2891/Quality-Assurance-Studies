@@ -20,6 +20,13 @@ function resolveGuideScope(phase: string): GuideScope {
   return phase === PHASE_DEVELOPMENT_SERVER ? "all" : "public";
 }
 
+/** next build が書き出すルート一覧（ページのファイル → "/" で始まるルート）として、全項目が読めるかを判定する。 */
+function isRouteManifest(value: unknown): value is Record<string, string> {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const routes: unknown[] = Object.values(value);
+  return routes.length > 0 && routes.every((route) => typeof route === "string" && route.startsWith("/"));
+}
+
 /**
  * 公開用に起動する成果物へ、開発環境専用のガイドが含まれていないことを確認する。
  *
@@ -39,9 +46,9 @@ function assertPublicArtifact(distDir: string): void {
   } catch (cause) {
     throw new Error(unreadable, { cause });
   }
-  const routes: unknown[] = typeof manifest === "object" && manifest !== null ? Object.values(manifest) : [];
-  if (routes.length === 0) throw new Error(unreadable);
+  if (!isRouteManifest(manifest)) throw new Error(unreadable);
 
+  const routes = Object.values(manifest);
   const withheld = DEV_ONLY_HREFS.filter((href) => routes.includes(href));
   if (withheld.length > 0) {
     throw new Error(`${distDir} に開発環境専用のガイドが含まれています。${advice}\n  ${withheld.join("\n  ")}`);
