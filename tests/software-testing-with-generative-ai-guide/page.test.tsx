@@ -16,7 +16,7 @@ import Page, {
   DIAGRAM_11,
   DIAGRAM_12,
   DIAGRAM_13,
-} from '../../app/software-testing-with-generative-ai-guide/page';
+} from '../../app/software-testing-with-generative-ai-guide/page.dev';
 import { TOC_ITEMS } from '../../app/software-testing-with-generative-ai-guide/NavBar';
 
 afterEach(() => cleanup());

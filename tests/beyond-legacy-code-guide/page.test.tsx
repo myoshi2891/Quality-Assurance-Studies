@@ -210,18 +210,18 @@ describe('NavBar', () => {
 
 describe('Assembly', () => {
   it('preserves all original content and DOM in final order without duplicates', async () => {
-    const $ = load(await markup('page'));
+    const $ = load(await markup('page.dev'));
     $('.mobile-bar,.mermaid-wrapper').remove();
     expect(signatures($('main.main').html()!)).toEqual(inventory.mainStructure);
     expect($('.beyond-legacy-page')).toHaveLength(1);
     for (const link of $('nav a').toArray()) expect($(decodeURIComponent($(link).attr('href')!))).toHaveLength(1);
-    expect(readFileSync(directory + 'page.tsx', 'utf8')).toContain("import './beyond-legacy-code-guide.css'");
+    expect(readFileSync(directory + 'page.dev.tsx', 'utf8')).toContain("import './beyond-legacy-code-guide.css'");
   });
   it('wires each of the six charts to its original container', async () => {
     const { default: mermaid } = await import('mermaid');const original = mermaid.render;
     mermaid.render = async (_id, chart) => ({ svg: '<svg data-chart="' + createHash('sha256').update(chart).digest('hex') + '"></svg>', diagramType: 'flowchart' });
     try {
-      const { default: Page } = await import('../../app/beyond-legacy-code-guide/page');
+      const { default: Page } = await import('../../app/beyond-legacy-code-guide/page.dev');
       const { DIAGRAMS } = await import('../../app/beyond-legacy-code-guide/diagrams');
       const view = render(<Page />);
       await waitFor(() => expect(view.container.querySelectorAll('.diagram-container svg')).toHaveLength(6));
@@ -229,9 +229,9 @@ describe('Assembly', () => {
     } finally {mermaid.render = original;}
   });
   it('loads the original editorial typeface and correct metadata', async () => {
-    const $ = load(await markup('page'));
+    const $ = load(await markup('page.dev'));
     expect($('link[rel="stylesheet"][href*="Source+Serif+4"]').length).toBe(1);
-    const page = await import('../../app/beyond-legacy-code-guide/page');expect(page.metadata.title).toBe(inventory.title);
+    const page = await import('../../app/beyond-legacy-code-guide/page.dev');expect(page.metadata.title).toBe(inventory.title);
   });
 });
 describe('Registration', () => {

@@ -22,7 +22,7 @@ const preflight = readFileSync('node_modules/tailwindcss/preflight.css', 'utf8')
 const globals = readFileSync('app/globals.css', 'utf8');
 const retained = readFileSync('app/istqb-ct-game-complete-guide/istqb-ct-game-complete-guide.css', 'utf8');
 const own = () => readFileSync(`${base}/software-testing-craftsmans-approach-guide.css`, 'utf8');
-const markup = () => { const Page = sourceModule(`${base}/page.tsx`).default as React.ComponentType; const $ = load(renderToStaticMarkup(React.createElement(Page))); $('link').remove(); return $('body').html()!; };
+const markup = () => { const Page = sourceModule(`${base}/page.dev.tsx`).default as React.ComponentType; const $ = load(renderToStaticMarkup(React.createElement(Page))); $('link').remove(); return $('body').html()!; };
 const selectors = ['.content','.hero','.eyebrow','h1','.subtitle','.source-line','.section','h2','h3','.step-num','.prose p','.prose ul','.prose ol','.prose li','strong','.callout','.table-wrap','table','th','td','td strong','.ref-group-title','.ref-list','.ref-item','.ref-title','.ref-url','.footer','.brand','.brand-sub','.sidebar a'];
 const properties = ['color','backgroundColor','backgroundImage','fontFamily','fontSize','fontWeight','lineHeight','letterSpacing','display','marginTop','marginBottom','paddingTop','paddingRight','paddingBottom','paddingLeft','borderTopWidth','borderBottomWidth','borderLeftWidth','borderRightWidth','borderRadius','boxShadow','whiteSpace','textTransform','listStyleType','textDecorationLine','width','maxWidth','webkitTextFillColor'];
 for (const width of [390,900,901,1440]) for (const order of ['before','after']) {

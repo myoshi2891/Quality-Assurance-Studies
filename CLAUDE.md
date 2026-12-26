@@ -1,8 +1,23 @@
 # CLAUDE.md
 
-Updated 2026-12-12
+Updated 2026-12-26
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## 2026-12-26: 全画面ビルドの出力先の分離
+
+- `GUIDE_SCOPE=all` のビルドは `.next/all` へ出力し、公開用の `.next` を上書きしない。従来は E2E の後に `bun run start` を実行すると、開発環境専用の 29 ガイドを配信し得た。`next.config.ts` の `distDir` を build と start の両方が読むため、範囲を指定しない `start` は常に公開用の成果物を使い、公開用のビルドがなければ起動に失敗する。開発サーバーは従来どおり `.next/dev`。
+- 公開用のビルドを実行すると `.next/all` も消えるため、全画面で起動する前に再ビルドする。
+- 全画面ビルドの型検査は `tsconfig.build.all.json` を使う。`.next/types` に残った公開用の型を検査すると、`page.tsx` と `page.dev.tsx` の間で改名した後に失敗するため、自身の型だけを対象にする。
+- 検証: 全体 15,510 件（258 ファイル）中 15,507 件が成功。失敗は既存の `tests/font-display-optional.test.ts` の 2 件と、5 秒の制限時間を超えた `tests/rules/no-absolute-paths.test.ts` の 1 件（制限を 30 秒にすると成功）。全体 ESLint と両方のビルド用 tsconfig の型検査が成功。同じ設定ファイルを使う最小の Next.js アプリで、実際の build と start の配信範囲を確認。本リポジトリの本番ビルドと E2E は未実施。
+
+## 2026-12-26: ガイドの公開範囲とシラバスの出典表示
+
+- ビルドに含めるガイドを選べるようにした。`lib/guide-visibility.ts` の `DEV_ONLY_HREFS`（29 件: `books-practices` の 27 件、`/appium-essentials-guide`、`/istqb-ct-gt-complete-guide`）は開発環境専用で、ページファイルを `page.dev.tsx` に置く。`next.config.ts` は公開範囲が `all` のときだけこの拡張子をページとして認識するため、既定のビルドには本文・目次・JS チャンクのどれも含まれず、URL は 404 になる。
+- 公開範囲は `next dev` が `all`、それ以外が `public`。`GUIDE_SCOPE=all|public` で上書きでき、想定外の値はフェーズごとの既定に従う。ナビには `NEXT_PUBLIC_GUIDE_SCOPE` で同じ値を渡し、`NAV_ITEMS`・件数・検索が公開分だけになる（公開 106 ルート = ホーム＋105 ガイド。登録は 135 ルートのまま）。
+- CI は Build の直後に `scripts/verify-public-build.mjs` を実行し、成果物のページ一覧が `page.tsx` の一覧と完全に一致しなければ失敗する。サーバー必須の E2E は `GUIDE_SCOPE=all` でビルドし、全 135 ルートの検証を続ける。
+- ISTQB シラバスを土台にした 67 ガイド（資格 58＋基礎 9）の末尾に、出典と著作権者を表示する。`components/SourceCredit.tsx` を `app/layout.tsx` に 1 か所だけ置き、`lib/istqb-credits.ts` から現在のルートの出典を引く。各ページの本文は変更していない。
+- 検証: 全体 15,501 件（258 ファイル、1 プロセス実行）中 15,499 件が成功し、失敗は既存の `tests/font-display-optional.test.ts` の 2 件のみ。全体 ESLint、Markdown lint が成功。開発サーバーで両方の公開範囲（29 件の 200 と 404、ホームとメニューの件数・検索）を確認。出典表示は 67 ガイド×3 幅の Chromium 検査で、固定目次との重なり・横あふれ・ハイドレーション警告が 0 件。本番ビルドと CI 上の実行は未確認。
 
 ## 2026-11-15: ISO/IEC/IEEE 29119-2:2021 テストプロセスガイドの移行
 
@@ -585,25 +600,26 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ```sh
 bun install          # 依存関係インストール
-bun run dev          # 開発サーバー起動（HMR あり）
+bun run dev          # 開発サーバー起動（HMR あり、全 135 ルートを表示）
+GUIDE_SCOPE=public bun run dev # 本番と同じ公開範囲（106 ルート）で表示を確認
 bun run build        # 本番ビルド（.next/ へ出力）
 bun start            # ビルド成果物をプロダクションモードで起動
 bun run lint         # ESLint 実行
-bun test             # ユニットテスト (履歴: 2026-11-15 npm 経由で 252 ファイル・15541 tests; Bun 全体は未再実行)
+bun test             # ユニットテスト (2026-12-26: 258 ファイル・15510 tests)
 ```
 
 ### E2E テスト (Playwright)
 
 ```sh
 bun run e2e:install  # 初回のみ: chromium バイナリ取得 (~150 MB)
-bun run e2e          # 全 125 ルートのスモーク E2E (webServer 自動起動)
+bun run e2e          # 全 135 ルートのスモーク E2E (webServer 自動起動)
 bun run e2e:layout   # サーバー・ビルド不要のレイアウト回帰（--project=<suite> で個別実行）
 bun run e2e:ui       # Playwright UI モードで対話実行
 bun run lhci:autorun # Lighthouse CI 自動実行（本番ビルドの品質予算検証）
 bun run e2e:report   # 直近の HTML レポートを表示
 ```
 
-`playwright.config.ts` の `webServer` が `bun run build && bun run start` を auto-start する。ローカルでは `reuseExistingServer: !CI` で既存サーバーを再利用するため、`bun run dev --hostname 127.0.0.1` を別タブで起動済みなら高速反復が可能（`baseURL` が `127.0.0.1` のため、`--hostname` なしでは開発用リソースが遮断され、Mermaid 図などのクライアント描画が動かない）。
+`playwright.config.ts` の `webServer` が `GUIDE_SCOPE=all` で `bun run build && bun run start` を auto-start する（既定のビルドは公開対象だけを含むため）。成果物は `.next/all` に分かれ、公開用の `.next` は上書きしない。ローカルでは `reuseExistingServer: !CI` で既存サーバーを再利用するため、`bun run dev --hostname 127.0.0.1` を別タブで起動済みなら高速反復が可能（`baseURL` が `127.0.0.1` のため、`--hostname` なしでは開発用リソースが遮断され、Mermaid 図などのクライアント描画が動かない）。
 
 **port 3000 衝突時のリカバリ**:
 
@@ -859,7 +875,7 @@ Next.js App Router 構成:
 - `app/istqb-ct-game-complete-guide/page.tsx` — ゲームテスト(CT-GaMe)ガイドページ
 - `app/istqb-ct-game-complete-guide/NavBar.tsx` — CT-GaMe ページ固有スティッキーナビ（`'use client'`）
 - `app/istqb-ct-gt-complete-guide/istqb-ct-gt-complete-guide.css` — ギャンブル産業テスター(CT-GT)ガイド固有スタイル
-- `app/istqb-ct-gt-complete-guide/page.tsx` — ギャンブル産業テスター(CT-GT)ガイドページ
+- `app/istqb-ct-gt-complete-guide/page.dev.tsx` — ギャンブル産業テスター(CT-GT)ガイドページ
 - `app/istqb-ct-gt-complete-guide/NavBar.tsx` — CT-GT ページ固有スティッキーナビ（`'use client'`、`IntersectionObserver` でアクティブリンク制御）
 - `app/istqb-ct-ft-complete-guide/istqb-ct-ft-complete-guide.css` — 金融テスト(CT-FT)ガイド固有スタイル
 - `app/istqb-ct-ft-complete-guide/page.tsx` — 金融テスト(CT-FT)ガイドページ
@@ -914,89 +930,89 @@ Next.js App Router 構成:
 - `app/selenium-beginner-guide/page.tsx` — Selenium 完全ガイドページ
 - `app/selenium-beginner-guide/NavBar.tsx` — Selenium 完全ガイドページ固有スティッキーナビ（`'use client'`、`lib/useScrollSpy.ts` でアクティブリンク制御、`aria-current` 対応）
 - `app/appium-essentials-guide/appium-essentials-guide.css` — Appium Essentials 完全ガイド固有スタイル
-- `app/appium-essentials-guide/page.tsx` — Appium Essentials 完全ガイドページ
+- `app/appium-essentials-guide/page.dev.tsx` — Appium Essentials 完全ガイドページ
 - `app/appium-essentials-guide/NavBar.tsx` — Appium Essentials 完全ガイドページ固有スティッキーナビ（`'use client'`、`IntersectionObserver` でアクティブリンク制御、モバイルトグル対応）
 - `app/appium-essentials-guide/Checklist.tsx` — Appium ベストプラクティスチェックリスト（`'use client'`、動的カウンター・トグル対応）
 - `app/clean-code-cookbook-guide/clean-code-cookbook-guide.css` — Clean Code Cookbook 実践ガイド固有スタイル
-- `app/clean-code-cookbook-guide/page.tsx` — Clean Code Cookbook 実践ガイドページ
+- `app/clean-code-cookbook-guide/page.dev.tsx` — Clean Code Cookbook 実践ガイドページ
 - `app/clean-code-cookbook-guide/NavBar.tsx` — Clean Code Cookbook 実践ガイドページ固有スティッキーナビ（`'use client'`、`lib/useScrollSpy.ts` でアクティブリンク制御、`aria-current` 対応）
 - `app/the-way-of-the-web-tester-guide/the-way-of-the-web-tester-guide.css` — The Way of the Web Tester 実践ガイド固有スタイル
-- `app/the-way-of-the-web-tester-guide/page.tsx` — The Way of the Web Tester 実践ガイドページ
+- `app/the-way-of-the-web-tester-guide/page.dev.tsx` — The Way of the Web Tester 実践ガイドページ
 - `app/the-way-of-the-web-tester-guide/NavBar.tsx` — The Way of the Web Tester 実践ガイドページ固有スティッキーナビ（`'use client'`、`lib/useScrollSpy.ts` でアクティブリンク制御、`aria-current` 対応）
 - `app/testing-web-apis-guide/testing-web-apis-guide.css` — Web APIテスト実践ガイド固有スタイル
-- `app/testing-web-apis-guide/page.tsx` — Web APIテスト実践ガイドページ
+- `app/testing-web-apis-guide/page.dev.tsx` — Web APIテスト実践ガイドページ
 - `app/testing-web-apis-guide/NavBar.tsx` — Web APIテスト実践ガイドページ固有スティッキーナビ（`'use client'`、`lib/useScrollSpy.ts` でアクティブリンク制御、`aria-current` 対応）
 - `app/testing-web-apis-guide/Checklist.tsx` — Web APIテスト実践ガイド セクション14用インタラクティブチェックリスト（`'use client'`）
 - `app/software-test-design-guide/software-test-design-guide.css` — ソフトウェアテスト設計実践ガイド固有スタイル
-- `app/software-test-design-guide/page.tsx` — ソフトウェアテスト設計実践ガイドページ
+- `app/software-test-design-guide/page.dev.tsx` — ソフトウェアテスト設計実践ガイドページ
 - `app/software-test-design-guide/NavBar.tsx` — ソフトウェアテスト設計実践ガイドページ固有スティッキーナビ（`'use client'`、`lib/useScrollSpy.ts` でアクティブリンク制御、`aria-current` 対応）
 - `app/software-test-design-guide/Checklist.tsx` — ソフトウェアテスト設計実践ガイド セクション15用インタラクティブチェックリスト（`'use client'`）
 - `app/secure-by-design-guide/secure-by-design-guide.css` — セキュア・バイ・デザイン実践ガイド固有スタイル
-- `app/secure-by-design-guide/page.tsx` — セキュア・バイ・デザイン実践ガイドページ
+- `app/secure-by-design-guide/page.dev.tsx` — セキュア・バイ・デザイン実践ガイドページ
 - `app/secure-by-design-guide/NavBar.tsx` — セキュア・バイ・デザイン実践ガイドページ固有スティッキーナビ（`'use client'`、`lib/useScrollSpy.ts` でアクティブリンク制御、`aria-current` 対応、読了プログレスバー、トップ戻るボタン）
 - `app/how-google-tests-software-guide/how-google-tests-software-guide.css` — How Google Tests Software 完全ガイド固有スタイル
-- `app/how-google-tests-software-guide/page.tsx` — How Google Tests Software 完全ガイドページ
+- `app/how-google-tests-software-guide/page.dev.tsx` — How Google Tests Software 完全ガイドページ
 - `app/how-google-tests-software-guide/NavBar.tsx` — How Google Tests Software 完全ガイドページ固有スティッキーナビ（`'use client'`、`lib/useScrollSpy.ts` でアクティブリンク制御、`aria-current` 対応、モバイルトグル対応）
 - `app/leading-quality-guide/leading-quality-guide.css` — Leading Quality 実践ガイド固有スタイル
-- `app/leading-quality-guide/page.tsx` — Leading Quality 実践ガイドページ
+- `app/leading-quality-guide/page.dev.tsx` — Leading Quality 実践ガイドページ
 - `app/leading-quality-guide/NavBar.tsx` — Leading Quality 実践ガイドページ固有スティッキーナビ（`'use client'`）
 - `app/leading-quality-guide/Checklist.tsx` — Leading Quality 実践ガイド セクション9用インタラクティブチェックリスト（`'use client'`）
 - `app/agile-testing-practical-guide/agile-testing-practical-guide.css` — Agile Testing 実践ガイド固有スタイル
-- `app/agile-testing-practical-guide/page.tsx` — Agile Testing 実践ガイドページ
+- `app/agile-testing-practical-guide/page.dev.tsx` — Agile Testing 実践ガイドページ
 - `app/agile-testing-practical-guide/NavBar.tsx` — Agile Testing 実践ガイドページ固有スティッキーナビ（`'use client'`、`lib/useScrollSpy.ts` でアクティブリンク制御、`aria-current` 対応、モバイルトグル対応）
 - `app/explore-it-guide/explore-it-guide.css` — Explore It! 探索的テスト実践ガイド固有スタイル
-- `app/explore-it-guide/page.tsx` — Explore It! 探索的テスト実践ガイドページ
+- `app/explore-it-guide/page.dev.tsx` — Explore It! 探索的テスト実践ガイドページ
 - `app/explore-it-guide/NavBar.tsx` — Explore It! 探索的テスト実践ガイドページ固有スティッキーナビ（`'use client'`、`IntersectionObserver` でアクティブリンク制御、`aria-current` 対応、モバイルトグル対応）
 - `app/owasp-zap-beginner-guide/owasp-zap-beginner-guide.css` — OWASP ZAP 完全ガイド固有スタイル
 - `app/owasp-zap-beginner-guide/page.tsx` — OWASP ZAP 完全ガイドページ
 - `app/owasp-zap-beginner-guide/NavBar.tsx` — OWASP ZAP 完全ガイドページ固有スティッキーナビ（`'use client'`、`IntersectionObserver` でアクティブリンク制御、モバイルトグル対応）
 - `app/lessons-learned-in-software-testing-guide/lessons-learned-guide.css` — Lessons Learned in Software Testing 実践ガイド固有スタイル
-- `app/lessons-learned-in-software-testing-guide/page.tsx` — Lessons Learned in Software Testing 実践ガイドページ
+- `app/lessons-learned-in-software-testing-guide/page.dev.tsx` — Lessons Learned in Software Testing 実践ガイドページ
 - `app/lessons-learned-in-software-testing-guide/NavBar.tsx` — Lessons Learned in Software Testing 実践ガイドページ固有スティッキーナビ（`'use client'`、`IntersectionObserver` でアクティブリンク制御、`aria-current` 対応、モバイルトグル対応）
 - `app/lessons-learned-in-software-testing-guide/SummaryChecklist.tsx` — Lessons Learned in Software Testing 実践ガイド セクション16用インタラクティブチェックリスト（`'use client'`）
 - `app/art-of-software-testing-guide/art-of-testing-guide.css` — The Art of Software Testing 実践ガイド固有スタイル
-- `app/art-of-software-testing-guide/page.tsx` — The Art of Software Testing 実践ガイドページ
+- `app/art-of-software-testing-guide/page.dev.tsx` — The Art of Software Testing 実践ガイドページ
 - `app/art-of-software-testing-guide/NavBar.tsx` — The Art of Software Testing 実践ガイドページ固有スティッキーナビ（`'use client'`、`IntersectionObserver` でアクティブリンク制御、`aria-current` 対応、モバイルトグル対応）
 - `app/test-driven-development-by-example-guide/tdd-guide.css` — Test-Driven Development: By Example 実践ガイド固有スタイル
-- `app/test-driven-development-by-example-guide/page.tsx` — Test-Driven Development: By Example 実践ガイドページ
+- `app/test-driven-development-by-example-guide/page.dev.tsx` — Test-Driven Development: By Example 実践ガイドページ
 - `app/test-driven-development-by-example-guide/NavBar.tsx` — Test-Driven Development: By Example 実践ガイドページ固有スティッキーナビ（`'use client'`、`IntersectionObserver` でアクティブリンク制御、`aria-current` 対応、モバイルトグル対応）
 - `app/test-driven-development-by-example-guide/Checklist.tsx` — Test-Driven Development: By Example 実践ガイド セクション13用インタラクティブチェックリスト（`'use client'`）
 - `app/unit-testing-principles-practices-patterns-guide/unit-testing-guide.css` — Unit Testing Principles, Practices, and Patterns 完全ガイド固有スタイル
-- `app/unit-testing-principles-practices-patterns-guide/page.tsx` — Unit Testing Principles, Practices, and Patterns 完全ガイドページ
+- `app/unit-testing-principles-practices-patterns-guide/page.dev.tsx` — Unit Testing Principles, Practices, and Patterns 完全ガイドページ
 - `app/unit-testing-principles-practices-patterns-guide/NavBar.tsx` — Unit Testing Principles, Practices, and Patterns 完全ガイドページ固有スティッキーナビ（`'use client'`、`scroll` イベント + 各セクションの `offsetTop` でアクティブリンク制御、`aria-current` 対応、モバイルトグル対応）
 - `app/unit-testing-principles-practices-patterns-guide/Checklist.tsx` — Unit Testing Principles, Practices, and Patterns 完全ガイド セクション14用インタラクティブチェックリスト（`'use client'`）
 - `app/component-based-testing-qa-guide/component-based-testing-qa-guide.css` — コンポーネントベースソフトウェアシステムのテストと品質保証完全ガイド固有スタイル
-- `app/component-based-testing-qa-guide/page.tsx` — コンポーネントベースソフトウェアシステムのテストと品質保証完全ガイドページ
+- `app/component-based-testing-qa-guide/page.dev.tsx` — コンポーネントベースソフトウェアシステムのテストと品質保証完全ガイドページ
 - `app/component-based-testing-qa-guide/NavBar.tsx` — コンポーネントベースソフトウェアシステムのテストと品質保証完全ガイドページ固有スティッキーナビ（`'use client'`、`IntersectionObserver` でアクティブリンク制御、`aria-current` 対応、モバイルトグル対応）
 - `app/component-based-testing-qa-guide/Checklist.tsx` — コンポーネントベースソフトウェアシステムのテストと品質保証完全ガイド セクション11用インタラクティブチェックリスト（`'use client'`）
 - `app/perfect-software-guide/perfect-software-guide.css` — Perfect Software 実践ガイド固有スタイル
-- `app/perfect-software-guide/page.tsx` — Perfect Software 実践ガイドページ
+- `app/perfect-software-guide/page.dev.tsx` — Perfect Software 実践ガイドページ
 - `app/perfect-software-guide/NavBar.tsx` — Perfect Software 実践ガイドページ固有スティッキーナビ（`'use client'`、`IntersectionObserver` でアクティブリンク制御、`aria-current` 対応、モバイルトグル対応）
 - `app/perfect-software-guide/Checklist.tsx` — Perfect Software 実践ガイド セクション11用インタラクティブチェックリスト（`'use client'`）
 - `app/software-testing-with-generative-ai-guide/software-testing-with-generative-ai-guide.css` — 生成AIとソフトウェアテスト実践ガイド固有スタイル
-- `app/software-testing-with-generative-ai-guide/page.tsx` — 生成AIとソフトウェアテスト実践ガイドページ
+- `app/software-testing-with-generative-ai-guide/page.dev.tsx` — 生成AIとソフトウェアテスト実践ガイドページ
 - `app/software-testing-with-generative-ai-guide/NavBar.tsx` — 生成AIとソフトウェアテスト実践ガイドページ固有スティッキーナビ（`'use client'`、`IntersectionObserver` でアクティブリンク制御、`aria-current` 対応、モバイルトグル対応）
 - `app/software-testing-with-generative-ai-guide/Checklist.tsx` — 生成AIとソフトウェアテスト実践ガイド 第12章用インタラクティブチェックリスト（`'use client'`）
 - `app/ai-driven-software-testing-guide/ai-driven-software-testing-guide.css` — AI駆動ソフトウェアテスト入門ガイド固有スタイル
-- `app/ai-driven-software-testing-guide/page.tsx` — AI駆動ソフトウェアテスト入門ガイドページ
+- `app/ai-driven-software-testing-guide/page.dev.tsx` — AI駆動ソフトウェアテスト入門ガイドページ
 - `app/ai-driven-software-testing-guide/NavBar.tsx` — AI駆動ソフトウェアテスト入門ガイドページ固有スティッキーナビ（`'use client'`、`IntersectionObserver` でアクティブリンク制御、`aria-current` 対応、モバイルトグル対応）
 - `app/ai-driven-software-testing-guide/Checklist.tsx` — AI駆動ソフトウェアテスト入門ガイド用インタラクティブチェックリスト（`'use client'`）
 - `app/appium-essentials-guide/appium-essentials-guide.css` — Appium Essentials 完全ガイド固有スタイル
-- `app/appium-essentials-guide/page.tsx` — Appium Essentials 完全ガイドページ
+- `app/appium-essentials-guide/page.dev.tsx` — Appium Essentials 完全ガイドページ
 - `app/appium-essentials-guide/NavBar.tsx` — Appium Essentials 完全ガイドページ固有スティッキーナビ（`'use client'`、`IntersectionObserver` でアクティブリンク制御、`aria-current` 対応、モバイルトグル対応）
 - `app/appium-essentials-guide/Checklist.tsx` — Appium Essentials 完全ガイド用インタラクティブチェックリスト（`'use client'`）
 - `app/testing-ai-confidence-engineering-guide/testing-ai-confidence-engineering-guide.css` — Testing AI 完全ガイド固有スタイル
-- `app/testing-ai-confidence-engineering-guide/page.tsx` — Testing AI 完全ガイドページ
+- `app/testing-ai-confidence-engineering-guide/page.dev.tsx` — Testing AI 完全ガイドページ
 - `app/testing-ai-confidence-engineering-guide/NavBar.tsx` — Testing AI 完全ガイドページ固有スティッキーナビ（`'use client'`、`IntersectionObserver` でアクティブリンク制御、`aria-current` 対応、モバイルトグル対応）
 - `app/testing-ai-confidence-engineering-guide/Checklist.tsx` — Testing AI 完全ガイド用インタラクティブチェックリスト（`'use client'`）
 - `app/automating-data-quality-monitoring-guide/automating-data-quality-monitoring-guide.css` — データ品質モニタリング自動化ガイド固有スタイル
-- `app/automating-data-quality-monitoring-guide/page.tsx` — データ品質モニタリング自動化ガイドページ
+- `app/automating-data-quality-monitoring-guide/page.dev.tsx` — データ品質モニタリング自動化ガイドページ
 - `app/automating-data-quality-monitoring-guide/NavBar.tsx` — データ品質モニタリング自動化ガイドページ固有スティッキーナビ（`'use client'`、`lib/useScrollSpy.ts` でアクティブリンク制御、`aria-current` 対応、モバイルトグル対応）
 - `app/automating-data-quality-monitoring-guide/Checklist.tsx` — データ品質モニタリング自動化ガイド用インタラクティブチェックリスト（`'use client'`、進捗カウンタ連動）
 - `app/automating-data-quality-monitoring-guide/diagrams.ts` — データ品質モニタリング自動化ガイド Mermaid 図解定義（全13図、`fix-mermaid` スキル準拠）
 - `components/Header.tsx` — 共有 React コンポーネント（クライアントコンポーネント。現在のパスに応じたアクティブリンク表示をサポート。高さ 60px・`fixed`・`z-50`）。ドロワーは検索 + `<details>` アコーディオン方式（下記「グローバルナビの拡張性」参照）
 - `lib/useScrollSpy.ts` — 目次のアクティブ節を決定する共有フック。スクロール／リサイズのたびに各節と読み取り帯の重なりを実測するため、交差状態を保ったまま可視率が逆転する場合にも追従する（`IntersectionObserver` + `threshold: 0` の `intersectionRatio` 保持では追従できない）。playwright-intermediate-advanced / sonarqube-intermediate / cucumber / cypress / selenium / clean-code-cookbook / the-way-of-the-web-tester / testing-web-apis / software-test-design / secure-by-design / how-google-tests-software / agile-testing-practical の各 NavBar が共用する
-- `app/langgraph-qa-agent-guide/page.tsx` — LangGraphとNeo4jによるQAエージェント構築ガイド
+- `app/langgraph-qa-agent-guide/page.dev.tsx` — LangGraphとNeo4jによるQAエージェント構築ガイド
 - `app/langgraph-qa-agent-guide/langgraph-qa-agent-guide.css` — 元HTMLのダーク配色・固定サイドバー・表・カード・コードをスコープしたCSS
 - `app/langgraph-qa-agent-guide/NavBar.tsx` — `useScrollSpy`と`aria-current`対応の目次（モバイルでは元HTML同様に非表示）
 - `app/langgraph-qa-agent-guide/diagrams.ts` — 元ソースと元テーマを維持したMermaid図3件
@@ -1011,7 +1027,7 @@ Next.js App Router 構成:
 - `app/istqb-ct-genai-study-guide/diagrams.ts` — 元配色・ノード・接続を保持するMermaid図13件
 - `app/istqb-ct-genai-study-guide/` — Hero・Overview・Chapter1〜5・Roadmap・Referencesのカテゴリー別コンポーネント
 - `tests/istqb-ct-genai-study-guide/page.test.tsx` — 本文・全DOM・表全セル・図の配置・全CSS・既存画面ハッシュ・アーカイブを照合する305テスト
-- `app/beautiful-testing-guide/page.tsx` — Beautiful Testing全15セクションを元HTMLの本文・構造に沿って移行
+- `app/beautiful-testing-guide/page.dev.tsx` — Beautiful Testing全15セクションを元HTMLの本文・構造に沿って移行
 - `app/iec62304-beginner-guide/Diagram.tsx` — IEC 62304追加原稿のカテゴリー別移行
 - `app/iec62304-beginner-guide/NavBar.tsx` — IEC 62304追加原稿のカテゴリー別移行
 - `app/iec62304-beginner-guide/Section01.tsx` — IEC 62304追加原稿のカテゴリー別移行
@@ -1090,14 +1106,14 @@ Next.js App Router 構成:
 - `app/quality-is-free-guide/Section14.tsx` — Quality Is Free、カテゴリー別の原本本文
 - `app/quality-is-free-guide/Section15.tsx` — Quality Is Free、カテゴリー別の原本本文
 - `app/quality-is-free-guide/diagrams.ts` — Quality Is Free、全8図の原本定義と紙色テーマ
-- `app/quality-is-free-guide/page.tsx` — Quality Is Free、全16セクションの組み立てとmetadata
+- `app/quality-is-free-guide/page.dev.tsx` — Quality Is Free、全16セクションの組み立てとmetadata
 - `app/quality-is-free-guide/quality-is-free-guide.css` — Quality Is Free、全79原本CSSルール・960px条件・共有/残留CSS干渉補正
 - `app/beautiful-testing-guide/beautiful-testing-guide.css` — 元の濃紺・ミント配色、表、目次、モバイル表示をページ内にスコープ
 - `app/beautiful-testing-guide/NavBar.tsx` — 開閉、Escape、フォーカス復帰、`useScrollSpy`と`aria-current`対応の目次
 - `app/beautiful-testing-guide/Checklist.tsx` — 全11項目のチェック状態・完了装飾・ライブ進捗を管理
 - `app/beautiful-testing-guide/diagrams.ts` — 元ソース・元配色を保持するMermaid図8件
 - `tests/beautiful-testing-guide/page.test.tsx` — 元HTML・固定インベントリ・65CSSルール・インタラクションを照合する265テスト
-- `app/beyond-legacy-code-guide/page.tsx` — Beyond Legacy Codeの全9プラクティス実践ガイド（紙色・藍色テーマ）
+- `app/beyond-legacy-code-guide/page.dev.tsx` — Beyond Legacy Codeの全9プラクティス実践ガイド（紙色・藍色テーマ）
 - `app/beyond-legacy-code-guide/beyond-legacy-code-guide.css` — 元87CSSルール、900pxレスポンシブ条件、共有CSS干渉リセット
 - `app/beyond-legacy-code-guide/NavBar.tsx` — 階層目次18リンク、位置ベース追従、モバイルinert・開閉・Escape・イベント解除
 - `app/beyond-legacy-code-guide/diagrams.ts` — 元6図のソースとライト配色設定
@@ -1138,12 +1154,15 @@ Next.js App Router 構成:
 - `app/iso-29119-1-2022-guide/diagrams.ts` — 元19図のソースとMermaid構文設定
 - `tests/iso-29119-1-2022-guide/page.test.tsx` — 129テスト。本文全文・DOM順序・全表セル・図構文と配置・CSS宣言・目次動作を完全検証
 - `docs/migration-inventory/iso-29119-1-2022-guide.json` — 元HTML/MDのハッシュと全構成要素を固定記録
-- `app/working-effectively-with-legacy-code-guide/` — `page.tsx`、同名CSS、`NavBar.tsx`、`toc.ts`、`diagrams.ts`、`SourceCode.tsx`、`Checklist.tsx`、`Hero.tsx`、カテゴリー別`Introduction.tsx` / `Foundations.tsx` / `FiveSteps.tsx` / `Techniques.tsx` / `Practice.tsx`。紙色テーマと原本照合283件。
-- `app/testing-computer-software-guide/` — `page.tsx`、同名CSS、`NavBar.tsx`、`toc.ts`、`diagrams.ts`、`Checklist.tsx`、`Hero.tsx`、カテゴリー別`Book.tsx` / `Fundamentals.tsx` / `Strategies.tsx` / `Management.tsx` / `Practice.tsx` / `References.tsx`。原本照合295件・CSS88ルール・9図・チェック10項目。
-- `app/specification-by-example-guide/` — `page.tsx`、同名CSS、`Section00.tsx`〜`Section12.tsx`、`Practice01.tsx`〜`Practice07.tsx`、`NavBar.tsx` / `toc.ts`、`Checklist.tsx` / `checklist-items.ts`、`CodeExample.tsx`、`Diagram.tsx` / `diagrams.ts`。原本446件・Chromium22件。
-- `app/software-testing-craftsmans-approach-guide/` — `page.tsx`、同名CSS、`Section00.tsx`〜`Section15.tsx`、`NavBar.tsx`、`toc.ts`、`Diagram.tsx`、`diagrams.ts`。原本照合259件とChromium30件。
-- `lib/navigation.ts` — ルートの Single Source of Truth（`NAV_ITEMS` 111 件・`CATEGORY_ORDER` / `CATEGORY_TITLES` / `CATEGORY_CODES` / `groupByCategory` / `matchesQuery`）。Header と index 画面が共用する
-- `scripts/` — 移行支援ツール
+- `app/working-effectively-with-legacy-code-guide/` — `page.dev.tsx`、同名CSS、`NavBar.tsx`、`toc.ts`、`diagrams.ts`、`SourceCode.tsx`、`Checklist.tsx`、`Hero.tsx`、カテゴリー別`Introduction.tsx` / `Foundations.tsx` / `FiveSteps.tsx` / `Techniques.tsx` / `Practice.tsx`。紙色テーマと原本照合283件。
+- `app/testing-computer-software-guide/` — `page.dev.tsx`、同名CSS、`NavBar.tsx`、`toc.ts`、`diagrams.ts`、`Checklist.tsx`、`Hero.tsx`、カテゴリー別`Book.tsx` / `Fundamentals.tsx` / `Strategies.tsx` / `Management.tsx` / `Practice.tsx` / `References.tsx`。原本照合295件・CSS88ルール・9図・チェック10項目。
+- `app/specification-by-example-guide/` — `page.dev.tsx`、同名CSS、`Section00.tsx`〜`Section12.tsx`、`Practice01.tsx`〜`Practice07.tsx`、`NavBar.tsx` / `toc.ts`、`Checklist.tsx` / `checklist-items.ts`、`CodeExample.tsx`、`Diagram.tsx` / `diagrams.ts`。原本446件・Chromium22件。
+- `app/software-testing-craftsmans-approach-guide/` — `page.dev.tsx`、同名CSS、`Section00.tsx`〜`Section15.tsx`、`NavBar.tsx`、`toc.ts`、`Diagram.tsx`、`diagrams.ts`。原本照合259件とChromium30件。
+- `lib/navigation.ts` — ルートの Single Source of Truth（登録は `ALL_NAV_ITEMS` 135 件、公開範囲を反映した `NAV_ITEMS`・`CATEGORY_ORDER` / `CATEGORY_TITLES` / `CATEGORY_CODES` / `groupByCategory` / `matchesQuery`）。Header と index 画面が共用する
+- `lib/guide-visibility.ts` — 開発環境だけで表示するガイドの一覧（`DEV_ONLY_HREFS`）と絞り込み（`selectVisible`）。ルート側は `page.dev.tsx` と `next.config.ts` が対応する
+- `lib/istqb-credits.ts` / `components/SourceCredit.tsx` — シラバスを土台にしたガイドの出典一覧と、その表示（`app/layout.tsx` に 1 か所だけ配置）
+- `scripts/` — 移行支援ツールとビルド検査
+  - `verify-public-build.mjs` — ビルド成果物のページ一覧が公開対象と完全に一致することを検査する（CI の Build 直後に実行）
   - `html-to-tsx.mjs` — HTML を JSX に変換し、プロジェクト共通のクラス名に置換
   - `extract-css.mjs` — HTML から `<style>` ブロックを抽出し、デザイントークン変数へ置換
   - `generate-optional-fonts.mjs` — Fontsource の CSS を `font-display: optional` 化して `app/fonts/` へ生成（`swap` の差し替えによる CLS を防ぐ）。Fontsource 更新時は再実行し、`--check` で同期を検査する
@@ -1239,7 +1258,7 @@ HTML から移行した `<nav>` がページ内アンカーリンク + `Intersec
 
 グローバルヘッダーのドロワーとガイドライブラリ index（`/`）は、どちらも
 `lib/navigation.ts` の `NAV_ITEMS` から描画される。**新しいガイドページを追加したら、
-`NAV_ITEMS` に 1 件追加するだけでドロワー・index 画面・検索の 3 箇所に反映される。**
+`ALL_NAV_ITEMS` に 1 件追加するだけでドロワー・index 画面・検索の 3 箇所に反映される。**
 
 ```ts
 { href: '/new-guide',
@@ -1255,6 +1274,11 @@ HTML から移行した `<nav>` がページ内アンカーリンク + `Intersec
 - カテゴリ値はそのまま index のセクション ID になる（`/#istqb-advanced` で直リンク可能）
 - **`e2e/pages.ts` にも同じ path を追加し `EXPECTED_PAGE_COUNT` を更新する。**
   片方だけ更新すると `tests/lib/navigation-e2e-sync.test.ts` が落ちる
+- **開発環境だけで表示するガイド**は、ページを `page.dev.tsx` に置き、`lib/guide-visibility.ts` の
+  `DEV_ONLY_HREFS` にも登録する。公開へ戻すときは一覧から 1 行削除し、`page.tsx` へ改名して、
+  テストの参照先と `tests/lib/navigation-e2e-sync.test.ts` の件数を合わせる
+- ISTQB シラバスを土台にするガイドは `lib/istqb-credits.ts` に出典を登録する。資格ガイドは slug の接頭辞で
+  決まり、登録漏れは `tests/components/SourceCredit.test.tsx` が検知する
 
 **ドロワーの構造（項目数に対してスケールする設計）:**
 
@@ -1499,6 +1523,7 @@ bun test        # ユニットテスト成功
 | `Iec-62304-beginner-guide.html` | `/iec-62304-beginner-guide` | ✅ ダーク配色・22セクション・目次50リンク・37表・18図・13注記・30外部リンク (tests/fixtures/source-html/、HTML・MD両方) |
 | `Iec62304-beginner-guide.html` | `/iec62304-beginner-guide` | ✅ 21カテゴリー・58見出し・目次21リンク・34表・18図・注記18件・外部リンク20件・回答7件・49 CSSルール、HTML・MDアーカイブ済み |
 | `Iso-19770-1-guide.html` | `/iso-19770-1-guide` | ✅ 14カテゴリー・31見出し・階層目次30リンク・16表・10図・注記7件・外部リンク18件・回答6件・66 CSSルール、HTML・MDアーカイブ済み |
+| `Iso-29119-4-test-techniques-guide.html` | `/iso-29119-4-test-techniques-guide` | ✅ 14カテゴリー・28見出し・13目次・21表・4図・現行Python3例／インラインコード7件（原本アーカイブ2例／8件保持）・4注記・4回答・18外部リンク・全61 CSSルール・HTML/MDアーカイブ済み |
 | `Iso-29119-2-test-processes-guide.html` | `/iso-29119-2-test-processes-guide` | ✅ 14カテゴリー・73見出し・55目次・27表・17図・10チェック・全57 CSSルール・HTML/MDアーカイブ済み |
 | `Iso-iec-42005-2025-beginner-guide.html` | `/iso-iec-42005-2025-beginner-guide` | ✅ 17カテゴリー・79見出し・67目次・47表・12図・13チェック・全72 CSSルール・HTML/MDアーカイブ済み |
 | `Iso-33063-fdis-guide.html` | `/iso-33063-fdis-guide` | ✅ 15カテゴリー・51見出し・14目次・24表・9図・全50 CSSルール・HTML/MDアーカイブ済み |
@@ -1536,9 +1561,11 @@ bun test        # ユニットテスト成功
 | ツール系（1 ファイル）: `Sonarqube.html` | 未定 | ⏸ ルート登録対象外 | `/sonarqube-intermediate-guide` とは別系統の旧ドキュメント |
 | 新規ガイド系（1 ファイル）: `Ctal-ta-v4-chapter3-testanalysisanddesign-guide.md` | 未定 | ⏸ ルート登録対象外 | 静的ドキュメントとして残置。ルート化の可否は未定 |
 | 新規ガイド系（2 ファイル）: `Swagger.html` / `Swagger.md` | 未定 | ⏸ ルート登録対象外 | Swagger / OpenAPI 入門ガイドの静的ドキュメントとして残置。ルート化の可否は未定 |
-| 新規ガイド系（1 ファイル）: `android-sdk-guide.md` | 未定 | ⏸ ルート登録対象外 | Android 最新 SDK 完全ガイドの静的ドキュメントとして残置。ルート化の可否は未定 |
+| 新規ガイド系（2 ファイル）: `android-sdk-guide.html` / `android-sdk-guide.md` | 未定 | ⏸ ルート登録対象外 | Android 最新 SDK 完全ガイドの静的ドキュメントとして残置。ルート化の可否は未定 |
+| 新規ガイド系（2 ファイル）: `android_zero_tap_signin_test_guide.html` / `android_zero_tap_signin_test_guide.md` | 未定 | ⏸ ルート登録対象外 | Android ゼロタップ ログイン改修テスト初学者ガイドの静的ドキュメントとして残置。ルート化の可否は未定 |
+| 新規ガイド系（2 ファイル）: `maintenance-test-estimation-guide.html` / `maintenance-test-estimation-guide.md` | 未定 | ⏸ ルート登録対象外 | 保守案件のテスト見積もり入門ガイドの静的ドキュメントとして残置。ルート化の可否は未定 |
 | 新規ガイド系（1 ファイル）: `iOS-27-SDK.md` | 未定 | ⏸ ルート登録対象外 | iOS 最新 SDK 入門ガイドの静的ドキュメントとして残置。ルート化の可否は未定 |
-| 追加ガイド系: `Iso-*.html` / `Iso-*.md` | 未定 | ⏸ 未移行の追加ソース | CTAL-TAE第1〜8章は移行・アーカイブ済み。ISO 規格各部などの残存ソース。23009-1:2026、27799:2025、TS 30149:2024、29119-3:2021、9075-1:2023追加原本、40500:2025、19770-1:2017、27031:2025、30173:2023、TR 29119-13:2022、AWI TS 42119-7、42001:2023、29110-5-1-2:2025、2382-15:1999、FDIS 33063、42005:2025、29119-2:2021は移行・アーカイブ済み。既存登録ルートと重なる内容は差分を確認して移行方針を決定 |
+| 追加ガイド系: `Iso-*.html` / `Iso-*.md` | 未定 | ⏸ 未移行の追加ソース | CTAL-TAE第1〜8章は移行・アーカイブ済み。ISO 規格各部などの残存ソース。23009-1:2026、27799:2025、TS 30149:2024、29119-3:2021、9075-1:2023追加原本、40500:2025、19770-1:2017、27031:2025、30173:2023、TR 29119-13:2022、AWI TS 42119-7、42001:2023、29110-5-1-2:2025、2382-15:1999、FDIS 33063、42005:2025、29119-2:2021、29119-4:2021は移行・アーカイブ済み。既存登録ルートと重なる内容は差分を確認して移行方針を決定 |
 
 ## 既知の留保事項
 

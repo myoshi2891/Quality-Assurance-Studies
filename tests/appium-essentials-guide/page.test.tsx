@@ -10,7 +10,7 @@ import AppiumGuidePage, {
   DIAGRAM_POM,
   DIAGRAM_WAIT,
   DIAGRAM_CICD,
-} from '../../app/appium-essentials-guide/page';
+} from '../../app/appium-essentials-guide/page.dev';
 import NavBar, { NAV_LINKS } from '../../app/appium-essentials-guide/NavBar';
 
 afterEach(() => cleanup());

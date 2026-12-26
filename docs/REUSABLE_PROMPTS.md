@@ -1,6 +1,6 @@
 # REUSABLE_PROMPTS.md
 
-最終更新日: 2026-11-15
+最終更新日: 2026-12-26
 
 `/iso-29119-2-test-processes-guide`は14カテゴリーを個別コミットして移行済み。原本HTML・Markdownは同一内容でアーカイブ済み。`npm test -- tests/iso-29119-2-test-processes-guide`と`npm run e2e:layout -- --project=iso-29119-2`で対象405件と原本CSS・実SVG比較49件を再検証できます。134ルート・ISO29件へ同期。全体15541件（252ファイル）・関連751件・対象型検査・全体lint成功。全角スペースを含む図ラベル、配置・寸法・配色を保持し、共有Mermaidは変更していません。ビルド未実施、目視確認はユーザー担当。
 
@@ -213,11 +213,11 @@
 ### [NAV-3] 新ガイドをグローバルナビとガイド index に登録
 
 **目的**: 新規ガイドページを、ヘッダードロワー・ガイドライブラリ index（`/`）・スモーク E2E の 3 箇所へ漏れなく登録する  
-**単一情報源**: `lib/navigation.ts` の `NAV_ITEMS`（ドロワーと index が共用）／ `e2e/pages.ts` の `PAGES`  
+**単一情報源**: `lib/navigation.ts` の `ALL_NAV_ITEMS`（ドロワーと index が共用）／ `e2e/pages.ts` の `PAGES`  
 
 > 新しく追加したガイドページ \<ルートパス\> をグローバルナビとガイド index に登録してください。
 >
-> 1. `lib/navigation.ts` の `NAV_ITEMS` に該当カテゴリの位置へ 1 件追加する
+> 1. `lib/navigation.ts` の `ALL_NAV_ITEMS` に該当カテゴリの位置へ 1 件追加する
 >    - `href` / `label` / `description`（80 文字以内の 1 行説明）/ `category` を指定する
 >    - `description` は index のカード本文かつ検索対象になるため、内容が伝わる文にする
 > 2. `e2e/pages.ts` の `PAGES` に同じ path と h1 の RegExp を追加し、`EXPECTED_PAGE_COUNT` を +1 する
@@ -412,7 +412,7 @@ npm run lint
 
 ## ホーム・メニューの拡張
 
-ガイドを追加するときは `lib/navigation.ts` の `NAV_ITEMS` を更新し、ホーム・マップ・カテゴリ件数・メニューへの自動反映を確認してください。カテゴリ追加時の定義・配色・資格トラックの扱いは [LIBRARY_DESIGN.md](LIBRARY_DESIGN.md) を参照してください。回帰検証は `bun test tests/index/page.test.tsx tests/components/Header.test.tsx` と `bunx playwright test --project=library` で行います。
+ガイドを追加するときは `lib/navigation.ts` の `ALL_NAV_ITEMS` を更新し、ホーム・マップ・カテゴリ件数・メニューへの自動反映を確認してください。カテゴリ追加時の定義・配色・資格トラックの扱いは [LIBRARY_DESIGN.md](LIBRARY_DESIGN.md) を参照してください。回帰検証は `bun test tests/index/page.test.tsx tests/components/Header.test.tsx` と `bunx playwright test --project=library` で行います。
 
 ## ISO 30130 移行後の確認
 

@@ -33,7 +33,7 @@ const retained = readFileSync(
 );
 const own = () => readFileSync(`${base}/specification-by-example-guide.css`, 'utf8');
 const markup = () => {
-    const Page = sourceModule(`${base}/page.tsx`).default as React.ComponentType;
+    const Page = sourceModule(`${base}/page.dev.tsx`).default as React.ComponentType;
     const $ = load(renderToStaticMarkup(React.createElement(Page)));
     $('link').remove();
     return $('body').html()!;

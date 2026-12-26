@@ -1,0 +1,51 @@
+/*
+  シラバスの出典表示（SourceCredit）。
+  ガイドの多くは左端に固定目次（最大 320px）を持つため、固定目次が出る幅では左に余白をとり、
+  文字が目次の下に隠れないようにする。
+*/
+.source-credit {
+    padding: 1.5rem 1.25rem 2rem;
+    border-top: 1px solid rgba(99, 179, 237, 0.3);
+    background: #0a0e1a;
+    color: #b8c7df;
+    font-family: var(--font-body);
+    font-size: 0.8125rem;
+    line-height: 1.8;
+    overflow-wrap: anywhere;
+}
+.source-credit > div {
+    max-width: 860px;
+}
+.source-credit h2 {
+    margin: 0 0 0.5rem;
+    color: #e8f0fe;
+    font-family: var(--font-body);
+    font-size: 0.875rem;
+    font-weight: 700;
+    line-height: 1.6;
+}
+.source-credit p,
+.source-credit ul {
+    margin: 0 0 0.5rem;
+    color: inherit;
+    font-size: inherit;
+}
+.source-credit ul {
+    padding-left: 1.25rem;
+    list-style: disc;
+}
+.source-credit a {
+    color: #90e7d7;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+.source-credit a:focus-visible {
+    outline: 2px solid #90e7d7;
+    outline-offset: 2px;
+}
+@media (min-width: 901px) {
+    .source-credit {
+        padding-left: 352px;
+        padding-right: 2rem;
+    }
+}

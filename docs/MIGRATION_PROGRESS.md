@@ -1,13 +1,43 @@
 # Migration Progress
 
-Updated 2026-12-12
+Updated 2026-12-26
 
 HTML → Next.js App Router 移行の進行状況。セッション終了前に必ず更新すること。
 更新手順は `.claude/rules/migration-progress-sync.md` を参照。
 
-> **✅ 登録済みガイドの移行完了**: 「移行状況テーブル」に掲載した静的 HTML / Markdown の Next.js App Router への移行が完了しました（合計 134 ルート = ガイドライブラリ index + 133 ガイド）。
+> **✅ 登録済みガイドの移行完了**: 「移行状況テーブル」に掲載した静的 HTML / Markdown の Next.js App Router への移行が完了しました（合計 135 ルート = ガイドライブラリ index + 134 ガイド）。
 >
 > **⏸ 残存**: プロジェクトルートには App Router に未登録の静的ドキュメントが残っています（内訳は「未移行（プロジェクトルートに残存）」節を参照）。現時点ではルート登録対象外の静的ドキュメントとして扱っており、ルート化の可否は未決定です。
+
+## 2026-12-26: 全画面ビルドの出力先の分離
+
+- `GUIDE_SCOPE=all` のビルドは `.next/all` へ出力し、公開用の `.next` を上書きしない。従来は E2E の後に `bun run start` を実行すると、開発環境専用の 29 ガイドを配信し得た。`next.config.ts` の `distDir` を build と start の両方が読むため、範囲を指定しない `start` は常に公開用の成果物を使い、公開用のビルドがなければ起動に失敗する。開発サーバーは従来どおり `.next/dev`。
+- 公開用のビルドを実行すると `.next/all` も消えるため、全画面で起動する前に再ビルドする。
+- 全画面ビルドの型検査は `tsconfig.build.all.json` を使う。`.next/types` に残った公開用の型を検査すると、`page.tsx` と `page.dev.tsx` の間で改名した後に失敗するため、自身の型だけを対象にする。
+- 検証: 全体 15,510 件（258 ファイル）中 15,507 件が成功。失敗は既存の `tests/font-display-optional.test.ts` の 2 件と、5 秒の制限時間を超えた `tests/rules/no-absolute-paths.test.ts` の 1 件（制限を 30 秒にすると成功）。全体 ESLint と両方のビルド用 tsconfig の型検査が成功。同じ設定ファイルを使う最小の Next.js アプリで、実際の build と start の配信範囲を確認。本リポジトリの本番ビルドと E2E は未実施。
+
+## 2026-12-26: ガイドの公開範囲とシラバスの出典表示
+
+- ビルドに含めるガイドを選べるようにした。`lib/guide-visibility.ts` の `DEV_ONLY_HREFS`（29 件: `books-practices` の 27 件、`/appium-essentials-guide`、`/istqb-ct-gt-complete-guide`）は開発環境専用で、ページファイルを `page.dev.tsx` に置く。`next.config.ts` は公開範囲が `all` のときだけこの拡張子をページとして認識するため、既定のビルドには本文・目次・JS チャンクのどれも含まれず、URL は 404 になる。
+- 公開範囲は `next dev` が `all`、それ以外が `public`。`GUIDE_SCOPE=all|public` で上書きでき、想定外の値はフェーズごとの既定に従う。ナビには `NEXT_PUBLIC_GUIDE_SCOPE` で同じ値を渡し、`NAV_ITEMS`・件数・検索が公開分だけになる（公開 106 ルート = ホーム＋105 ガイド。登録は 135 ルートのまま）。
+- CI は Build の直後に `scripts/verify-public-build.mjs` を実行し、成果物のページ一覧が `page.tsx` の一覧と完全に一致しなければ失敗する。サーバー必須の E2E は `GUIDE_SCOPE=all` でビルドし、全 135 ルートの検証を続ける。
+- ISTQB シラバスを土台にした 67 ガイド（資格 58＋基礎 9）の末尾に、出典と著作権者を表示する。`components/SourceCredit.tsx` を `app/layout.tsx` に 1 か所だけ置き、`lib/istqb-credits.ts` から現在のルートの出典を引く。各ページの本文は変更していない。
+- 検証: 全体 15,501 件（258 ファイル、1 プロセス実行）中 15,499 件が成功し、失敗は既存の `tests/font-display-optional.test.ts` の 2 件のみ。全体 ESLint、Markdown lint が成功。開発サーバーで両方の公開範囲（29 件の 200 と 404、ホームとメニューの件数・検索）を確認。出典表示は 67 ガイド×3 幅の Chromium 検査で、固定目次との重なり・横あふれ・ハイドレーション警告が 0 件。本番ビルドと CI 上の実行は未確認。
+
+## 2026-12-23: 目次とグローバルメニューの競合、Android SDK ガイドのレビュー修正
+
+- グローバルメニューの上に 29119-4 の目次が重なると、Escape 1 回で両方が閉じていた。`lib/modalOwner.ts` の `claimModal` を追加し、後から開いたモーダルが前のモーダルを閉じて所有権を引き継ぐよう変更。横取りで閉じた側はフォーカスを戻さない。`lib/bodyScrollLock.ts` は変更なし。
+- 対象は Header と 29119-4。33063・42005・29119-2 の目次にも同じ構造が残る（今回のブランチ以前からあり、未変更）。2382 はグローバルメニューを優先する既存の仕様を維持。
+- Android SDK ガイド（Markdown・HTML）: `USSD_ERROR_NOT_ALLOWED`・`REASON_MEMORY_LIMITER` は API 37.2 で追加されたため、Step 2 を `minorApiLevel = 2` へ変更。Step 1 と 7-4 の SDK Platform を `platforms;android-37.2` にし、必要な Android Studio・AGP・Gradle・JDK を公式の対応表に合わせて明記。Step 7 の targetSdk は変更なし。
+- 検証: 全体 15,531 件中 15,528 件成功。失敗 3 件は今回の変更範囲外（`tests/font-display-optional.test.ts` の既存差分 2 件と、`tests/rules/no-absolute-paths.test.ts` の VT/FF の 1 件が 5 秒の制限を超過）。全体 ESLint、変更ファイルの型診断 0 件、Markdown lint が成功。Chromium では 2 幅×2 条件で目次の Escape とフォーカス復帰を確認。Safari、本番ビルド、目視確認は未実施。
+
+## 2026-12-20: ISO/IEC/IEEE 29119-4:2021 テスト技法ガイドの移行
+
+- `/iso-29119-4-test-techniques-guide` を ISO カテゴリーへ登録。135 ルート（ホーム＋134 ガイド）、ISO は 30 件へ同期。
+- 導入・位置づけ＋Step 0〜10＋演習問題＋参考ソースURL の全 14 カテゴリーを 1 カテゴリーずつ厳格な TDD（Red コミット → Green 実装・検証 → Green コミット）で移行。28 見出し、13 目次リンク、21 表の全セル、4 Mermaid 図（flowchart 3 件＋stateDiagram-v2 1 件）、現行ページ 3 Python コードブロック（`.tk-*` 構文ハイライト・`.code-line` 行ラップ、原本アーカイブ・固定インベントリは 2 件を保持）、現行ページ 7 インラインコード（原本アーカイブ・固定インベントリは 8 件を保持。レビュー修正で Step 4 の不正な 1 行 Python スニペットを実行可能な複数行 `def f(x)` ブロックへ置換）、4 コールアウト、4 `<details>` 開閉回答、4 `<ul>` リスト、18 外部リンク、全 61 CSS ルールを固定インベントリ（レビュー補正適用）と一対一照合。Gherkin コードブロックは原本どおり 0 件。
+- `app/iso-29119-4-test-techniques-guide/` に `page.tsx`・`guide.css`・`Section00.tsx`〜`Section13.tsx`・`NavBar.tsx`・`toc.ts`・`Diagram.tsx`・`diagrams.ts`・`PythonCodeBlock.tsx` を配置。260px 固定目次、900px 境界、ダーク配色、ヒーロー装飾、表・注記・`<details>`・Python 構文配色を保持。目次はモーダル境界・Tab 循環・Escape・背景 `inert`・共有スクロールロック・動的免責高さ・スクロールスパイに対応。共有 Mermaid コンポーネントは変更せず、ページ側 `MERMAID_CONFIG`（`theme: "base"`、シングルクォートなし）と `.mermaid-wrapper` / `.statediagram-state` / `.edgeLabel` / `foreignObject` 保護 CSS を適用。
+- 原本は `archive/html-archive/iso/Iso-29119-4-test-techniques-guide.html` と `archive/md-archive/iso/Iso-29119-4-test-techniques-guide.md` へ `git mv`（rename 100%）。SHA-256 一致・Git 追跡・`scripts/generate-iso-29119-4-inventory.mjs --check` 再現性を検証。
+- 検証はすべて `npm` 経由（本番ビルド未実施、目視確認はユーザー担当：`http://localhost:3000/iso-29119-4-test-techniques-guide`）。対象 231 件（3 ファイル、失敗 0）、関連 584 件＋台帳/ISO 同期 29 件、ビルド・サーバー不要の Chromium 原本比較 24 件（5 幅×CSS 2 順序、4 実 SVG×2 幅、5 幅×免責高さ 3 条件＆`<details>` キーボード開閉、Python 3 例（原本アーカイブ 2 例＋レビュー修正 1 例）のトークン・配色・空白完全一致）、JSX `class=` 漏れ検査、全体 ESLint、PII スキャンがすべて成功。全体 `npm test` は 15,428 件中 15,421 件成功（関連 5 件は同期後に全件解消済み、残 2 件は対象外 `tests/font-display-optional.test.ts` の既存 `@fontsource/source-serif-4` 差分）。
 
 ## 2026-11-15: ISOガイドのフォーカス・末尾追従・移行表の修正
 
@@ -646,11 +676,11 @@ HTML → Next.js App Router 移行の進行状況。セッション終了前に�
 
 | フィールド | 値 |
 |---|---|
-| 更新日 | Updated 2026-12-12 |
-| 最新 HEAD | `bcc2d459` |
-| 最新コミット内容 | `docs(ios): clarify Rosetta support timeline on macOS 27`（`faafa9d4` の PII 走査ルール修正以降の静的ガイド・仕様書更新を含む） |
-| 次の作業 | `/iso-29119-2-test-processes-guide`の目視確認（ユーザー担当）。ビルド未実施。 |
-| ビルド状態 | 以前の実行（29119-2移行時）でnpm経由の全体15,541件（252ファイル、失敗0）、対象405件、関連751件、原本ブラウザー比較49件（2026-11-15の当時の記録。2026-11-16にBunで再検証し、ブラウザー比較は未再実行）、対象型検査、全体ESLint、Markdown lint、PII検査が成功。その後の静的ISOガイド修正以降、全体テストは再実行していない。ビルド未実施、目視確認はユーザー担当。 |
+| 更新日 | Updated 2026-12-26 |
+| 最新 HEAD | `5b20e66c` |
+| 最新コミット内容 | `fix(build): keep full-scope builds out of the public output directory` |
+| 次の作業 | `dev` の push、PR の CI（ビルドと公開ルートの検査）の確認、マージ後の本番デプロイで公開 106 ルートになったことの確認（ユーザー担当）。`/iso-29119-4-test-techniques-guide` の目視確認（ユーザー担当）。 |
+| ビルド状態 | 全体 15,510 件（258 ファイル）中 15,507 件が成功（残 3 件は `tests/font-display-optional.test.ts` の既存 `@fontsource/source-serif-4` 差分 2 件と、`tests/rules/no-absolute-paths.test.ts` の制限時間超過 1 件）。全体 ESLint、Markdown lint、PII スキャンが成功。本番ビルドは未実施で、CI の Build と `scripts/verify-public-build.mjs` で確認する。 |
 
 ## 2026-10-25: Testing Computer Software入門ガイドの移行
 
@@ -2211,6 +2241,7 @@ HTML 移行とは独立した可視化タスク. プロジェクト自身のテ�
 | `Quality-is-free-guide.html` | `/quality-is-free-guide` | ✅ 紙色テーマ・目次15リンク・全16セクション・6表・Mermaid8図・チェック11項目・参考文献16カード (archive/html-archive/books/) |
 | `Iec-62304-beginner-guide.html` | `/iec-62304-beginner-guide` | ✅ ダーク配色・22セクション・目次50リンク・37表・18図・13注記・30外部リンク (tests/fixtures/source-html/、HTML・MD両方) |
 | `Iec62304-beginner-guide.html` | `/iec62304-beginner-guide` | ✅ 21カテゴリー・58見出し・目次21リンク・34表・18図・注記18件・外部リンク20件・回答7件・49 CSSルール、HTML・MDアーカイブ済み |
+| `Iso-29119-4-test-techniques-guide.html` | `/iso-29119-4-test-techniques-guide` | ✅ 14カテゴリー・28見出し・13目次・21表・4図・現行Python3例／インラインコード7件（原本アーカイブ2例／8件保持）・4注記・4回答・18外部リンク・全61 CSSルール・HTML/MDアーカイブ済み |
 | `Iso-29119-2-test-processes-guide.html` | `/iso-29119-2-test-processes-guide` | ✅ 14カテゴリー・73見出し・55目次・27表・17図・10チェック・全57 CSSルール・HTML/MDアーカイブ済み |
 | `Iso-iec-42005-2025-beginner-guide.html` | `/iso-iec-42005-2025-beginner-guide` | ✅ 17カテゴリー・79見出し・67目次・47表・12図・13チェック・全72 CSSルール・HTML/MDアーカイブ済み |
 | `Iso-33063-fdis-guide.html` | `/iso-33063-fdis-guide` | ✅ 15カテゴリー・51見出し・14目次・24表・9図・全50 CSSルール・HTML/MDアーカイブ済み |
@@ -2254,9 +2285,11 @@ HTML 移行とは独立した可視化タスク. プロジェクト自身のテ�
 | ツール系（1 ファイル）: `Sonarqube.html` | 未定 | ⏸ ルート登録対象外 | `/sonarqube-intermediate-guide` とは別系統の旧ドキュメント |
 | 新規ガイド系（1 ファイル）: `Ctal-ta-v4-chapter3-testanalysisanddesign-guide.md` | 未定 | ⏸ ルート登録対象外 | 静的ドキュメントとして残置。ルート化の可否は未定 |
 | 新規ガイド系（2 ファイル）: `Swagger.html` / `Swagger.md` | 未定 | ⏸ ルート登録対象外 | Swagger / OpenAPI 入門ガイドの静的ドキュメントとして残置。ルート化の可否は未定 |
-| 新規ガイド系（1 ファイル）: `android-sdk-guide.md` | 未定 | ⏸ ルート登録対象外 | Android 最新 SDK 完全ガイドの静的ドキュメントとして残置。ルート化の可否は未定 |
+| 新規ガイド系（2 ファイル）: `android-sdk-guide.html` / `android-sdk-guide.md` | 未定 | ⏸ ルート登録対象外 | Android 最新 SDK 完全ガイドの静的ドキュメントとして残置。ルート化の可否は未定 |
+| 新規ガイド系（2 ファイル）: `android_zero_tap_signin_test_guide.html` / `android_zero_tap_signin_test_guide.md` | 未定 | ⏸ ルート登録対象外 | Android ゼロタップ ログイン改修テスト初学者ガイドの静的ドキュメントとして残置。ルート化の可否は未定 |
+| 新規ガイド系（2 ファイル）: `maintenance-test-estimation-guide.html` / `maintenance-test-estimation-guide.md` | 未定 | ⏸ ルート登録対象外 | 保守案件のテスト見積もり入門ガイドの静的ドキュメントとして残置。ルート化の可否は未定 |
 | 新規ガイド系（1 ファイル）: `iOS-27-SDK.md` | 未定 | ⏸ ルート登録対象外 | iOS 最新 SDK 入門ガイドの静的ドキュメントとして残置。ルート化の可否は未定 |
-| 追加ガイド系: `Iso-*.html` / `Iso-*.md` | 未定 | ⏸ 未移行の追加ソース | CTAL-TAE第1〜8章は移行・アーカイブ済み。ISO 規格各部などの残存ソース。23009-1:2026、27799:2025、TS 30149:2024、29119-3:2021、9075-1:2023追加原本、40500:2025、19770-1:2017、27031:2025、30173:2023、TR 29119-13:2022、AWI TS 42119-7、42001:2023、29110-5-1-2:2025、2382-15:1999、FDIS 33063、42005:2025、29119-2:2021は移行・アーカイブ済み。既存登録ルートと重なる内容は差分を確認して移行方針を決定 |
+| 追加ガイド系: `Iso-*.html` / `Iso-*.md` | 未定 | ⏸ 未移行の追加ソース | CTAL-TAE第1〜8章は移行・アーカイブ済み。ISO 規格各部などの残存ソース。23009-1:2026、27799:2025、TS 30149:2024、29119-3:2021、9075-1:2023追加原本、40500:2025、19770-1:2017、27031:2025、30173:2023、TR 29119-13:2022、AWI TS 42119-7、42001:2023、29110-5-1-2:2025、2382-15:1999、FDIS 33063、42005:2025、29119-2:2021、29119-4:2021は移行・アーカイブ済み。既存登録ルートと重なる内容は差分を確認して移行方針を決定 |
 
 ## 既知の留保事項
 
@@ -2269,15 +2302,17 @@ HTML 移行とは独立した可視化タスク. プロジェクト自身のテ�
 コンテキスト:
 - 最新 HEAD は本ドキュメント「現在地」テーブルを参照（ここに固定値を書かない）。
 - **移行対象ガイドの移行完了**: 「移行状況テーブル」に掲載した HTML / Markdown の Next.js App Router への移行は完了しています。
-- 合計 134 ルート（ガイドライブラリ index + 133 ガイド）が `lib/navigation.ts` / `e2e/pages.ts` で管理されています。
+- 合計 135 ルート（ガイドライブラリ index + 134 ガイド）が `lib/navigation.ts` / `e2e/pages.ts` で管理されています。このうち 29 ガイドは開発環境専用（`lib/guide-visibility.ts`、ページは `page.dev.tsx`）で、既定のビルドが公開するのは 106 ルートです。
 - ただしプロジェクトルートには App Router に未登録の静的ドキュメント（`Sonarqube.html`、ISO 各規格など）が残っています。これらはルート登録対象外の静的ドキュメントとして扱っており、ルート化するかどうかは未決定です。
-- 以前の実行（29119-2移行時）で全体15,541件（252ファイル）すべて成功（その後のISOガイド変更以降、全体テストは未再実行）。ISO 29119-2対象405件・関連751件・原本ブラウザー比較49件（2026-11-15の当時の記録。2026-11-16にBunで再検証し、ブラウザー比較は未再実行）・対象型検査・全体lint成功。ISO 42005対象446件・共有Mermaid265件・原本ブラウザー比較39件・対象型検査・全体lint成功。関連624件・モーダル境界と背景操作遮断を含むChromium 1件・ESLint・Markdown lint成功。全体型検査は対象外ファイルの診断で失敗、変更ファイルの診断は0件。ISO FDIS 33063対象274件・共有Mermaid263件・ブラウザー33件・対象型検査・lint・Markdown lint成功。ISO 2382-15対象349件・共有Mermaid261件・ブラウザー44件・対象型検査・lint・Markdown lint成功。ISO 29110 Basic対象451件・共有Mermaid259件・ブラウザー41件・対象型検査・lint・Markdown lint成功。ISO 42001対象415件・Mermaid契約255件・ブラウザー33件・対象型検査・lint成功。ISO 42119-7対象426件・Mermaid契約253件・ブラウザー比較31件成功。ISO TR 29119-13対象383件・ブラウザー49件成功。ISO 30173対象345件、ISO 27031対象299件、ISO 40500対象336件・ブラウザー32件・実ページ2幅・型検査成功。SQLフレームワーク対象354件・ブラウザー34件・追加ソースとテストの型検査成功。ISO IEC IEEE 29119-3対象274件、TS 30149対象285件、Chrome94件、lintも成功。
+- 最新の全体 `npm test`（2026-12-20、29119-4 移行時）では 15,428 件中関連テストすべて成功（残 2 件は対象外 `tests/font-display-optional.test.ts` の既存 `@fontsource/source-serif-4` 差分）。ISO 29119-4 対象 231 件（3 ファイル）・関連 584 件・台帳/ISO 統合同期 29 件・Chromium 原本比較 24 件・全体 ESLint・PII スキャンが成功。ISO 29119-2対象405件・関連751件・原本ブラウザー比較49件（2026-11-15の当時の記録。2026-11-16にBunで再検証し、ブラウザー比較は未再実行）・対象型検査・全体lint成功。ISO 42005対象446件・共有Mermaid265件・原本ブラウザー比較39件・対象型検査・全体lint成功。関連624件・モーダル境界と背景操作遮断を含むChromium 1件・ESLint・Markdown lint成功。全体型検査は対象外ファイルの診断で失敗、変更ファイルの診断は0件。ISO FDIS 33063対象274件・共有Mermaid263件・ブラウザー33件・対象型検査・lint・Markdown lint成功。ISO 2382-15対象349件・共有Mermaid261件・ブラウザー44件・対象型検査・lint・Markdown lint成功。ISO 29110 Basic対象451件・共有Mermaid259件・ブラウザー41件・対象型検査・lint・Markdown lint成功。ISO 42001対象415件・Mermaid契約255件・ブラウザー33件・対象型検査・lint成功。ISO 42119-7対象426件・Mermaid契約253件・ブラウザー比較31件成功。ISO TR 29119-13対象383件・ブラウザー49件成功。ISO 30173対象345件、ISO 27031対象299件、ISO 40500対象336件・ブラウザー32件・実ページ2幅・型検査成功。SQLフレームワーク対象354件・ブラウザー34件・追加ソースとテストの型検査成功。ISO IEC IEEE 29119-3対象274件、TS 30149対象285件、Chrome94件、lintも成功。
 - 新規追加「ISO/IEC 30173:2023 初学者ガイド」（`/iso-30173-guide`）は対象345件・lint・対象型検査が成功。目視確認はユーザー担当、本番ビルドは未実施。
 - 新規追加「ISO/IEC 27031:2025 初学者ガイド」（`/iso-27031-2025-guide`）は対象299件・lint・対象型検査が成功。目視確認はユーザー担当、本番ビルドは未実施。
 - 新規追加「Specification by Example実践ガイド」（`/specification-by-example-guide`）は対象446件・関連692件・Chromium22件・lint・対象型検査が成功。目視確認はユーザー担当、本番ビルドは未実施。
 - 新規追加「Software Testing: A Craftsman’s Approach入門ガイド」（`/software-testing-craftsmans-approach-guide`）は対象259件・関連501件・Chromium30件・lint・対象型検査が成功。目視確認はユーザー担当、本番ビルドは未実施。
 - 新規追加「Testing Computer Software入門ガイド」（`/testing-computer-software-guide`）を登録済み。目視確認はユーザー担当、ビルドは未実施。
 - 新規追加「ISO 11179-1 メタデータレジストリガイド」（`/iso-11179-1-2023-guide`）を登録済み。保留中の作業（ユーザー担当）:
+  1. 公開範囲の反映確認: PR の CI で公開ルートの検査が通ること、マージ後の本番デプロイで開発環境専用の 29 URL が 404、ホームが 105 ガイドになること。
+  1. `/iso-29119-4-test-techniques-guide` の目視確認（ユーザー担当、ビルド未実施）。
   1. `/iso-29119-2-test-processes-guide`の目視確認（ユーザー担当、ビルド未実施）。
   1. `/iso-iec-42005-2025-beginner-guide`の目視確認（ユーザー担当、ビルド未実施）。
   1. `/iso-33063-fdis-guide`の目視確認（ユーザー担当、ビルド未実施）。

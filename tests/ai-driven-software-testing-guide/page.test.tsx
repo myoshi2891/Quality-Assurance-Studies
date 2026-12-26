@@ -17,7 +17,7 @@ import Page, {
   DIAGRAM_PREDICTIVE,
   DIAGRAM_ROADMAP_ADOPTION,
   DIAGRAM_ROADMAP_LEARNING,
-} from '../../app/ai-driven-software-testing-guide/page';
+} from '../../app/ai-driven-software-testing-guide/page.dev';
 import NavBar, { TOC_ITEMS, TOC_GROUPS } from '../../app/ai-driven-software-testing-guide/NavBar';
 
 afterEach(() => cleanup());
