@@ -14,7 +14,7 @@ import Page, {
   DIAGRAM_9,
   DIAGRAM_10,
   DIAGRAM_11,
-} from '../../app/component-based-testing-qa-guide/page';
+} from '../../app/component-based-testing-qa-guide/page.dev';
 import NavBar, { TOC_ITEMS } from '../../app/component-based-testing-qa-guide/NavBar';
 
 afterEach(() => cleanup());

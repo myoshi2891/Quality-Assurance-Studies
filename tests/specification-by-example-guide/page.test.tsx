@@ -36,7 +36,7 @@ function tree(n: AnyNode | undefined): unknown {
     }
     return { tag: n.tagName, attrs, children: n.children.map(tree).filter((x) => x !== null) };
 }
-function html(file = 'page', development = false) {
+function html(file = 'page.dev', development = false) {
     const Component = sourceModule(`${base}/${file}.tsx`, { development })
         .default as React.ComponentType;
     return load(renderToStaticMarkup(<Component />));
@@ -79,7 +79,7 @@ describe('all original inventory elements', () => {
     }
     for (const development of [false, true])
         it(`SWC development=${development}: entire main document`, () => {
-            const $ = html('page', development);
+            const $ = html('page.dev', development);
             expect($('main').contents().toArray().map(tree).filter(Boolean)).toEqual(
                 inventory.main,
             );
@@ -96,7 +96,7 @@ describe('all original inventory elements', () => {
     it('preserves the original web-font families and requested weights without build-time fetching', () => {
         const $ = html();
         expect($('link[href*="fonts.googleapis.com/css2"]').attr('href')).toBe(inventory.fontHref);
-        expect(readFileSync(`${base}/page.tsx`, 'utf8')).not.toContain('next/font/google');
+        expect(readFileSync(`${base}/page.dev.tsx`, 'utf8')).not.toContain('next/font/google');
     });
 });
 const mapped = (s: string) =>
@@ -144,7 +144,7 @@ describe('every original CSS declaration', () => {
                     expect(s.startsWith(scope) || s.startsWith('body:has(.sbe-page)')).toBe(true),
                 ),
             );
-        expect(readFileSync(`${base}/page.tsx`, 'utf8')).toContain(
+        expect(readFileSync(`${base}/page.dev.tsx`, 'utf8')).toContain(
             "import './specification-by-example-guide.css'",
         );
         for (const text of [
@@ -222,7 +222,7 @@ describe('all source diagrams', () => {
             return { svg: '<svg viewBox="0 0 200 100"><text>diagram</text></svg>' };
         }) as unknown as typeof mermaid.render;
         try {
-            const entry = '../../app/specification-by-example-guide/page';
+            const entry = '../../app/specification-by-example-guide/page.dev';
             const Page = (await import(entry)).default;
             const defs = '../../app/specification-by-example-guide/diagrams';
             const { DIAGRAMS } = await import(defs); // The font link has a separate source contract; omit network loading in this renderer test.

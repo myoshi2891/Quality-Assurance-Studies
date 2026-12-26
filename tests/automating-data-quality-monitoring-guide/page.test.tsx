@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import mermaid from 'mermaid';
 import React from 'react';
-import Page from '../../app/automating-data-quality-monitoring-guide/page';
+import Page from '../../app/automating-data-quality-monitoring-guide/page.dev';
 import NavBar, {
   TOC_GROUPS,
   TOC_ITEMS,

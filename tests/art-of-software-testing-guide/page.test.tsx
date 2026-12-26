@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeAll, describe, it, expect, mock } from 'bun:
 import { render, screen, cleanup } from '@testing-library/react';
 import mermaid from 'mermaid';
 import React from 'react';
-import Page from '../../app/art-of-software-testing-guide/page';
+import Page from '../../app/art-of-software-testing-guide/page.dev';
 import NavBar, { TOC_ITEMS } from '../../app/art-of-software-testing-guide/NavBar';
 
 afterEach(() => cleanup());

@@ -11,7 +11,7 @@ import Page, {
   DIAGRAM_6,
   DIAGRAM_7,
   DIAGRAM_8,
-} from '../../app/perfect-software-guide/page';
+} from '../../app/perfect-software-guide/page.dev';
 import NavBar, { TOC_ITEMS } from '../../app/perfect-software-guide/NavBar';
 
 afterEach(() => cleanup());

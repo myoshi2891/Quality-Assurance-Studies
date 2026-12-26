@@ -13,7 +13,7 @@ beforeAll(()=>{originalRender=mermaid.render;mermaid.render=async (_id,chart)=>{
 afterAll(()=>{mermaid.render=originalRender;});
 beforeEach(()=>{charts.length=0;});
 afterEach(cleanup);
-async function page(){const {default:Page}=await import('../../app/beautiful-testing-guide/page');const result=render(<Page/>);await waitFor(()=>expect(result.container.querySelectorAll('.diagram-frame svg')).toHaveLength(result.container.querySelectorAll('.diagram-frame').length));return result;}
+async function page(){const {default:Page}=await import('../../app/beautiful-testing-guide/page.dev');const result=render(<Page/>);await waitFor(()=>expect(result.container.querySelectorAll('.diagram-frame svg')).toHaveLength(result.container.querySelectorAll('.diagram-frame').length));return result;}
 function diagramFrames(root:Element){return [...root.querySelectorAll('.mermaid-wrapper')].filter(node=>!node.parentElement?.closest('.mermaid-wrapper'));}
 function section(container:HTMLElement,id:string){const node=container.querySelector('#'+id);expect(node,id).not.toBeNull();return node!;}
 describe('foundation',()=>{
@@ -374,7 +374,7 @@ describe('registration and archive',()=>{
  for(const link of links)expect(link.getAttribute('rel')).toBe('noopener noreferrer');
  });
  it('preserves the original full title metadata',async()=>{
- const {metadata}=await import('../../app/beautiful-testing-guide/page');expect(metadata.title).toBe('『Beautiful Testing』完全ガイド ― 初学者のためのステップバイステップ・ベストプラクティス');
+ const {metadata}=await import('../../app/beautiful-testing-guide/page.dev');expect(metadata.title).toBe('『Beautiful Testing』完全ガイド ― 初学者のためのステップバイステップ・ベストプラクティス');
  });
  it('archives both source documents unchanged and removes root duplicates',()=>{
  for(const extension of ['html','md'] as const){const name='Beautiful-testing-guide.'+extension;expect(existsSync(name)).toBe(false);expect(createHash('sha256').update(readFileSync('tests/fixtures/source-html/'+name)).digest('hex')).toBe(inventory.hashes[extension]);}
@@ -387,7 +387,7 @@ describe('style isolation',()=>{
  css.walkRules(rule=>{if(rule.selector!=='.bt-page .hero h1, .bt-page .section h2, .bt-page .section h3')return;const declarations=Object.fromEntries(rule.nodes.filter(node=>node.type==='decl').map(node=>[(node as postcss.Declaration).prop,(node as postcss.Declaration).value]));found=declarations['font-family']==='inherit'&&declarations['font-weight']==='bold'&&declarations['letter-spacing']==='normal';});expect(found).toBe(true);
  });
  it('imports page CSS and keeps all page selectors scoped',async()=>{
- await page();expect(readFileSync('app/beautiful-testing-guide/page.tsx','utf8')).toContain("import './beautiful-testing-guide.css'");
+ await page();expect(readFileSync('app/beautiful-testing-guide/page.dev.tsx','utf8')).toContain("import './beautiful-testing-guide.css'");
  const css=postcss.parse(readFileSync('app/beautiful-testing-guide/beautiful-testing-guide.css','utf8'));
  css.walkRules(rule=>{for(const selector of rule.selector.split(','))expect(selector.trim().startsWith('.bt-page')).toBe(true);});
  });
