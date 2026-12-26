@@ -4,6 +4,13 @@ Updated 2026-12-26
 
 This project is a Next.js (App Router) web application designed as a comprehensive learning resource and guide for Quality Assurance (QA) and Software Testing. It provides extensive documentation on modern software testing methodologies (Unit, Functional, Integration, E2E, BDD, Security, Accessibility) as well as AI system testing based on ISTQB CT-AI and CT-GenAI standards.
 
+## 2026-12-26: 全画面ビルドの出力先の分離
+
+- `GUIDE_SCOPE=all` のビルドは `.next/all` へ出力し、公開用の `.next` を上書きしない。従来は E2E の後に `bun run start` を実行すると、開発環境専用の 29 ガイドを配信し得た。`next.config.ts` の `distDir` を build と start の両方が読むため、範囲を指定しない `start` は常に公開用の成果物を使い、公開用のビルドがなければ起動に失敗する。開発サーバーは従来どおり `.next/dev`。
+- 公開用のビルドを実行すると `.next/all` も消えるため、全画面で起動する前に再ビルドする。
+- 全画面ビルドの型検査は `tsconfig.build.all.json` を使う。`.next/types` に残った公開用の型を検査すると、`page.tsx` と `page.dev.tsx` の間で改名した後に失敗するため、自身の型だけを対象にする。
+- 検証: 全体 15,510 件（258 ファイル）中 15,507 件が成功。失敗は既存の `tests/font-display-optional.test.ts` の 2 件と、5 秒の制限時間を超えた `tests/rules/no-absolute-paths.test.ts` の 1 件（制限を 30 秒にすると成功）。全体 ESLint と両方のビルド用 tsconfig の型検査が成功。同じ設定ファイルを使う最小の Next.js アプリで、実際の build と start の配信範囲を確認。本リポジトリの本番ビルドと E2E は未実施。
+
 ## 2026-12-26: ガイドの公開範囲とシラバスの出典表示
 
 - ビルドに含めるガイドを選べるようにした。`lib/guide-visibility.ts` の `DEV_ONLY_HREFS`（29 件: `books-practices` の 27 件、`/appium-essentials-guide`、`/istqb-ct-gt-complete-guide`）は開発環境専用で、ページファイルを `page.dev.tsx` に置く。`next.config.ts` は公開範囲が `all` のときだけこの拡張子をページとして認識するため、既定のビルドには本文・目次・JS チャンクのどれも含まれず、URL は 404 になる。
