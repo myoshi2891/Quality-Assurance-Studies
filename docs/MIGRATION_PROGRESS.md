@@ -11,11 +11,11 @@ HTML → Next.js App Router 移行の進行状況。セッション終了前に�
 
 ## 2026-12-26: 公開用の起動での成果物の検査
 
-- 公開範囲の `next start` は、`.next` のルート一覧（`app-path-routes-manifest.json`）に `DEV_ONLY_HREFS` のガイドが 1 件でもあれば起動を中止する。従来は、出力先を分ける前の全画面ビルドが `.next` に残っていると、更新後の `bun run start` がそのまま配信していた。一覧が欠落・破損した成果物も拒否する。検査は `next.config.ts` の `assertPublicArtifact` で行うため、`bunx next start` も対象になる。
+- 公開範囲の `next start` は、`.next` のルート一覧（`app-path-routes-manifest.json`）に `DEV_ONLY_HREFS` のガイドが 1 件でもあれば起動を中止する。従来は、出力先を分ける前の全画面ビルドが `.next` に残っていると、更新後の `bun run start` がそのまま配信していた。一覧が欠落・破損した成果物（空、配列、`/` で始まる文字列以外のルートを含む場合など）も拒否する。検査は `next.config.ts` の `assertPublicArtifact` で行うため、`bunx next start` も対象になる。
 - 中止された場合は `bun run build` で再ビルドする。ビルド、開発サーバー、`GUIDE_SCOPE=all` の起動は検査しない。
 - 設定ファイルを読まない起動は検査されない。`.next/standalone/server.js` を直接起動する場合と Docker で公開する場合は、更新後に必ず再ビルドする（Docker は `make build` の後に `make up`。`make up` だけでは既存のイメージを使う）。
 - `next.config.ts` が `lib/guide-visibility.ts` を相対 import するため、`next` のコマンドはプロジェクトルートで実行する（Next.js はカレントディレクトリを基準に解決する）。
-- 検証: 全体 15,524 件（258 ファイル）中 15,522 件が成功し、失敗は既存の `tests/font-display-optional.test.ts` の 2 件のみ。全体 ESLint と両方のビルド用 tsconfig の型検査が成功。最小の Next.js アプリで、公開範囲の導入前の設定で作った成果物が修正前は配信され、修正後は終了コード 1 で起動しないこと、再ビルド後は公開分だけを配信すること、`GUIDE_SCOPE=all` の起動が従来どおり動くことを確認。本リポジトリの本番ビルドと E2E は未実施。
+- 検証: 全体 15,528 件（258 ファイル）を 5 組に分けて並列実行し、既存の `tests/font-display-optional.test.ts` の 2 件を除いて成功。並列実行だけで失敗した 4 件は個別の再実行で成功（`tests/rules/no-absolute-paths.test.ts` の制限時間超過 1 件と、jest-dom の登録を他のファイルに頼る `tests/istqb-ct-gt-complete-guide/page.test.tsx` の 3 件。どちらも今回の変更とは無関係）。全体 ESLint と両方のビルド用 tsconfig の型検査が成功。最小の Next.js アプリで、公開範囲の導入前の設定で作った成果物が修正前は配信され、修正後は終了コード 1 で起動しないこと、再ビルド後は公開分だけを配信すること、`GUIDE_SCOPE=all` の起動が従来どおり動くことを確認。本リポジトリの本番ビルドと E2E は未実施。
 
 ## 2026-12-26: 全画面ビルドの出力先の分離
 
@@ -685,10 +685,10 @@ HTML → Next.js App Router 移行の進行状況。セッション終了前に�
 | フィールド | 値 |
 |---|---|
 | 更新日 | Updated 2026-12-26 |
-| 最新 HEAD | `83c34004` |
-| 最新コミット内容 | `fix(build): refuse to publicly start artifacts with dev-only guides` |
+| 最新 HEAD | `d0cda4e2` |
+| 最新コミット内容 | `fix(build): refuse malformed route manifests on public starts` |
 | 次の作業 | `dev` の push、PR の CI（ビルドと公開ルートの検査）の確認、マージ後の本番デプロイで公開 106 ルートになったことの確認（ユーザー担当）。`/iso-29119-4-test-techniques-guide` の目視確認（ユーザー担当）。 |
-| ビルド状態 | 全体 15,524 件（258 ファイル）中 15,522 件が成功（残 2 件は `tests/font-display-optional.test.ts` の既存 `@fontsource/source-serif-4` 差分）。全体 ESLint、Markdown lint、PII スキャンが成功。本番ビルドは未実施で、CI の Build と `scripts/verify-public-build.mjs` で確認する。 |
+| ビルド状態 | 全体 15,528 件（258 ファイル）中 15,526 件が成功（残 2 件は `tests/font-display-optional.test.ts` の既存 `@fontsource/source-serif-4` 差分）。全体 ESLint、Markdown lint、PII スキャンが成功。本番ビルドは未実施で、CI の Build と `scripts/verify-public-build.mjs` で確認する。 |
 
 ## 2026-10-25: Testing Computer Software入門ガイドの移行
 

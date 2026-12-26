@@ -6,11 +6,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 2026-12-26: 公開用の起動での成果物の検査
 
-- 公開範囲の `next start` は、`.next` のルート一覧（`app-path-routes-manifest.json`）に `DEV_ONLY_HREFS` のガイドが 1 件でもあれば起動を中止する。従来は、出力先を分ける前の全画面ビルドが `.next` に残っていると、更新後の `bun run start` がそのまま配信していた。一覧が欠落・破損した成果物も拒否する。検査は `next.config.ts` の `assertPublicArtifact` で行うため、`bunx next start` も対象になる。
+- 公開範囲の `next start` は、`.next` のルート一覧（`app-path-routes-manifest.json`）に `DEV_ONLY_HREFS` のガイドが 1 件でもあれば起動を中止する。従来は、出力先を分ける前の全画面ビルドが `.next` に残っていると、更新後の `bun run start` がそのまま配信していた。一覧が欠落・破損した成果物（空、配列、`/` で始まる文字列以外のルートを含む場合など）も拒否する。検査は `next.config.ts` の `assertPublicArtifact` で行うため、`bunx next start` も対象になる。
 - 中止された場合は `bun run build` で再ビルドする。ビルド、開発サーバー、`GUIDE_SCOPE=all` の起動は検査しない。
 - 設定ファイルを読まない起動は検査されない。`.next/standalone/server.js` を直接起動する場合と Docker で公開する場合は、更新後に必ず再ビルドする（Docker は `make build` の後に `make up`。`make up` だけでは既存のイメージを使う）。
 - `next.config.ts` が `lib/guide-visibility.ts` を相対 import するため、`next` のコマンドはプロジェクトルートで実行する（Next.js はカレントディレクトリを基準に解決する）。
-- 検証: 全体 15,524 件（258 ファイル）中 15,522 件が成功し、失敗は既存の `tests/font-display-optional.test.ts` の 2 件のみ。全体 ESLint と両方のビルド用 tsconfig の型検査が成功。最小の Next.js アプリで、公開範囲の導入前の設定で作った成果物が修正前は配信され、修正後は終了コード 1 で起動しないこと、再ビルド後は公開分だけを配信すること、`GUIDE_SCOPE=all` の起動が従来どおり動くことを確認。本リポジトリの本番ビルドと E2E は未実施。
+- 検証: 全体 15,528 件（258 ファイル）を 5 組に分けて並列実行し、既存の `tests/font-display-optional.test.ts` の 2 件を除いて成功。並列実行だけで失敗した 4 件は個別の再実行で成功（`tests/rules/no-absolute-paths.test.ts` の制限時間超過 1 件と、jest-dom の登録を他のファイルに頼る `tests/istqb-ct-gt-complete-guide/page.test.tsx` の 3 件。どちらも今回の変更とは無関係）。全体 ESLint と両方のビルド用 tsconfig の型検査が成功。最小の Next.js アプリで、公開範囲の導入前の設定で作った成果物が修正前は配信され、修正後は終了コード 1 で起動しないこと、再ビルド後は公開分だけを配信すること、`GUIDE_SCOPE=all` の起動が従来どおり動くことを確認。本リポジトリの本番ビルドと E2E は未実施。
 
 ## 2026-12-26: 全画面ビルドの出力先の分離
 
@@ -613,7 +613,7 @@ GUIDE_SCOPE=public bun run dev # 本番と同じ公開範囲（106 ルート）�
 bun run build        # 本番ビルド（.next/ へ出力）
 bun start            # ビルド成果物をプロダクションモードで起動（開発環境専用のガイドを含む成果物は拒否）
 bun run lint         # ESLint 実行
-bun test             # ユニットテスト (2026-12-26: 258 ファイル・15524 tests)
+bun test             # ユニットテスト (2026-12-26: 258 ファイル・15528 tests)
 ```
 
 ### E2E テスト (Playwright)
