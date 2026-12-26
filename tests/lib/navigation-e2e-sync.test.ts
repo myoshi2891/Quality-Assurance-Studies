@@ -135,7 +135,7 @@ describe('guide publication scope', () => {
     expect(error).toBeUndefined();
     // include を省いた設定は継承元の tsconfig.json の値を使う
     const include: string[] = config.include ?? ts.readConfigFile(join(root, 'tsconfig.json'), ts.sys.readFile).config.include;
-    // <distDir>/dev は Next.js 自身が型検査から除く
+    // 公開用のビルドが .next/dev/types も対象にする点は、出力先の分離とは別の従来からの挙動なので問わない
     const generated = include.filter((glob) => glob.startsWith('.next/') && glob !== `${distDir}/dev/types/**/*.ts`);
     expect(generated).toEqual([`${distDir}/types/**/*.ts`]);
   });
