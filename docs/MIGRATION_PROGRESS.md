@@ -1,6 +1,6 @@
 # Migration Progress
 
-Updated 2026-12-23
+Updated 2026-12-26
 
 HTML → Next.js App Router 移行の進行状況。セッション終了前に必ず更新すること。
 更新手順は `.claude/rules/migration-progress-sync.md` を参照。
@@ -8,6 +8,14 @@ HTML → Next.js App Router 移行の進行状況。セッション終了前に�
 > **✅ 登録済みガイドの移行完了**: 「移行状況テーブル」に掲載した静的 HTML / Markdown の Next.js App Router への移行が完了しました（合計 135 ルート = ガイドライブラリ index + 134 ガイド）。
 >
 > **⏸ 残存**: プロジェクトルートには App Router に未登録の静的ドキュメントが残っています（内訳は「未移行（プロジェクトルートに残存）」節を参照）。現時点ではルート登録対象外の静的ドキュメントとして扱っており、ルート化の可否は未決定です。
+
+## 2026-12-26: ガイドの公開範囲とシラバスの出典表示
+
+- ビルドに含めるガイドを選べるようにした。`lib/guide-visibility.ts` の `DEV_ONLY_HREFS`（29 件: `books-practices` の 27 件、`/appium-essentials-guide`、`/istqb-ct-gt-complete-guide`）は開発環境専用で、ページファイルを `page.dev.tsx` に置く。`next.config.ts` は公開範囲が `all` のときだけこの拡張子をページとして認識するため、既定のビルドには本文・目次・JS チャンクのどれも含まれず、URL は 404 になる。
+- 公開範囲は `next dev` が `all`、それ以外が `public`。`GUIDE_SCOPE=all|public` で上書きでき、想定外の値はフェーズごとの既定に従う。ナビには `NEXT_PUBLIC_GUIDE_SCOPE` で同じ値を渡し、`NAV_ITEMS`・件数・検索が公開分だけになる（公開 106 ルート = ホーム＋105 ガイド。登録は 135 ルートのまま）。
+- CI は Build の直後に `scripts/verify-public-build.mjs` を実行し、成果物のページ一覧が `page.tsx` の一覧と完全に一致しなければ失敗する。サーバー必須の E2E は `GUIDE_SCOPE=all` でビルドし、全 135 ルートの検証を続ける。
+- ISTQB シラバスを土台にした 67 ガイド（資格 58＋基礎 9）の末尾に、出典と著作権者を表示する。`components/SourceCredit.tsx` を `app/layout.tsx` に 1 か所だけ置き、`lib/istqb-credits.ts` から現在のルートの出典を引く。各ページの本文は変更していない。
+- 検証: 全体 15,501 件（258 ファイル、1 プロセス実行）中 15,499 件が成功し、失敗は既存の `tests/font-display-optional.test.ts` の 2 件のみ。全体 ESLint、Markdown lint が成功。開発サーバーで両方の公開範囲（29 件の 200 と 404、ホームとメニューの件数・検索）を確認。出典表示は 67 ガイド×3 幅の Chromium 検査で、固定目次との重なり・横あふれ・ハイドレーション警告が 0 件。本番ビルドと CI 上の実行は未確認。
 
 ## 2026-12-23: 目次とグローバルメニューの競合、Android SDK ガイドのレビュー修正
 
@@ -661,11 +669,11 @@ HTML → Next.js App Router 移行の進行状況。セッション終了前に�
 
 | フィールド | 値 |
 |---|---|
-| 更新日 | Updated 2026-12-23 |
-| 最新 HEAD | `6799ed2a` |
-| 最新コミット内容 | `docs(android): compile against API 37.2 for QPR2 constants` |
-| 次の作業 | `/iso-29119-4-test-techniques-guide` の目視確認（ユーザー担当）。ビルド未実施。 |
-| ビルド状態 | npm 経由で対象 231 件（3 ファイル）、関連 584 件、台帳・ISO 統合同期 29 件、Chromium 原本レイアウト比較 24 件、JSX `class=` 漏れ検査、全体 ESLint、PII スキャンが成功。全体 `npm test` は 15,428 件中関連すべて成功（残 2 件は対象外 `tests/font-display-optional.test.ts` の既存 `@fontsource/source-serif-4` 差分）。ビルド未実施、目視確認はユーザー担当。 |
+| 更新日 | Updated 2026-12-26 |
+| 最新 HEAD | `6729260b` |
+| 最新コミット内容 | `feat(credits): show source credits on syllabus-based guides` |
+| 次の作業 | `dev` の push、PR の CI（ビルドと公開ルートの検査）の確認、マージ後の本番デプロイで公開 106 ルートになったことの確認（ユーザー担当）。`/iso-29119-4-test-techniques-guide` の目視確認（ユーザー担当）。 |
+| ビルド状態 | 全体 15,501 件（258 ファイル）中 15,499 件が成功（残 2 件は `tests/font-display-optional.test.ts` の既存 `@fontsource/source-serif-4` 差分）。全体 ESLint、Markdown lint、PII スキャンが成功。本番ビルドは未実施で、CI の Build と `scripts/verify-public-build.mjs` で確認する。 |
 
 ## 2026-10-25: Testing Computer Software入門ガイドの移行
 
@@ -2287,7 +2295,7 @@ HTML 移行とは独立した可視化タスク. プロジェクト自身のテ�
 コンテキスト:
 - 最新 HEAD は本ドキュメント「現在地」テーブルを参照（ここに固定値を書かない）。
 - **移行対象ガイドの移行完了**: 「移行状況テーブル」に掲載した HTML / Markdown の Next.js App Router への移行は完了しています。
-- 合計 135 ルート（ガイドライブラリ index + 134 ガイド）が `lib/navigation.ts` / `e2e/pages.ts` で管理されています。
+- 合計 135 ルート（ガイドライブラリ index + 134 ガイド）が `lib/navigation.ts` / `e2e/pages.ts` で管理されています。このうち 29 ガイドは開発環境専用（`lib/guide-visibility.ts`、ページは `page.dev.tsx`）で、既定のビルドが公開するのは 106 ルートです。
 - ただしプロジェクトルートには App Router に未登録の静的ドキュメント（`Sonarqube.html`、ISO 各規格など）が残っています。これらはルート登録対象外の静的ドキュメントとして扱っており、ルート化するかどうかは未決定です。
 - 最新の全体 `npm test`（2026-12-20、29119-4 移行時）では 15,428 件中関連テストすべて成功（残 2 件は対象外 `tests/font-display-optional.test.ts` の既存 `@fontsource/source-serif-4` 差分）。ISO 29119-4 対象 231 件（3 ファイル）・関連 584 件・台帳/ISO 統合同期 29 件・Chromium 原本比較 24 件・全体 ESLint・PII スキャンが成功。ISO 29119-2対象405件・関連751件・原本ブラウザー比較49件（2026-11-15の当時の記録。2026-11-16にBunで再検証し、ブラウザー比較は未再実行）・対象型検査・全体lint成功。ISO 42005対象446件・共有Mermaid265件・原本ブラウザー比較39件・対象型検査・全体lint成功。関連624件・モーダル境界と背景操作遮断を含むChromium 1件・ESLint・Markdown lint成功。全体型検査は対象外ファイルの診断で失敗、変更ファイルの診断は0件。ISO FDIS 33063対象274件・共有Mermaid263件・ブラウザー33件・対象型検査・lint・Markdown lint成功。ISO 2382-15対象349件・共有Mermaid261件・ブラウザー44件・対象型検査・lint・Markdown lint成功。ISO 29110 Basic対象451件・共有Mermaid259件・ブラウザー41件・対象型検査・lint・Markdown lint成功。ISO 42001対象415件・Mermaid契約255件・ブラウザー33件・対象型検査・lint成功。ISO 42119-7対象426件・Mermaid契約253件・ブラウザー比較31件成功。ISO TR 29119-13対象383件・ブラウザー49件成功。ISO 30173対象345件、ISO 27031対象299件、ISO 40500対象336件・ブラウザー32件・実ページ2幅・型検査成功。SQLフレームワーク対象354件・ブラウザー34件・追加ソースとテストの型検査成功。ISO IEC IEEE 29119-3対象274件、TS 30149対象285件、Chrome94件、lintも成功。
 - 新規追加「ISO/IEC 30173:2023 初学者ガイド」（`/iso-30173-guide`）は対象345件・lint・対象型検査が成功。目視確認はユーザー担当、本番ビルドは未実施。
@@ -2296,6 +2304,7 @@ HTML 移行とは独立した可視化タスク. プロジェクト自身のテ�
 - 新規追加「Software Testing: A Craftsman’s Approach入門ガイド」（`/software-testing-craftsmans-approach-guide`）は対象259件・関連501件・Chromium30件・lint・対象型検査が成功。目視確認はユーザー担当、本番ビルドは未実施。
 - 新規追加「Testing Computer Software入門ガイド」（`/testing-computer-software-guide`）を登録済み。目視確認はユーザー担当、ビルドは未実施。
 - 新規追加「ISO 11179-1 メタデータレジストリガイド」（`/iso-11179-1-2023-guide`）を登録済み。保留中の作業（ユーザー担当）:
+  1. 公開範囲の反映確認: PR の CI で公開ルートの検査が通ること、マージ後の本番デプロイで開発環境専用の 29 URL が 404、ホームが 105 ガイドになること。
   1. `/iso-29119-4-test-techniques-guide` の目視確認（ユーザー担当、ビルド未実施）。
   1. `/iso-29119-2-test-processes-guide`の目視確認（ユーザー担当、ビルド未実施）。
   1. `/iso-iec-42005-2025-beginner-guide`の目視確認（ユーザー担当、ビルド未実施）。

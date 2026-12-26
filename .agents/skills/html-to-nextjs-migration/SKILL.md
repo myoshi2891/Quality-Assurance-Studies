@@ -116,7 +116,7 @@ main.my-page {
 
 ### Phase 5: ナビゲーション & E2E テスト整合性の更新
 
-1. `lib/navigation.ts` の `NAV_ITEMS` に新規ページを追加（80文字以内の `description` 必須）
+1. `lib/navigation.ts` の `ALL_NAV_ITEMS` に新規ページを追加（80文字以内の `description` 必須）
 2. `tests/lib/navigation.test.ts` と `e2e/pages.ts`（`PAGES` 配列および `EXPECTED_PAGE_COUNT`）を同期
 3. 元 HTML を `archive/html-archive/` へ移動
 4. `docs/MIGRATION_PROGRESS.md` の移行テーブル・現在地を更新し、進捗記録としてコミットする（`.claude/rules/migration-progress-sync.md` 参照）

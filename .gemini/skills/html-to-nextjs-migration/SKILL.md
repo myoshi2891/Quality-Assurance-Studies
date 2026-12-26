@@ -173,7 +173,7 @@ export default function PageName() {
 
 #### 5a. Update Header Navigation (Single Source of Truth)
 
-`components/Header.tsx` is driven by `lib/navigation.ts`. Add your new page entry to the `NAV_ITEMS` array in `lib/navigation.ts`:
+`components/Header.tsx` is driven by `lib/navigation.ts`. Add your new page entry to the `ALL_NAV_ITEMS` array in `lib/navigation.ts`:
 
 ```typescript
   { href: '/<page-slug>', label: 'ページ表示名', category: '<category>' },

@@ -1,8 +1,16 @@
 # Project Overview
 
-Updated 2026-12-21
+Updated 2026-12-26
 
 This project is a Next.js (App Router) web application designed as a comprehensive learning resource and guide for Quality Assurance (QA) and Software Testing. It provides extensive documentation on modern software testing methodologies (Unit, Functional, Integration, E2E, BDD, Security, Accessibility) as well as AI system testing based on ISTQB CT-AI and CT-GenAI standards.
+
+## 2026-12-26: ガイドの公開範囲とシラバスの出典表示
+
+- ビルドに含めるガイドを選べるようにした。`lib/guide-visibility.ts` の `DEV_ONLY_HREFS`（29 件: `books-practices` の 27 件、`/appium-essentials-guide`、`/istqb-ct-gt-complete-guide`）は開発環境専用で、ページファイルを `page.dev.tsx` に置く。`next.config.ts` は公開範囲が `all` のときだけこの拡張子をページとして認識するため、既定のビルドには本文・目次・JS チャンクのどれも含まれず、URL は 404 になる。
+- 公開範囲は `next dev` が `all`、それ以外が `public`。`GUIDE_SCOPE=all|public` で上書きでき、想定外の値はフェーズごとの既定に従う。ナビには `NEXT_PUBLIC_GUIDE_SCOPE` で同じ値を渡し、`NAV_ITEMS`・件数・検索が公開分だけになる（公開 106 ルート = ホーム＋105 ガイド。登録は 135 ルートのまま）。
+- CI は Build の直後に `scripts/verify-public-build.mjs` を実行し、成果物のページ一覧が `page.tsx` の一覧と完全に一致しなければ失敗する。サーバー必須の E2E は `GUIDE_SCOPE=all` でビルドし、全 135 ルートの検証を続ける。
+- ISTQB シラバスを土台にした 67 ガイド（資格 58＋基礎 9）の末尾に、出典と著作権者を表示する。`components/SourceCredit.tsx` を `app/layout.tsx` に 1 か所だけ置き、`lib/istqb-credits.ts` から現在のルートの出典を引く。各ページの本文は変更していない。
+- 検証: 全体 15,501 件（258 ファイル、1 プロセス実行）中 15,499 件が成功し、失敗は既存の `tests/font-display-optional.test.ts` の 2 件のみ。全体 ESLint、Markdown lint が成功。開発サーバーで両方の公開範囲（29 件の 200 と 404、ホームとメニューの件数・検索）を確認。出典表示は 67 ガイド×3 幅の Chromium 検査で、固定目次との重なり・横あふれ・ハイドレーション警告が 0 件。本番ビルドと CI 上の実行は未確認。
 
 ## 2026-11-15: ISO/IEC/IEEE 29119-2:2021 テストプロセスガイドの移行
 
@@ -604,7 +612,7 @@ This project is a Next.js (App Router) web application designed as a comprehensi
     2. `scripts/html-to-tsx.mjs` を使用して、HTML を JSX に変換します。
     3. CSS の詳細度やスコープの問題を手動で修正します（すべてのスタイルがページ固有のクラスの下にスコープされていることを確認してください）。
     4. 元の HTML ファイルを `archive/html-archive/` ディレクトリ（カテゴリ別サブディレクトリあり: `cicd/` `ctal/` `ctel/` `ctfl/` `tools/` など）に移動します。
-    5. `lib/navigation.ts` の `NAV_ITEMS` と `e2e/pages.ts` の `PAGES` / `EXPECTED_PAGE_COUNT` に新ルートを追加し、`CLAUDE.md`, `GEMINI.md` のアーキテクチャ情報を更新します（`components/Header.tsx` は `NAV_ITEMS` から描画するため直接編集は不要）。
+    5. `lib/navigation.ts` の `ALL_NAV_ITEMS` と `e2e/pages.ts` の `PAGES` / `EXPECTED_PAGE_COUNT` に新ルートを追加し、`CLAUDE.md`, `GEMINI.md` のアーキテクチャ情報を更新します（`components/Header.tsx` は `NAV_ITEMS` から描画するため直接編集は不要）。
 - **PII / 絶対パスの記載禁止 (CRITICAL):** コミット予定のすべてのファイル（ドキュメント、設定、コード、コメント等）に、ユーザー名を含むローカルの絶対パス（`/Users/` や `/home/`、`C:\Users\` 等）を記載してはなりません。これは個人情報（PII）の流出につながる重大なセキュリティ違反です。AI エージェントは、**コミットを適用する前に、必ず `git diff --cached` でコミット差分を走査し、プレースホルダー (`johndoe`) 以外の絶対パスやローカル名が混入していないことを機械的（`grep`等）に検証するプロセスを自律的かつ自動的に実行してください。**
 - **開発・デバッグ用スクリプトの管理ルール:** 開発中に作成するスクリプトは、その目的が一時的なものか永続的なものかを明確にし、厳格に管理しなければなりません。
   - **一時的なスクリプト (デバッグ・調査用):** ログ解析、単発のデータ抽出等の目的で作成したスクリプトおよび出力された一時ファイルは、作業完了後またはコミット前に必ずリポジトリから物理削除し、決してコミットに含めてはなりません。特にローカル絶対パス（PII）を含むものは、流出防止のため即時削除を徹底してください。作成時にはユーザーに「一時的なスクリプトであること」を明確に報告します。
@@ -648,11 +656,11 @@ This project is a Next.js (App Router) web application designed as a comprehensi
 
 - `app/iso-23009-1-2026-guide/page.tsx`（MPEG-DASH第6版、`NavBar.tsx`・専用CSS、全17本文カテゴリー・ヒーロー・フッター、XML2例、Mermaid6図）
 
-- `app/specification-by-example-guide/page.tsx`（同名CSS、13本文ブロック、実践7ステップ、階層目次18リンク、紙色テーマ、6図、Gherkin1例、保存チェック8項目。原本446件・Chromium22件）
-- `app/software-testing-craftsmans-approach-guide/page.tsx`（同名CSS、`Section00.tsx`〜`Section15.tsx`、`NavBar.tsx`、`toc.ts`、`Diagram.tsx`、`diagrams.ts`。ダーク配色・16目次リンク・11図・原本照合259件）
-- `app/testing-computer-software-guide/page.tsx`（`NavBar.tsx`・同名CSS・6カテゴリー・紙色テーマ・9図・チェック10項目。HTML/MDは`archive/`へ移動済み）
+- `app/specification-by-example-guide/page.dev.tsx`（同名CSS、13本文ブロック、実践7ステップ、階層目次18リンク、紙色テーマ、6図、Gherkin1例、保存チェック8項目。原本446件・Chromium22件）
+- `app/software-testing-craftsmans-approach-guide/page.dev.tsx`（同名CSS、`Section00.tsx`〜`Section15.tsx`、`NavBar.tsx`、`toc.ts`、`Diagram.tsx`、`diagrams.ts`。ダーク配色・16目次リンク・11図・原本照合259件）
+- `app/testing-computer-software-guide/page.dev.tsx`（`NavBar.tsx`・同名CSS・6カテゴリー・紙色テーマ・9図・チェック10項目。HTML/MDは`archive/`へ移動済み）
 
-- `app/working-effectively-with-legacy-code-guide/page.tsx`（紙色テーマ、`NavBar.tsx`、同名CSS、5カテゴリー・11図・8チェック。原本HTML/MDは`archive/`へ移動済み）
+- `app/working-effectively-with-legacy-code-guide/page.dev.tsx`（紙色テーマ、`NavBar.tsx`、同名CSS、5カテゴリー・11図・8チェック。原本HTML/MDは`archive/`へ移動済み）
 
 - `app/page.tsx` (ガイドライブラリ index — 全ガイドをカテゴリ別カードで一覧、検索付き)
 - `app/GuideIndex.tsx` (index の検索 + レベル別セクション、`'use client'`)
@@ -712,7 +720,7 @@ This project is a Next.js (App Router) web application designed as a comprehensi
 - `app/istqb-ct-sec-complete-guide/page.tsx` (セキュリティテストガイド、`NavBar.tsx` 付き)
 - `app/istqb-ct-ste-complete-guide/page.tsx` (セキュリティテストエンジニア(CT-STE)ガイド、`NavBar.tsx` 付き)
 - `app/istqb-ct-game-complete-guide/page.tsx` (ゲームテスト CT-GaMe 完全ガイド、`NavBar.tsx` 付き)
-- `app/istqb-ct-gt-complete-guide/page.tsx` (ギャンブル産業テスター CT-GT 完全ガイド、`NavBar.tsx` 付き)
+- `app/istqb-ct-gt-complete-guide/page.dev.tsx` (ギャンブル産業テスター CT-GT 完全ガイド、`NavBar.tsx` 付き)
 - `app/istqb-ct-ft-complete-guide/page.tsx` (金融テスト CT-FT 完全ガイド、`NavBar.tsx` 付き)
 - `app/istqb-ct-pt-complete-guide/page.tsx` (パフォーマンステスト CT-PT 完全ガイド、`NavBar.tsx` 付き)
 - `app/istqb-ct-ut-complete-guide/page.tsx` (ユーザビリティテスト CT-UT 完全ガイド、`NavBar.tsx` 付き)
@@ -729,36 +737,36 @@ This project is a Next.js (App Router) web application designed as a comprehensi
 - `app/cucumber-beginner-guide/page.tsx` (Cucumber 入門ガイド 〜BDDではじめる自動テスト〜、`NavBar.tsx` 付き)
 - `app/cypress-beginner-guide/page.tsx` (Cypress 入門ガイド 〜初学者のためのステップバイステップ解説〜、`NavBar.tsx` 付き)
 - `app/selenium-beginner-guide/page.tsx` (Selenium 完全ガイド 〜初心者のためのステップバイステップ解説〜、`NavBar.tsx` 付き)
-- `app/clean-code-cookbook-guide/page.tsx` (Clean Code Cookbook 実践ガイド、`NavBar.tsx` 付き)
-- `app/the-way-of-the-web-tester-guide/page.tsx` (The Way of the Web Tester 実践ガイド、`NavBar.tsx` 付き)
-- `app/testing-web-apis-guide/page.tsx` (Web APIテスト実践ガイド、`NavBar.tsx` 付き)
-- `app/software-test-design-guide/page.tsx` (ソフトウェアテスト設計実践ガイド、`NavBar.tsx` 付き)
-- `app/secure-by-design-guide/page.tsx` (セキュア・バイ・デザイン実践ガイド、`NavBar.tsx` 付き)
+- `app/clean-code-cookbook-guide/page.dev.tsx` (Clean Code Cookbook 実践ガイド、`NavBar.tsx` 付き)
+- `app/the-way-of-the-web-tester-guide/page.dev.tsx` (The Way of the Web Tester 実践ガイド、`NavBar.tsx` 付き)
+- `app/testing-web-apis-guide/page.dev.tsx` (Web APIテスト実践ガイド、`NavBar.tsx` 付き)
+- `app/software-test-design-guide/page.dev.tsx` (ソフトウェアテスト設計実践ガイド、`NavBar.tsx` 付き)
+- `app/secure-by-design-guide/page.dev.tsx` (セキュア・バイ・デザイン実践ガイド、`NavBar.tsx` 付き)
 - `app/sonarqube-intermediate-guide/page.tsx` (SonarQube 完全解説ガイド、`NavBar.tsx` 付き)
-- `app/how-google-tests-software-guide/page.tsx` (How Google Tests Software 完全ガイド、`NavBar.tsx` 付き)
-- `app/leading-quality-guide/page.tsx` (Leading Quality 実践ガイド、`NavBar.tsx` 付き)
-- `app/agile-testing-practical-guide/page.tsx` (Agile Testing 実践ガイド、`NavBar.tsx` 付き)
-- `app/explore-it-guide/page.tsx` (Explore It! 探索的テスト実践ガイド、`NavBar.tsx` 付き)
+- `app/how-google-tests-software-guide/page.dev.tsx` (How Google Tests Software 完全ガイド、`NavBar.tsx` 付き)
+- `app/leading-quality-guide/page.dev.tsx` (Leading Quality 実践ガイド、`NavBar.tsx` 付き)
+- `app/agile-testing-practical-guide/page.dev.tsx` (Agile Testing 実践ガイド、`NavBar.tsx` 付き)
+- `app/explore-it-guide/page.dev.tsx` (Explore It! 探索的テスト実践ガイド、`NavBar.tsx` 付き)
 - `app/owasp-zap-beginner-guide/page.tsx` (OWASP ZAP 完全ガイド、`NavBar.tsx` 付き)
-- `app/lessons-learned-in-software-testing-guide/page.tsx` (Lessons Learned in Software Testing 実践ガイド、`NavBar.tsx` 付き)
-- `app/art-of-software-testing-guide/page.tsx` (『The Art of Software Testing』から学ぶソフトウェアテスト実践ガイド、`NavBar.tsx` 付き)
-- `app/test-driven-development-by-example-guide/page.tsx` (Test-Driven Development: By Example 実践ガイド、`NavBar.tsx` 付き)
-- `app/unit-testing-principles-practices-patterns-guide/page.tsx` (Unit Testing Principles, Practices, and Patterns 完全ガイド、`NavBar.tsx` 付き)
-- `app/component-based-testing-qa-guide/page.tsx` (コンポーネントベースソフトウェアシステムのテストと品質保証完全ガイド、`NavBar.tsx` 付き)
-- `app/perfect-software-guide/page.tsx` (Perfect Software 実践ガイド、`NavBar.tsx` 付き)
-- `app/software-testing-with-generative-ai-guide/page.tsx` (生成AIとソフトウェアテスト実践ガイド、`NavBar.tsx` 付き)
-- `app/ai-driven-software-testing-guide/page.tsx` (AI駆動ソフトウェアテスト入門ガイド、`NavBar.tsx` 付き)
-- `app/appium-essentials-guide/page.tsx` (Appium Essentials 完全ガイド、`NavBar.tsx` 付き)
-- `app/testing-ai-confidence-engineering-guide/page.tsx` (Testing AI 完全ガイド、`NavBar.tsx` 付き)
-- `app/automating-data-quality-monitoring-guide/page.tsx` (データ品質モニタリング自動化ガイド、`NavBar.tsx` 付き)
-- `app/langgraph-qa-agent-guide/page.tsx` (LangGraphとNeo4jによるQAエージェント構築ガイド、`NavBar.tsx` 付き)
+- `app/lessons-learned-in-software-testing-guide/page.dev.tsx` (Lessons Learned in Software Testing 実践ガイド、`NavBar.tsx` 付き)
+- `app/art-of-software-testing-guide/page.dev.tsx` (『The Art of Software Testing』から学ぶソフトウェアテスト実践ガイド、`NavBar.tsx` 付き)
+- `app/test-driven-development-by-example-guide/page.dev.tsx` (Test-Driven Development: By Example 実践ガイド、`NavBar.tsx` 付き)
+- `app/unit-testing-principles-practices-patterns-guide/page.dev.tsx` (Unit Testing Principles, Practices, and Patterns 完全ガイド、`NavBar.tsx` 付き)
+- `app/component-based-testing-qa-guide/page.dev.tsx` (コンポーネントベースソフトウェアシステムのテストと品質保証完全ガイド、`NavBar.tsx` 付き)
+- `app/perfect-software-guide/page.dev.tsx` (Perfect Software 実践ガイド、`NavBar.tsx` 付き)
+- `app/software-testing-with-generative-ai-guide/page.dev.tsx` (生成AIとソフトウェアテスト実践ガイド、`NavBar.tsx` 付き)
+- `app/ai-driven-software-testing-guide/page.dev.tsx` (AI駆動ソフトウェアテスト入門ガイド、`NavBar.tsx` 付き)
+- `app/appium-essentials-guide/page.dev.tsx` (Appium Essentials 完全ガイド、`NavBar.tsx` 付き)
+- `app/testing-ai-confidence-engineering-guide/page.dev.tsx` (Testing AI 完全ガイド、`NavBar.tsx` 付き)
+- `app/automating-data-quality-monitoring-guide/page.dev.tsx` (データ品質モニタリング自動化ガイド、`NavBar.tsx` 付き)
+- `app/langgraph-qa-agent-guide/page.dev.tsx` (LangGraphとNeo4jによるQAエージェント構築ガイド、`NavBar.tsx` 付き)
 - `app/istqb-ct-genai-study-guide/page.tsx` (CT-GenAI完全学習ガイド、既存画面と併存、`NavBar.tsx` 付き)
-- `app/beautiful-testing-guide/page.tsx` (Beautiful Testing ガイド、`NavBar.tsx` 付き)
-- `app/quality-is-free-guide/page.tsx` (Quality Is Free入門、紙色テーマ・全16セクション・目次15リンク・8図・6表・チェック11項目)
+- `app/beautiful-testing-guide/page.dev.tsx` (Beautiful Testing ガイド、`NavBar.tsx` 付き)
+- `app/quality-is-free-guide/page.dev.tsx` (Quality Is Free入門、紙色テーマ・全16セクション・目次15リンク・8図・6表・チェック11項目)
 - `app/iso-19770-1-guide/page.tsx`（14カテゴリー・階層目次30リンク・16表・10図・回答6件。NavBar・toc・Diagram・diagrams・専用CSS）
 - `app/iec62304-beginner-guide/page.tsx`（追加原稿。21カテゴリー・21目次リンク・34表・18図・7回答。専用CSS・NavBar・toc・Diagram・diagrams）
 - `app/iec-62304-beginner-guide/page.tsx`（ダーク配色・全22セクション・目次50リンク・18図・37表。`NavBar.tsx`・`toc.ts`・`Diagram.tsx`・`diagrams.ts`・専用CSSで構成）
-- `app/beyond-legacy-code-guide/page.tsx` (Beyond Legacy Code 実践ガイド、`NavBar.tsx` 付き)
+- `app/beyond-legacy-code-guide/page.dev.tsx` (Beyond Legacy Code 実践ガイド、`NavBar.tsx` 付き)
 - `app/iso-29119-1-2022-guide/page.tsx` (ISO/IEC/IEEE 29119-1:2022 完全解説ガイド、`NavBar.tsx` 付き)
 - `app/iso-9075-1-guide/page.tsx` (ISO/IEC 9075-1 SQL/Framework ガイド、ダーク配色・目次34リンク・9図・19表・SQLコード3例。`NavBar.tsx`・`toc.ts`・`Diagram.tsx`・`diagrams.ts`・専用CSSで構成)
 - `app/iso-11179-1-2023-guide/page.tsx` (ISO/IEC 11179-1:2023 メタデータレジストリガイド、ダーク配色・目次57リンク・14図・32表・YAMLコード1例・チェック6項目。`NavBar.tsx`・`toc.ts`・`Checklist.tsx`・`Diagram.tsx`・`diagrams.ts`・専用CSSで構成)
@@ -789,12 +797,15 @@ CT-GenAI学習ガイドの横スクロールは外側`.mermaid-container`に集�
 
 ### グローバルナビ（ドロワー / ガイド index）
 
-- ルートの Single Source of Truth は `lib/navigation.ts` の `NAV_ITEMS`（111 件）。
+- ルートの Single Source of Truth は `lib/navigation.ts` の `ALL_NAV_ITEMS`（135 件）。画面は公開範囲を反映した `NAV_ITEMS` を使う。
   `components/Header.tsx` のドロワーと `app/page.tsx` のガイドライブラリ index が共用する
-- 新ガイド追加時は `NAV_ITEMS` に `{ href, label, description, category }` を 1 件追加するだけでよい。
+- 新ガイド追加時は `ALL_NAV_ITEMS` に `{ href, label, description, category }` を 1 件追加するだけでよい。
   `description` は必須（80 文字以内、index のカード本文かつ検索対象）
 - `e2e/pages.ts` にも同じ path を追加し `EXPECTED_PAGE_COUNT` を更新する。
   片方だけの更新は `tests/lib/navigation-e2e-sync.test.ts` が検知して落ちる
+- 開発環境だけで表示するガイドは `page.dev.tsx` に置き、`lib/guide-visibility.ts` の `DEV_ONLY_HREFS` にも登録する。
+  公開へ戻すときは一覧から 1 行削除して `page.tsx` へ改名し、テストの参照先と件数を合わせる
+- ISTQB シラバスを土台にするガイドは `lib/istqb-credits.ts` に出典を登録する
 - ドロワーはガイド数に対してスケールするよう、検索ボックス + `<details>` アコーディオン方式。
   既定では現在ページのカテゴリのみ展開し、検索中は残ったカテゴリを全展開する
 - index（`/`）は ISTQB の認定レベルの階梯を情報構造として使う。ヒーローは階段で、段の縦位置が
