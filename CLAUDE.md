@@ -10,7 +10,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - E2E は開始前に `e2e/require-guide-scope.ts` で接続先とテスト側の公開範囲が一致するかを確かめ、異なれば理由を示して中止する。テスト側の既定は全ガイド。CI 以外では起動済みのサーバーを再利用し、`webServer` の `GUIDE_SCOPE=all` が適用されないため。開発サーバーの再利用は従来どおり使える。
 - 公開用の成果物は、`bun run build && bun run start` で起動してから `NEXT_PUBLIC_GUIDE_SCOPE=public bunx playwright test --project=library` で検証できる。公開範囲で実行できるのは `library` だけ（`chromium` は全ガイドを開く）。
 - 検証: 全体 15,568 件（258 ファイル）を 6 組に分けて並列実行し、既存の `tests/font-display-optional.test.ts` の 2 件を除いて成功。jest-dom の登録を他のファイルに頼る `tests/istqb-ct-gt-complete-guide/page.test.tsx` の 3 件は、この分け方と単独実行では失敗し、登録するファイルとの同時実行で成功。全体 ESLint、両方のビルド用 tsconfig の型検査、Markdown lint、`iso-29119-4` のレイアウト E2E 24 件が成功。同じ設定ファイルを使う最小の Next.js アプリで、公開用のビルド後に全画面の成果物が従来は消え、変更後は残って起動できることを確認。公開範囲のサーバーに見立てたスタブを Playwright が拒否することも確認。本リポジトリの本番ビルドとサーバー必須の E2E は未実施。
-- 追補（レビュー修正）: 上の公開範囲の照合に加え、Android ゼロタップ ログインのガイド 4.5 節で、復元キーの削除を再試行する記録を、古い復元キーが使えなくなるまで残すよう変更。全体 15,570 件（258 ファイル）は `tests/font-display-optional.test.ts` の既存 2 件を除いて成功（並列実行で制限時間を超えた `tests/rules/no-absolute-paths.test.ts` の 1 件は、単独の再実行で成功）。全体 ESLint、両方のビルド用 tsconfig の型検査、Markdown lint が成功。公開範囲の開発サーバーで `library` の 12 件が成功し、範囲が異なる組み合わせは 2 通りとも中止されることを確認。公開用の本番ビルドと `chromium` の E2E は未実施。
+- 追補（レビュー修正）: 上の公開範囲の照合に加え、Android ゼロタップ ログインのガイド 4.5 節で、復元キーの削除が未完了であるという記録を削除の前に書き、削除か新しい復元キーの作成に成功するまで残すよう変更。全体 15,570 件（258 ファイル）は `tests/font-display-optional.test.ts` の既存 2 件を除いて成功（並列実行で制限時間を超えた `tests/rules/no-absolute-paths.test.ts` の 1 件は、単独の再実行で成功）。全体 ESLint、両方のビルド用 tsconfig の型検査、Markdown lint が成功。公開範囲の開発サーバーで `library` の 12 件が成功し、範囲が異なる組み合わせは 2 通りとも中止されることを確認。公開用の本番ビルドと `chromium` の E2E は未実施。
 
 ## 2026-12-26: 公開用の起動での成果物の検査
 
