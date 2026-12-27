@@ -1286,8 +1286,9 @@ HTML から移行した `<nav>` がページ内アンカーリンク + `Intersec
 - **開発環境だけで表示するガイド**は、ページを `page.dev.tsx` に置き、`lib/guide-visibility.ts` の
   `DEV_ONLY_HREFS` にも登録する。公開へ戻すときは一覧から 1 行削除し、`page.tsx` へ改名して、
   テストの参照先と `tests/lib/navigation-e2e-sync.test.ts` の件数を合わせる
-- ISTQB シラバスを土台にするガイドは `lib/istqb-credits.ts` に出典を登録する。資格ガイドは slug の接頭辞で
-  決まり、登録漏れは `tests/components/SourceCredit.test.tsx` が検知する
+- ISTQB シラバスを土台にするガイドは `lib/istqb-credits.ts` に出典を登録する。資格ガイドは slug の接頭辞で決まる。
+  `tests/components/SourceCredit.test.tsx` が登録漏れを検知するのは `foundation` と `istqb-*` のカテゴリだけで、
+  他のカテゴリは出典がないことを期待する。他のカテゴリのガイドに出典を付けるときは、テストの対象（`SYLLABUS_BASED`）も広げる
 
 **ドロワーの構造（項目数に対してスケールする設計）:**
 
