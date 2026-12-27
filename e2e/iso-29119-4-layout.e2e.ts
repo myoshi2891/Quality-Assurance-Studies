@@ -11,6 +11,8 @@ const base = 'app/iso-29119-4-test-techniques-guide';
 const globals =
     readFileSync('node_modules/tailwindcss/preflight.css', 'utf8') +
     readFileSync('app/globals.css', 'utf8');
+// 原本からの意図的な補正: 表の本文セルをルートの文字サイズに追従させる
+const reviewedTableCss = 'td{font-size:1rem}';
 const retained = readFileSync(
     'app/istqb-ct-game-complete-guide/istqb-ct-game-complete-guide.css',
     'utf8',
@@ -117,7 +119,7 @@ for (const width of [390, 768, 900, 901, 1440]) {
             const ref = await page.context().newPage();
             await ref.setViewportSize({ width, height: 980 });
             await ref.setContent(
-                `<style>${inventory.originalCss}</style>${applyReviewCorrections(inventory.originalBody)}`,
+                `<style>${inventory.originalCss}${reviewedTableCss}</style>${applyReviewCorrections(inventory.originalBody)}`,
             );
             const own = readFileSync(`${base}/guide.css`, 'utf8');
             await page.setContent(

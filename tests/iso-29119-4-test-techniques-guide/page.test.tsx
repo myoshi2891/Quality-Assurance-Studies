@@ -192,6 +192,10 @@ describe('source CSS', () => {
             value: 'none',
             important: true,
         });
+        // 原本の 14px は固定値のため、利用者のルート文字サイズに追従する 1rem へ補正する
+        for (const selector of ['td', 'tbody td']) {
+            expect(reset(`${scope} ${selector}`)['font-size']).toEqual({ value: '1rem', important: true });
+        }
     });
 });
 
