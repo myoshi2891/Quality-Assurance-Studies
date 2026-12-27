@@ -11,6 +11,8 @@ description: >
 
 # QA_Studies HTML → Next.js Migration Workflow
 
+(最終更新日: 2026-12-26)
+
 ## Goal
 
 Provide the complete, ordered workflow for converting a standalone HTML page (with embedded `<style>`) into a fully integrated Next.js App Router page within the QA_Studies project. This skill extends the global `html-to-nextjs-migration` skill (JSX pitfalls) with project-specific CSS token mapping, file organization, and integration steps.

@@ -8,6 +8,8 @@ description: >
 
 # QA_Studies HTML → Next.js Migration Workflow
 
+(最終更新日: 2026-12-26)
+
 静的 HTML を Next.js App Router ページへ完全に移行するための標準ワークフローです。
 
 ## セッション開始時に確認するファイル
