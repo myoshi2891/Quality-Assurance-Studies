@@ -496,7 +496,7 @@ flowchart TD
 2. 任意の方式でログインします。
 3. サーバーのログで、公開鍵と `credId`（＝鍵の識別番号）が登録されたことを確認し、値を控えます。
 4. 実行中の端末画面の上部にある **Backup App Data** を押し、**Device to Device** か **Cloud** を選びます。
-5. Tier 1を試す場合は、再インストールの前に **Run > Edit Configurations** の **Launch Options > Launch** を **Nothing** にします。復元前にアプリが起動すると、ログイン画面に進んでしまうためです。Tier 2を試す場合は、あらかじめ（手順4のバックアップ前に）テスト用ビルドでTier 1（`onRestoreFinished()` での背景復元）を無効化し、あわせてログイン済みセッション（トークン保存先など）をテスト用バックアップから除外して、復元キーを残したまま復元後のアプリが未ログイン状態を保つようにしておきます。除外するには、保存先を `noBackupFilesDir` にするか、Android 12以降では `android:dataExtractionRules` のうち、手順4で選ぶ方法の節（**Device to Device** は `<device-transfer>`、**Cloud** は `<cloud-backup>`）に `<exclude>` を書きます【公式】。節がないと、その方法ではキャッシュなどを除く全データが移ります【公式】。`android:fullBackupContent` はAndroid 11以下の端末向けです。`android:allowBackup="false"` も、Android 12以降では端末間転送を止めない端末があるため、除外の代わりにはなりません【公式】。Tier 1が有効なままだと手順7の復元時点でログイン済みになり、また通常のアプリデータ復元でセッションまで引き継がれる場合も手順9の起動時にログイン済みと判定されて（3.3節）、Tier 2の鍵取得とサーバー検証が動かず確認できないためです。
+5. Tier 1を試す場合は、再インストールの前に **Run > Edit Configurations** の **Launch Options > Launch** を **Nothing** にします。復元前にアプリが起動すると、ログイン画面に進んでしまうためです。Tier 2を試す場合は、あらかじめ（手順4のバックアップ前に）テスト用ビルドでTier 1（`onRestoreFinished()` での背景復元）を無効化し、あわせてログイン済みセッション（トークン保存先など）をテスト用バックアップから除外して、復元キーを残したまま復元後のアプリが未ログイン状態を保つようにしておきます。除外するには、保存先を `noBackupFilesDir` にするか、バックアップのルールに `<exclude>` を書きます。使われるルールは、端末のOSと `targetSdkVersion` で決まります【公式】。Android 12以降の端末で `targetSdkVersion` が31以上なら、`android:dataExtractionRules` のうち、手順4で選ぶ方法の節（**Device to Device** は `<device-transfer>`、**Cloud** は `<cloud-backup>`）に書きます【公式】。節がないと、その方法ではキャッシュなどを除く全データが移ります【公式】。Android 11以下の端末と、Android 12以降の端末で `targetSdkVersion` が30以下のアプリには、`android:fullBackupContent` に書きます。ただし `dataExtractionRules` も指定すると、Android 12以降の端末では `fullBackupContent` が無視されます【公式】。`android:allowBackup="false"` も、Android 12以降では端末間転送を止めない端末があるため、除外の代わりにはなりません【公式】。Tier 1が有効なままだと手順7の復元時点でログイン済みになり、また通常のアプリデータ復元でセッションまで引き継がれる場合も手順9の起動時にログイン済みと判定されて（3.3節）、Tier 2の鍵取得とサーバー検証が動かず確認できないためです。
 6. 次のコマンドで削除と再インストールをします。
 
    ```bash
@@ -973,6 +973,7 @@ GoogleのNiharika Arora氏と、UberのThomás Oliveira Horta氏による[Androi
 | 10 | [RestoreCredentialsDemo](https://github.com/lucf15/RestoreCredentialsDemo) | Luca Fioravanti氏 | 学習用デモ。本番利用前に内容の確認が必要 |
 | 11 | [bmgr](https://developer.android.com/tools/bmgr) | Android Developers | コマンドの制約 |
 | 12 | [Auto Backup](https://developer.android.com/identity/data/autobackup) | Android Developers | 端末間転送とクラウドから除外する設定 |
+| 13 | [Behavior changes: Apps targeting Android 12](https://developer.android.com/about/versions/12/behavior-changes-12) | Android Developers | `dataExtractionRules` を指定した場合の動作 |
 
 ### 情報の更新に関する注意
 

@@ -7525,18 +7525,17 @@ adb<span class="w"> </span>shell<span class="w"> </span>dumpsys<span class="w"> 
                                 2を試す場合は、あらかじめ（手順4のバックアップ前に）テスト用ビルドでTier
                                 1（<code>onRestoreFinished()</code>
                                 での背景復元）を無効化し、あわせてログイン済みセッション（トークン保存先など）をテスト用バックアップから除外して、復元キーを残したまま復元後のアプリが未ログイン状態を保つようにしておきます。除外するには、保存先を
-                                <code>noBackupFilesDir</code> にするか、Android 12以降では
+                                <code>noBackupFilesDir</code> にするか、バックアップのルールに <code>&lt;exclude&gt;</code> を書きます。使われるルールは、端末のOSと <code>targetSdkVersion</code> で決まります<span class="tag tag-official">公式</span>。Android 12以降の端末で <code>targetSdkVersion</code> が31以上なら、
                                 <code>android:dataExtractionRules</code>
                                 のうち、手順4で選ぶ方法の節（<strong>Device to Device</strong> は
                                 <code>&lt;device-transfer&gt;</code>、<strong>Cloud</strong> は
-                                <code>&lt;cloud-backup&gt;</code>）に <code>&lt;exclude&gt;</code> を書きます<span
+                                <code>&lt;cloud-backup&gt;</code>）に書きます<span
                                     class="tag tag-official"
                                     >公式</span
                                 >。節がないと、その方法ではキャッシュなどを除く全データが移ります<span
                                     class="tag tag-official"
                                     >公式</span
-                                >。<code>android:fullBackupContent</code>
-                                はAndroid 11以下の端末向けです。<code>android:allowBackup=&quot;false&quot;</code>
+                                >。Android 11以下の端末と、Android 12以降の端末で <code>targetSdkVersion</code> が30以下のアプリには、<code>android:fullBackupContent</code> に書きます。ただし <code>dataExtractionRules</code> も指定すると、Android 12以降の端末では <code>fullBackupContent</code> が無視されます<span class="tag tag-official">公式</span>。<code>android:allowBackup=&quot;false&quot;</code>
                                 も、Android 12以降では端末間転送を止めない端末があるため、除外の代わりにはなりません<span
                                     class="tag tag-official"
                                     >公式</span
@@ -12216,6 +12215,19 @@ adb<span class="w"> </span>shell<span class="w"> </span>bmgr<span class="w"> </s
                                     </td>
                                     <td>Android Developers</td>
                                     <td>端末間転送とクラウドから除外する設定</td>
+                                </tr>
+                                <tr class="odd">
+                                    <td>13</td>
+                                    <td>
+                                        <a
+                                            href="https://developer.android.com/about/versions/12/behavior-changes-12"
+                                            rel="noopener noreferrer"
+                                            target="_blank"
+                                            >Behavior changes: Apps targeting Android 12</a
+                                        >
+                                    </td>
+                                    <td>Android Developers</td>
+                                    <td><code>dataExtractionRules</code> を指定した場合の動作</td>
                                 </tr>
                             </tbody>
                         </table>
