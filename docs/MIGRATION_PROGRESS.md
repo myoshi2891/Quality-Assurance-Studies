@@ -693,8 +693,8 @@ HTML → Next.js App Router 移行の進行状況。セッション終了前に�
 | フィールド | 値 |
 |---|---|
 | 更新日 | Updated 2026-12-28 |
-| 最新 HEAD | `c52fbf80` |
-| 最新コミット内容 | `docs(specs): sync the cleanup record summary with the Android guide` |
+| 最新 HEAD | `6dd8acb5` |
+| 最新コミット内容 | `docs(android): limit the official label to suppressing Tier 2 restores` |
 | 次の作業 | `dev` の push、PR の CI（ビルドと公開ルートの検査）の確認、マージ後の本番デプロイで公開 106 ルートになったことの確認（ユーザー担当）。`/iso-29119-4-test-techniques-guide` の目視確認（ユーザー担当）。 |
 | ビルド状態 | 全体 15,570 件（258 ファイル）中 15,568 件が成功（残 2 件は `tests/font-display-optional.test.ts` の既存 `@fontsource/source-serif-4` 差分。`tests/rules/no-absolute-paths.test.ts` は制限時間 30 秒で実行）。全体 ESLint、Markdown lint、PII スキャンが成功。本番ビルドは未実施で、CI の Build と `scripts/verify-public-build.mjs` で確認する。 |
 
