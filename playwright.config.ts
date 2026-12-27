@@ -6,12 +6,12 @@ import { defineConfig, devices } from '@playwright/test';
  * - webServer は本番ビルド (`bun run build && bun run start`) を自動起動し、
  *   Next.js dev overlay や Fast Refresh のコンソールノイズを排除する。
  * - ローカル反復は reuseExistingServer で既存サーバーを再利用する。その場合は webServer.env が
- *   適用されないため、globalSetup で全ガイドを配信するサーバーかを確かめる。
+ *   適用されないため、globalSetup でテスト側と同じ公開範囲のサーバーかを確かめる。
  * - サーバー不要のレイアウト回帰テストは playwright.layout.config.ts で実行する。
  */
 export default defineConfig({
   testDir: './e2e',
-  globalSetup: './e2e/require-all-guides.ts',
+  globalSetup: './e2e/require-guide-scope.ts',
   // .e2e.ts 拡張子に揃えることで `bun test` の自動検出 (*.test.ts / *.spec.ts) から確実に除外する。
   // サーバー必須のファイルのみ明示し、レイアウト回帰テストを並列実行に巻き込まない。
   testMatch: ['smoke.e2e.ts', 'a11y.e2e.ts', 'mermaid-layout.e2e.ts', 'iso-33063-fdis-drawer.e2e.ts', 'iso-29119-2-drawer.e2e.ts'],
