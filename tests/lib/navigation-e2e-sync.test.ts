@@ -1,5 +1,5 @@
 import { describe, it, expect, afterAll, afterEach, beforeAll } from 'bun:test';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PHASE_DEVELOPMENT_SERVER, PHASE_PRODUCTION_BUILD, PHASE_PRODUCTION_SERVER } from 'next/constants';
@@ -145,13 +145,26 @@ describe('guide publication scope', () => {
     [PHASE_PRODUCTION_BUILD, undefined, '.next'],
     [PHASE_PRODUCTION_SERVER, undefined, '.next'],
     [PHASE_PRODUCTION_BUILD, 'ALL', '.next'],
-    [PHASE_PRODUCTION_BUILD, 'all', '.next/all'],
-    [PHASE_PRODUCTION_SERVER, 'all', '.next/all'],
+    [PHASE_PRODUCTION_BUILD, 'all', '.next-all'],
+    [PHASE_PRODUCTION_SERVER, 'all', '.next-all'],
     // 開発サーバーは Next.js が .next/dev へ分けるため、範囲によらず既定のまま使う
     [PHASE_DEVELOPMENT_SERVER, undefined, '.next'],
     [PHASE_DEVELOPMENT_SERVER, 'all', '.next'],
   ])('keeps the %s output with GUIDE_SCOPE=%s in %s', (phase, requested, expected) => {
     expect(configFor(phase, requested).distDir).toBe(expected);
+  });
+
+  // next build は自分の出力先を消してから書き出すため、入れ子にすると一方のビルドがもう一方の成果物を消す
+  it('never nests one build output inside the other', () => {
+    const outputs = [undefined, 'all'].map((requested) => configFor(PHASE_PRODUCTION_BUILD, requested).distDir ?? '');
+    const nested = outputs.filter((output) => outputs.some((other) => output.startsWith(`${other}/`)));
+    expect(nested).toEqual([]);
+  });
+
+  // 出力先の名前を変えたときに、成果物が Git・Docker・ESLint の対象へ紛れ込まないようにする
+  it.each(['.gitignore', '.dockerignore'])('ignores both build outputs in %s', (file) => {
+    const patterns = readFileSync(join(ROOT, file), 'utf8').split('\n').map((line) => line.trim());
+    expect(patterns).toEqual(expect.arrayContaining(['.next', '.next-all']));
   });
 
   // 出力先を分ける前の全画面ビルドが .next に残っていると、範囲の指定だけでは開発環境専用のガイドを除外できない
@@ -201,7 +214,7 @@ describe('guide publication scope', () => {
       expect(await start(artifact, PHASE_PRODUCTION_SERVER)).toThrow(MANIFEST);
     });
 
-    // 再ビルドで直せるよう、古い成果物が残っていてもビルドと開発サーバーは止めない。全画面の起動は .next/all を使う
+    // 再ビルドで直せるよう、古い成果物が残っていてもビルドと開発サーバーは止めない。全画面の起動は .next-all を使う
     it.each([
       [PHASE_PRODUCTION_BUILD, undefined],
       [PHASE_DEVELOPMENT_SERVER, undefined],
@@ -220,7 +233,7 @@ describe('guide publication scope', () => {
     // include を省いた設定は継承元の tsconfig.json の値を使う
     const include: string[] = config.include ?? ts.readConfigFile(join(ROOT, 'tsconfig.json'), ts.sys.readFile).config.include;
     // 公開用のビルドが .next/dev/types も対象にする点は、出力先の分離とは別の従来からの挙動なので問わない
-    const generated = include.filter((glob) => glob.startsWith('.next/') && glob !== `${distDir}/dev/types/**/*.ts`);
+    const generated = include.filter((glob) => glob.startsWith('.next') && glob !== `${distDir}/dev/types/**/*.ts`);
     expect(generated).toEqual([`${distDir}/types/**/*.ts`]);
   });
 

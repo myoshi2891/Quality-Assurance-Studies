@@ -5,6 +5,7 @@ import { Glob } from 'bun';
 import type { PlaywrightTestConfig } from '@playwright/test';
 import serverConfig from '../../playwright.config';
 import layoutConfig from '../../playwright.layout.config';
+import { DEV_ONLY_HREFS } from '../../lib/guide-visibility';
 
 /**
  * Playwright 設定は「サーバー必須」と「サーバー不要のレイアウト回帰」の 2 ファイルに限定する。
@@ -66,6 +67,34 @@ describe('Playwright config registry', () => {
     const server = serverConfig.webServer;
     if (!server || Array.isArray(server)) throw new Error('webServer は 1 件で定義する');
     expect(server.env?.GUIDE_SCOPE).toBe('all');
+  });
+
+  // CI 以外では起動済みのサーバーを再利用し、上の GUIDE_SCOPE が適用されないため、開始前に公開範囲を確かめる
+  describe('scope check for a reused server', () => {
+    const runGlobalSetup = async (status: number): Promise<void> => {
+      if (typeof serverConfig.globalSetup !== 'string') throw new Error('globalSetup は 1 件のパスで定義する');
+      const loaded: { default: (config: unknown) => Promise<void> } = await import(join(ROOT, serverConfig.globalSetup));
+      const server = Bun.serve({
+        port: 0,
+        fetch: (request) =>
+          new Response(null, { status: DEV_ONLY_HREFS.includes(new URL(request.url).pathname) ? status : 200 }),
+      });
+      try {
+        await loaded.default({ projects: [{ use: { baseURL: `http://127.0.0.1:${server.port}` } }] });
+      } finally {
+        await server.stop(true);
+      }
+    };
+
+    it('accepts a server that serves the dev-only guides', async () => {
+      await runGlobalSetup(200);
+    });
+
+    it('rejects a public-scope server and explains how to start the right one', async () => {
+      const failure = await runGlobalSetup(404).then(() => '', String);
+      expect(failure).toContain('GUIDE_SCOPE=all');
+      expect(failure).toContain('404');
+    });
   });
 
   it('starts no web server for layout regression tests', () => {
