@@ -1,6 +1,6 @@
 # REUSABLE_PROMPTS.md
 
-最終更新日: 2026-12-26
+最終更新日: 2026-12-27
 
 `/iso-29119-2-test-processes-guide`は14カテゴリーを個別コミットして移行済み。原本HTML・Markdownは同一内容でアーカイブ済み。`npm test -- tests/iso-29119-2-test-processes-guide`と`npm run e2e:layout -- --project=iso-29119-2`で対象405件と原本CSS・実SVG比較49件を再検証できます。134ルート・ISO29件へ同期。全体15541件（252ファイル）・関連751件・対象型検査・全体lint成功。全角スペースを含む図ラベル、配置・寸法・配色を保持し、共有Mermaidは変更していません。ビルド未実施、目視確認はユーザー担当。
 
@@ -220,8 +220,10 @@
 > 1. `lib/navigation.ts` の `ALL_NAV_ITEMS` に該当カテゴリの位置へ 1 件追加する
 >    - `href` / `label` / `description`（80 文字以内の 1 行説明）/ `category` を指定する
 >    - `description` は index のカード本文かつ検索対象になるため、内容が伝わる文にする
+>    - 開発環境だけで表示するガイド（ページが `page.dev.tsx`）の場合だけ、`lib/guide-visibility.ts` の `DEV_ONLY_HREFS` にも同じ path を追加する
 > 2. `e2e/pages.ts` の `PAGES` に同じ path と h1 の RegExp を追加し、`EXPECTED_PAGE_COUNT` を +1 する
 > 3. `tests/lib/navigation.test.ts` の件数アサーションとカテゴリ件数を更新する
+>    - `tests/lib/navigation-e2e-sync.test.ts` の総ルート数も更新し、公開ガイドなら `PUBLISHED_ROUTE_COUNT`、開発環境専用なら `DEV_ONLY_HREFS` の件数を +1 する
 > 4. `bun test` で `tests/lib/navigation-e2e-sync.test.ts` がパスすることを確認する
 >
 > `components/Header.tsx` と `app/GuideIndex.tsx` は `NAV_ITEMS` から描画するため、直接編集は不要です。
