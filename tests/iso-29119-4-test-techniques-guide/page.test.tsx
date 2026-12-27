@@ -249,13 +249,28 @@ describe('PythonCodeBlock syntax highlighter', () => {
         it(`code block ${i}: preserves exact text, wraps lines in .code-line, and emits .tk-* tokens`, () => {
             const expectedText = load(html)('code').text();
             const PythonCodeBlock = sourceModule(`${base}/PythonCodeBlock.tsx`)
-                .default as React.ComponentType<{ code: string }>;
-            const $ = load(renderToStaticMarkup(<PythonCodeBlock code={expectedText} />));
+                .default as React.ComponentType<{ code: string; label: string }>;
+            const $ = load(
+                renderToStaticMarkup(<PythonCodeBlock code={expectedText} label="コード例" />),
+            );
             expect($('pre code.language-python').text()).toBe(expectedText);
             expect($('pre code .code-line').length).toBe(expectedText.split('\n').length);
             expect($('pre code span[class^="tk-"]').length).toBeGreaterThan(0);
         }),
     );
+
+    it('exposes every scrollable code block as a named keyboard-focusable region', () => {
+        const $ = render('page');
+        const blocks = $('pre').toArray();
+        expect(blocks.map((pre) => [$(pre).attr('tabindex'), $(pre).attr('role')])).toEqual(
+            expectedCodeBlocks.map(() => ['0', 'region']),
+        );
+        expect(blocks.map((pre) => $(pre).attr('aria-label'))).toEqual([
+            '年齢別運賃のテストコード例',
+            '構造ベース技法の題材となる関数のコード例',
+            '文カバレッジの限界を示すコード例',
+        ]);
+    });
 
     it('Section05 statement-coverage callout defines runnable multiline def f(x)', () => {
         const $ = render('Section05');
