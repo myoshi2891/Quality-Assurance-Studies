@@ -16,7 +16,7 @@ import TestingAiConfidenceGuidePage, {
   DIAGRAM_PART5_CHAIN,
   DIAGRAM_SIX_PREDICTIONS,
   DIAGRAM_MVP_QUALITY,
-} from '../../app/testing-ai-confidence-engineering-guide/page';
+} from '../../app/testing-ai-confidence-engineering-guide/page.dev';
 import NavBar, { NAV_LINKS } from '../../app/testing-ai-confidence-engineering-guide/NavBar';
 
 afterEach(() => cleanup());

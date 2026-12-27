@@ -1,0 +1,6 @@
+{
+  // GUIDE_SCOPE=all の next build 専用（出力先は .next/all）。
+  // .next/types に残った公開用ビルドの型を検査すると、ページの改名後に失敗するため、自身の型だけを対象にする。
+  "extends": "./tsconfig.build.json",
+  "include": ["next-env.d.ts", ".next/all/types/**/*.ts", "**/*.mts", "**/*.ts", "**/*.tsx"]
+}

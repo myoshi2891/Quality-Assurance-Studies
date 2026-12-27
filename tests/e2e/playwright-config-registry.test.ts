@@ -61,6 +61,13 @@ describe('Playwright config registry', () => {
     expect(owners.filter((o) => o.projects.length !== 1)).toEqual([]);
   });
 
+  // 既定のビルドは公開対象だけを含むため、全ページを検証する E2E では範囲を明示する
+  it('builds every guide for the server-backed tests', () => {
+    const server = serverConfig.webServer;
+    if (!server || Array.isArray(server)) throw new Error('webServer は 1 件で定義する');
+    expect(server.env?.GUIDE_SCOPE).toBe('all');
+  });
+
   it('starts no web server for layout regression tests', () => {
     expect(layoutConfig.webServer).toBeUndefined();
   });

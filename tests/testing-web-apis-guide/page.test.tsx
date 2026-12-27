@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeAll, describe, it, expect, mock } from 'bun:
 import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react';
 import mermaid from 'mermaid';
 import React from 'react';
-import Page from '../../app/testing-web-apis-guide/page';
+import Page from '../../app/testing-web-apis-guide/page.dev';
 import NavBar from '../../app/testing-web-apis-guide/NavBar';
 import Checklist from '../../app/testing-web-apis-guide/Checklist';
 
