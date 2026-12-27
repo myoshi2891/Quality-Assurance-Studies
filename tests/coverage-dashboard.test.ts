@@ -120,6 +120,13 @@ describe('coverage dashboard static totals', () => {
         expect($('#kpi-pages-label').text()).toBe(`Pages Tested · ${Math.round((tested / total) * 100)}%`);
     });
 
+    it('shows the same scope before and after rendering', () => {
+        const scopeText = (text: string | null | undefined) => text?.replace(/\s+/g, ' ').trim();
+        const rendered = renderDashboard((script) => script, () => document.getElementById('mc-scope')?.textContent);
+        expect(scopeText(rendered)).toContain(`${inventoryCounts().components} components`);
+        expect(scopeText(load(html)('#mc-scope').text())).toBe(scopeText(rendered));
+    });
+
     it('recalculates the page percentage from the embedded data when rendering', () => {
         const { total, tested } = pageCounts();
         // 1 件を未テストにして実スクリプトを動かし、静的な値のままなら失敗させる

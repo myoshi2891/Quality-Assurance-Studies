@@ -8,6 +8,8 @@ description: >
 
 # QA_Studies HTML → Next.js Migration Workflow
 
+(最終更新日: 2026-12-27)
+
 静的 HTML を Next.js App Router ページへ完全に移行するための標準ワークフローです。
 
 ## セッション開始時に確認するファイル
@@ -116,8 +118,10 @@ main.my-page {
 
 ### Phase 5: ナビゲーション & E2E テスト整合性の更新
 
-1. `lib/navigation.ts` の `NAV_ITEMS` に新規ページを追加（80文字以内の `description` 必須）
+1. `lib/navigation.ts` の `ALL_NAV_ITEMS` に新規ページを追加（80文字以内の `description` 必須）
 2. `tests/lib/navigation.test.ts` と `e2e/pages.ts`（`PAGES` 配列および `EXPECTED_PAGE_COUNT`）を同期
+   - 同じ変更で `tests/lib/navigation-e2e-sync.test.ts` の件数も更新する。総ルート数（`expect(EXPECTED_PAGE_COUNT).toBe(N)`）は常に、`PUBLISHED_ROUTE_COUNT` は公開ページ（`page.tsx`）を追加したときに増やす
+   - 開発環境だけで表示するページ（`page.dev.tsx`）では `PUBLISHED_ROUTE_COUNT` を変えず、`lib/guide-visibility.ts` の `DEV_ONLY_HREFS` へ登録し、同テストの `DEV_ONLY_HREFS` の件数を増やす
 3. 元 HTML を `archive/html-archive/` へ移動
 4. `docs/MIGRATION_PROGRESS.md` の移行テーブル・現在地を更新し、進捗記録としてコミットする（`.claude/rules/migration-progress-sync.md` 参照）
 
