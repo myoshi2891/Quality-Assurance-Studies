@@ -13,7 +13,7 @@ import inventory from '../../docs/migration-inventory/testing-computer-software-
 import { sourceModule } from '../helpers/source-module';
 const base = 'app/testing-computer-software-guide';
 const scope = '.tcs-page';
-const entry = '../../app/testing-computer-software-guide/page';
+const entry = '../../app/testing-computer-software-guide/page.dev';
 const navEntry = '../../app/testing-computer-software-guide/NavBar';
 const diagramsEntry = '../../app/testing-computer-software-guide/diagrams';
 const checklistEntry = '../../app/testing-computer-software-guide/Checklist';
@@ -42,7 +42,7 @@ describe('one-to-one complete source inventory', () => {
         }));
     }
     for (const development of [false, true]) it(`SWC development=${development}: whole main DOM in source order`, () => {
-        const Page = sourceModule(`${base}/page.tsx`, { development }).default as React.ComponentType;
+        const Page = sourceModule(`${base}/page.dev.tsx`, { development }).default as React.ComponentType;
         const $ = load(renderToStaticMarkup(<Page />)); expect($('.main').contents().toArray().map(tree).filter(Boolean)).toEqual(inventory.main);
     });
     for (const [name, ids] of Object.entries({Book:[1],Fundamentals:[2,3,4,5,6],Strategies:[7,8,9,10],Management:[11,12,13,14],Practice:[15,16,17],References:[18]})) {
@@ -180,7 +180,7 @@ describe('every original design rule and responsive breakpoint', () => {
         }); expect(found).toContainEqual(rule.decls);
     }));
     it('imports scoped CSS and preserves serif fonts', () => {
-        const page = readFileSync(`${base}/page.tsx`,'utf8'); expect(page).toContain("import './testing-computer-software-guide.css'"); expect(page).toContain('Noto+Serif+JP');
+        const page = readFileSync(`${base}/page.dev.tsx`,'utf8'); expect(page).toContain("import './testing-computer-software-guide.css'"); expect(page).toContain('Noto+Serif+JP');
         css().walkRules(r => r.selectors.forEach(s => expect((s.startsWith(scope) || s.startsWith('body:has(.tcs-page)') || s.startsWith('html:has(.tcs-page)'))).toBe(true)));
     });
     it('compensates application chrome and protects light text/table/code/diagram styles', () => {
@@ -253,7 +253,7 @@ describe('checklist and navigation behavior', () => {
 describe('registration and untouched tracked archives', () => {
     it('registers in books and the E2E route list', async () => {
         const {NAV_ITEMS} = await import('../../lib/navigation'); const {PAGES,EXPECTED_PAGE_COUNT} = await import('../../e2e/pages');
-        expect(NAV_ITEMS.find(n=>n.href==='/testing-computer-software-guide')?.category).toBe('books-practices');expect(NAV_ITEMS).toHaveLength(134);expect(PAGES).toHaveLength(EXPECTED_PAGE_COUNT);
+        expect(NAV_ITEMS.find(n=>n.href==='/testing-computer-software-guide')?.category).toBe('books-practices');expect(NAV_ITEMS).toHaveLength(135);expect(PAGES).toHaveLength(EXPECTED_PAGE_COUNT);
         expect(PAGES.find(p=>p.path==='/testing-computer-software-guide')?.h1.test('Testing Computer Software 入門ガイド')).toBe(true);
     });
     for (const ext of ['html','md'] as const) it(`${ext}: identical source hash, moved from root and Git tracked`, () => {

@@ -22,7 +22,7 @@ import inventory from '../../docs/migration-inventory/langgraph-qa-agent-guide.j
 import { source, signature } from './source';
 afterEach(cleanup);
 async function page() {
-    const { default: Page } = await import('../../app/langgraph-qa-agent-guide/page');
+    const { default: Page } = await import('../../app/langgraph-qa-agent-guide/page.dev');
     const result = render(<Page />);
     await waitFor(() => expect(result.container.querySelectorAll('.mermaid-wrapper svg')).toHaveLength(3));
     return result;
@@ -59,7 +59,7 @@ describe('foundation', () => {
     });
     it('imports scoped CSS and preserves every source declaration including media rules', async () => {
         await page();
-        expect(readFileSync('app/langgraph-qa-agent-guide/page.tsx', 'utf8')).toContain(
+        expect(readFileSync('app/langgraph-qa-agent-guide/page.dev.tsx', 'utf8')).toContain(
             "import './langgraph-qa-agent-guide.css'",
         );
         const css = postcss.parse(
@@ -1385,7 +1385,7 @@ describe('final fidelity gates', () => {
 
 describe('metadata', () => {
  it('preserves the original title including the book and chapter', async () => {
- const {metadata}=await import('../../app/langgraph-qa-agent-guide/page');
+ const {metadata}=await import('../../app/langgraph-qa-agent-guide/page.dev');
  expect(metadata.title).toBe('LangGraphによるQAエージェント構築ガイド — Knowledge Graphs and LLMs in Action 第15章');
  });
 });

@@ -12,7 +12,7 @@ import inventory from '../../docs/migration-inventory/working-effectively-with-l
 import { sourceModule } from '../helpers/source-module';
 const base = 'app/working-effectively-with-legacy-code-guide';
 const scope = '.wewlc-page';
-const entry = '../../app/working-effectively-with-legacy-code-guide/page';
+const entry = '../../app/working-effectively-with-legacy-code-guide/page.dev';
 const navEntry = '../../app/working-effectively-with-legacy-code-guide/NavBar';
 const diagramsEntry = '../../app/working-effectively-with-legacy-code-guide/diagrams';
 const checklistEntry = '../../app/working-effectively-with-legacy-code-guide/Checklist';
@@ -39,7 +39,7 @@ describe('one-to-one complete source inventory', () => {
         }));
     }
     for (const development of [false, true]) it(`SWC development=${development}: whole main DOM in source order`, () => {
-        const Page = sourceModule(`${base}/page.tsx`, { development }).default as React.ComponentType;
+        const Page = sourceModule(`${base}/page.dev.tsx`, { development }).default as React.ComponentType;
         const $ = load(renderToStaticMarkup(<Page />)); expect($('main').contents().toArray().map(tree).filter(Boolean)).toEqual(inventory.main);
     });
     for (const [name, ids] of Object.entries({Introduction:[1,2],Foundations:[3,4,5],FiveSteps:[6,7,8,9,10],Techniques:[11,12,13,14,15],Practice:[16,17,18,19]})) {
@@ -145,7 +145,7 @@ describe('every original design rule and responsive breakpoint', () => {
         }); expect(found).toContainEqual(rule.decls);
     }));
     it('imports scoped CSS and preserves serif fonts', () => {
-        const page = readFileSync(`${base}/page.tsx`,'utf8'); expect(page).toContain("import './working-effectively-with-legacy-code-guide.css'"); expect(page).toContain('Noto+Serif+JP');
+        const page = readFileSync(`${base}/page.dev.tsx`,'utf8'); expect(page).toContain("import './working-effectively-with-legacy-code-guide.css'"); expect(page).toContain('Noto+Serif+JP');
         css().walkRules(r => r.selectors.forEach(s => expect((s.startsWith(scope) || s.startsWith('body:has(.wewlc-page)'))).toBe(true)));
     });
     it('compensates application chrome and protects light text/table/code/diagram styles', () => {
@@ -189,7 +189,7 @@ describe('checklist and navigation behavior', () => {
 describe('registration and untouched tracked archives', () => {
     it('registers in books and the E2E route list', async () => {
         const {NAV_ITEMS} = await import('../../lib/navigation'); const {PAGES,EXPECTED_PAGE_COUNT} = await import('../../e2e/pages');
-        expect(NAV_ITEMS.find(n=>n.href==='/working-effectively-with-legacy-code-guide')?.category).toBe('books-practices');expect(NAV_ITEMS).toHaveLength(134);expect(PAGES).toHaveLength(EXPECTED_PAGE_COUNT);
+        expect(NAV_ITEMS.find(n=>n.href==='/working-effectively-with-legacy-code-guide')?.category).toBe('books-practices');expect(NAV_ITEMS).toHaveLength(135);expect(PAGES).toHaveLength(EXPECTED_PAGE_COUNT);
         expect(PAGES.find(p=>p.path==='/working-effectively-with-legacy-code-guide')?.h1.test('Working Effectively with Legacy Code 完全ガイド')).toBe(true);
     });
     for (const ext of ['html','md'] as const) it(`${ext}: identical source hash, moved from root and Git tracked`, () => {
