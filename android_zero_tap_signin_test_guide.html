@@ -622,6 +622,13 @@
                 padding: 20px 16px;
                 margin: 16px 0;
             }
+            /* .code-block の overflow: hidden で切れないよう、枠線は内側に描く */
+            .table-scroll:focus-visible,
+            .code-block pre:focus-visible,
+            .mermaid-diagram:focus-visible {
+                outline: 2px solid var(--accent);
+                outline-offset: -2px;
+            }
             .mermaid-diagram svg {
                 display: block;
                 margin-left: auto;
@@ -1036,7 +1043,7 @@
                 <section class="chapter" id="howto-sec">
                     <div class="chapter-head"><h2 id="howto">このガイドの読み方</h2></div>
                     <p>根拠の強さを区別できるように、次の印を付けています。</p>
-                    <div class="table-scroll">
+                    <div class="table-scroll" tabindex="0" role="region" aria-label="表: このガイドの読み方（印・意味）">
                         <table>
                             <thead>
                                 <tr class="header">
@@ -1101,7 +1108,7 @@
                             >それだけでは要件を満たしません</strong
                         ><span class="tag tag-official">公式</span>。
                     </p>
-                    <div class="table-scroll">
+                    <div class="table-scroll" tabindex="0" role="region" aria-label="表: 1.2 似た機能との違い（方式・新端末での利用者の操作・単独で要件を満たすか）">
                         <table>
                             <thead>
                                 <tr class="header">
@@ -1187,7 +1194,7 @@
                     <p>
                         次の図は、要件の対象かどうかを判定する流れです。上から下へ読み進めてください。
                     </p>
-                    <div class="mermaid-diagram" id="mmd-1" role="img" aria-label="図1">
+                    <div class="mermaid-diagram" id="mmd-1" role="img" tabindex="0" aria-label="図1: 要件の対象判定フロー。ログイン機能、端末の種類、ゲーム、公開範囲、Block Storeの実装、規制の6つを順に判定し、対象外・対応を推奨・準拠扱い・免除申請を検討・対応が必要のどれかに分かれる">
                         <svg
                             id="mmdsvg1"
                             width="1048.03125"
@@ -2672,6 +2679,16 @@
                             </linearGradient>
                         </svg>
                     </div>
+                    <p>判定の分岐は、次のとおりです。</p>
+                    <ol type="1">
+                        <li>ログイン機能がなければ、<strong>対象外</strong>です</li>
+                        <li>スマートフォンかタブレット向けでなければ、<strong>対象外</strong>です</li>
+                        <li>ゲームなら、<strong>現時点は対象外だが対応を推奨</strong>という扱いです</li>
+                        <li>完全非公開か企業の端末管理アプリなら、<strong>対象外</strong>です</li>
+                        <li>2026年9月30日までにBlock Storeで本番実装済みなら、<strong>準拠扱い</strong>です。復元できることは確認します</li>
+                        <li>金融や医療などの厳しい規制があれば、<strong>免除申請を検討</strong>します。期限前にPlay Consoleから提出します</li>
+                        <li>どれにも当てはまらなければ、<strong>対応が必要</strong>です</li>
+                    </ol>
                     <p>各ノードの意味は次のとおりです。</p>
                     <ul>
                         <li><strong>ひし形</strong>: はいかいいえで答える判定です</li>
@@ -2726,7 +2743,7 @@
                         </p>
                     </div>
                     <h3 id="s3-1">3.1 登場人物</h3>
-                    <div class="table-scroll">
+                    <div class="table-scroll" tabindex="0" role="region" aria-label="表: 3.1 登場人物（登場人物・役割・たとえ）">
                         <table>
                             <thead>
                                 <tr class="header">
@@ -2768,7 +2785,7 @@
                     <p>
                         この図は、鍵が作られてから新端末でログインするまでの流れです。上から下へ読み進めてください。
                     </p>
-                    <div class="mermaid-diagram" id="mmd-2" role="img" aria-label="図2">
+                    <div class="mermaid-diagram" id="mmd-2" role="img" tabindex="0" aria-label="図2: 旧端末から新端末までの流れ。旧端末で復元キーを作成して公開鍵を登録し、端末間転送かクラウドで移行し、新端末で取得した復元キーによる応答をサーバーが検証する">
                         <svg
                             id="mmdsvg2"
                             width="661.046875"
@@ -4270,6 +4287,12 @@
                             </linearGradient>
                         </svg>
                     </div>
+                    <p>流れと分岐は、次のとおりです。</p>
+                    <ol type="1">
+                        <li><strong>旧端末</strong>: 利用者がログインすると、アプリがサーバーから作成用の情報を取得し、復元キーを作成して、公開鍵をサーバーに登録します</li>
+                        <li><strong>移行</strong>: 端末間転送では、ケーブルや無線で直接運びます。クラウドでは、暗号化して預け、旧端末の画面ロック入力で取り出します</li>
+                        <li><strong>新端末</strong>: 復元キーを取得し、署名した応答をサーバーへ送ります。サーバーの検証に成功すればログイン済みで表示し、失敗すれば通常のログイン画面を表示します</li>
+                    </ol>
                     <p>各ノードの意味は次のとおりです。</p>
                     <ul>
                         <li>
@@ -4308,7 +4331,7 @@
                     <p>
                         この図は、2つのタイミングの関係を表しています。左の経路が失敗しても、右の経路が拾うことを確認してください。
                     </p>
-                    <div class="mermaid-diagram" id="mmd-3" role="img" aria-label="図3">
+                    <div class="mermaid-diagram" id="mmd-3" role="img" tabindex="0" aria-label="図3: Tier 1とTier 2の関係。背景で復元するTier 1が使えないか失敗した場合は、起動時のTier 2が復元を試し、それも失敗した場合はログイン画面を表示する">
                         <svg
                             id="mmdsvg3"
                             width="464.67578125"
@@ -5727,6 +5750,13 @@
                             </linearGradient>
                         </svg>
                     </div>
+                    <p>流れと分岐は、次のとおりです。</p>
+                    <ol type="1">
+                        <li>新端末でデータ復元が完了したとき、<code>allowBackup</code> が <code>true</code> なら、Tier 1の <code>onRestoreFinished()</code> で鍵を取得します。取得と検証に成功すれば、起動前にログインが完了します</li>
+                        <li><code>allowBackup</code> が <code>false</code> の場合と、Tier 1の取得か検証に失敗した場合は、利用者がアプリを起動するのを待ちます</li>
+                        <li>起動時にログイン済みなら、ホーム画面を表示します。ログイン済みでなければ、Tier 2で鍵を取得します</li>
+                        <li>Tier 2に成功すればホーム画面を、失敗すればログイン画面を表示します</li>
+                    </ol>
                     <p>各ノードの意味は次のとおりです。</p>
                     <ul>
                         <li>
@@ -5754,7 +5784,7 @@
                             >公式</span
                         >。
                     </p>
-                    <div class="table-scroll">
+                    <div class="table-scroll" tabindex="0" role="region" aria-label="表: 3.4 allowBackup の影響（項目・true・false）">
                         <table>
                             <thead>
                                 <tr class="header">
@@ -5821,7 +5851,7 @@
                     <h3 id="s4-1">
                         4.1 バージョンの前提<span class="tag tag-official">公式</span>
                     </h3>
-                    <div class="table-scroll">
+                    <div class="table-scroll" tabindex="0" role="region" aria-label="表: 4.1 バージョンの前提（項目・必要な値）">
                         <table>
                             <thead>
                                 <tr class="header">
@@ -5851,7 +5881,7 @@
                         ですが、alpha版（＝開発途中の版）です。同じページは、可能な限り最新の安定版を推奨しています。
                     </p>
                     <h3 id="s4-2">4.2 改修箇所と壊れ方の対応表</h3>
-                    <div class="table-scroll">
+                    <div class="table-scroll" tabindex="0" role="region" aria-label="表: 4.2 改修箇所と壊れ方の対応表（改修箇所・起こりやすい不具合・対応テストID）">
                         <table>
                             <thead>
                                 <tr class="header">
@@ -5908,7 +5938,7 @@
                             <span class="code-lang">Kotlin</span
                             ><button class="copy-btn" type="button">コピー</button>
                         </div>
-                        <pre><code><span class="c1">// requestJsonはサーバーから受け取る。チャレンジを端末側で作ると、使い回しを防げないため</span>
+                        <pre tabindex="0" role="region" aria-label="鍵の作成のKotlinコード例"><code><span class="c1">// requestJsonはサーバーから受け取る。チャレンジを端末側で作ると、使い回しを防げないため</span>
 <span class="kd">suspend</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">createRestoreKey</span><span class="p">(</span>
 <span class="w">    </span><span class="n">context</span><span class="p">:</span><span class="w"> </span><span class="n">Context</span><span class="p">,</span>
 <span class="w">    </span><span class="n">manager</span><span class="p">:</span><span class="w"> </span><span class="n">CredentialManager</span><span class="p">,</span>
@@ -5939,7 +5969,7 @@
                             <span class="code-lang">Kotlin</span
                             ><button class="copy-btn" type="button">コピー</button>
                         </div>
-                        <pre><code><span class="kd">suspend</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">tryGetRestoreKey</span><span class="p">(</span>
+                        <pre tabindex="0" role="region" aria-label="鍵の取得のKotlinコード例"><code><span class="kd">suspend</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">tryGetRestoreKey</span><span class="p">(</span>
 <span class="w">    </span><span class="n">context</span><span class="p">:</span><span class="w"> </span><span class="n">Context</span><span class="p">,</span>
 <span class="w">    </span><span class="n">manager</span><span class="p">:</span><span class="w"> </span><span class="n">CredentialManager</span><span class="p">,</span>
 <span class="w">    </span><span class="n">authenticationJson</span><span class="p">:</span><span class="w"> </span><span class="kt">String</span><span class="p">,</span>
@@ -5987,7 +6017,7 @@
                             <span class="code-lang">Kotlin</span
                             ><button class="copy-btn" type="button">コピー</button>
                         </div>
-                        <pre><code><span class="kd">suspend</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">clearOnSignOut</span><span class="p">(</span><span class="n">manager</span><span class="p">:</span><span class="w"> </span><span class="n">CredentialManager</span><span class="p">,</span><span class="w"> </span><span class="n">syncMarker</span><span class="p">:</span><span class="w"> </span><span class="n">File</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+                        <pre tabindex="0" role="region" aria-label="鍵の削除のKotlinコード例"><code><span class="kd">suspend</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">clearOnSignOut</span><span class="p">(</span><span class="n">manager</span><span class="p">:</span><span class="w"> </span><span class="n">CredentialManager</span><span class="p">,</span><span class="w"> </span><span class="n">syncMarker</span><span class="p">:</span><span class="w"> </span><span class="n">File</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="kd">var</span><span class="w"> </span><span class="nv">firstError</span><span class="p">:</span><span class="w"> </span><span class="n">ClearCredentialException?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">null</span>
 <span class="w">    </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
 <span class="w">        </span><span class="c1">// 1回目: 通常の認証状態を消す。復元キーはこれでは消えない</span>
@@ -6010,11 +6040,19 @@
 <span class="w">        </span><span class="n">restoreError</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">e</span>
 <span class="w">    </span><span class="p">}</span>
 
-<span class="w">    </span><span class="c1">// 目印も消す。残ると次のログインで鍵が作り直されないため</span>
-<span class="w">    </span><span class="n">syncMarker</span><span class="p">.</span><span class="na">delete</span><span class="p">()</span>
+<span class="w">    </span><span class="c1">// 目印も消す。残ると次のログインで鍵が作り直されないため。最初から無い場合は成功とみなす</span>
+<span class="w">    </span><span class="kd">var</span><span class="w"> </span><span class="nv">markerError</span><span class="p">:</span><span class="w"> </span><span class="n">IOException?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">null</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">syncMarker</span><span class="p">.</span><span class="na">delete</span><span class="p">()</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">syncMarker</span><span class="p">.</span><span class="na">exists</span><span class="p">())</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">markerError</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">IOException</span><span class="p">(</span><span class="s">"Failed to delete the sync marker"</span><span class="p">)</span>
+<span class="w">        </span><span class="n">Log</span><span class="p">.</span><span class="na">w</span><span class="p">(</span><span class="s">"RestoreKey"</span><span class="p">,</span><span class="w"> </span><span class="n">markerError</span><span class="p">.</span><span class="na">javaClass</span><span class="p">.</span><span class="na">simpleName</span><span class="p">)</span>
+<span class="w">    </span><span class="p">}</span>
 
-<span class="w">    </span><span class="c1">// どちらかが失敗していたら呼び出し元へ伝え、必要に応じて再試行する</span>
-<span class="w">    </span><span class="p">(</span><span class="n">restoreError</span><span class="w"> </span><span class="o">?:</span><span class="w"> </span><span class="n">firstError</span><span class="p">)</span><span class="o">?.</span><span class="na">let</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="nb">it</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="c1">// 1つでも失敗していたら呼び出し元へ伝え、必要に応じて再試行する。復元キーの削除失敗を最優先にする</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">errors</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">listOfNotNull</span><span class="p">(</span><span class="n">restoreError</span><span class="p">,</span><span class="w"> </span><span class="n">markerError</span><span class="p">,</span><span class="w"> </span><span class="n">firstError</span><span class="p">)</span>
+<span class="w">    </span><span class="n">errors</span><span class="p">.</span><span class="na">firstOrNull</span><span class="p">()</span><span class="o">?.</span><span class="na">let</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">primary</span><span class="w"> </span><span class="o">-&gt;</span>
+<span class="w">        </span><span class="n">errors</span><span class="p">.</span><span class="na">drop</span><span class="p">(</span><span class="m">1</span><span class="p">)</span><span class="p">.</span><span class="na">forEach</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">primary</span><span class="p">.</span><span class="na">addSuppressed</span><span class="p">(</span><span class="nb">it</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="k">throw</span><span class="w"> </span><span class="n">primary</span>
+<span class="w">    </span><span class="p">}</span>
 <span class="p">}</span></code></pre>
                     </div>
                     <p>
@@ -6038,7 +6076,7 @@
                             <span class="code-lang">XML</span
                             ><button class="copy-btn" type="button">コピー</button>
                         </div>
-                        <pre><code><span class="cm">&lt;!-- allowBackup: 背景復元の呼び出しに必要 --&gt;</span>
+                        <pre tabindex="0" role="region" aria-label="マニフェストの設定例"><code><span class="cm">&lt;!-- allowBackup: 背景復元の呼び出しに必要 --&gt;</span>
 <span class="cm">&lt;!-- fullBackupOnly: 通常のファイル自動バックアップを維持するために指定 --&gt;</span>
 <span class="nt">&lt;application</span>
 <span class="w">    </span><span class="na">android:allowBackup=</span><span class="s">"true"</span>
@@ -6110,7 +6148,7 @@
                         >。
                     </p>
                     <h3 id="h-1">手順1: ツールと端末を確認する</h3>
-                    <div class="table-scroll">
+                    <div class="table-scroll" tabindex="0" role="region" aria-label="表: 手順1: ツールと端末を確認する（必要なもの・条件）">
                         <table>
                             <thead>
                                 <tr class="header">
@@ -6153,7 +6191,7 @@
                             <span class="code-lang">Bash</span
                             ><button class="copy-btn" type="button">コピー</button>
                         </div>
-                        <pre><code><span class="c1"># APIレベル。復元キーは28以上が対象なので最初に確認する</span>
+                        <pre tabindex="0" role="region" aria-label="端末の状態を記録するコマンド例"><code><span class="c1"># APIレベル。復元キーは28以上が対象なので最初に確認する</span>
 adb<span class="w"> </span>shell<span class="w"> </span>getprop<span class="w"> </span>ro.build.version.sdk
 
 <span class="c1"># 開発者サービスのバージョン。古いと鍵の作成自体が失敗するため</span>
@@ -6198,7 +6236,7 @@ adb<span class="w"> </span>shell<span class="w"> </span>dumpsys<span class="w"> 
                     </div>
                     <h3 id="s6-1">6.1 全体の流れ</h3>
                     <p>この図は、1台で行う基本テストの順番です。上から下へ進めてください。</p>
-                    <div class="mermaid-diagram" id="mmd-4" role="img" aria-label="図4">
+                    <div class="mermaid-diagram" id="mmd-4" role="img" tabindex="0" aria-label="図4: 1台で行う基本テストの流れ。アプリを入れてログイン、サーバーで鍵の登録を確認、Backup App Dataを実行、アプリを削除して再インストール、Restore App Dataを実行、ログで背景復元を確認、アプリを起動して画面を確認の7手順を進み、操作なしでログイン済みなら合格とする">
                         <svg
                             id="mmdsvg4"
                             width="329.78125"
@@ -7440,7 +7478,7 @@ adb<span class="w"> </span>shell<span class="w"> </span>dumpsys<span class="w"> 
                         </li>
                         <li>
                             <strong>合格条件</strong>:
-                            入力もタップもなく、正しいアカウントでログインできることです
+                            入力もタップもなく、正しいアカウントでログインできることです。できなければ、10章で切り分けます
                         </li>
                     </ul>
                     <h3 id="s6-2">6.2 操作の詳細</h3>
@@ -7472,13 +7510,23 @@ adb<span class="w"> </span>shell<span class="w"> </span>dumpsys<span class="w"> 
                                 にします。復元前にアプリが起動すると、ログイン画面に進んでしまうためです。Tier
                                 2を試す場合は、あらかじめ（手順4のバックアップ前に）テスト用ビルドでTier
                                 1（<code>onRestoreFinished()</code>
-                                での背景復元）を無効化し、あわせてログイン済みセッション（トークン保存先など）をテスト用バックアップから除外する（例:
-                                <code>android:dataExtractionRules</code> /
-                                <code>android:fullBackupContent</code> や
-                                <code>noBackupFilesDir</code> での除外、または
-                                <code>android:allowBackup=&quot;false&quot;</code> にして
-                                <strong>Device to Device</strong>
-                                でテストする等）などして、復元キーを残したまま復元後のアプリが未ログイン状態を保つようにしておきます。Tier
+                                での背景復元）を無効化し、あわせてログイン済みセッション（トークン保存先など）をテスト用バックアップから除外して、復元キーを残したまま復元後のアプリが未ログイン状態を保つようにしておきます。除外するには、保存先を
+                                <code>noBackupFilesDir</code> にするか、Android 12以降では
+                                <code>android:dataExtractionRules</code>
+                                のうち、手順4で選ぶ方法の節（<strong>Device to Device</strong> は
+                                <code>&lt;device-transfer&gt;</code>、<strong>Cloud</strong> は
+                                <code>&lt;cloud-backup&gt;</code>）に <code>&lt;exclude&gt;</code> を書きます<span
+                                    class="tag tag-official"
+                                    >公式</span
+                                >。節がないと、その方法ではキャッシュなどを除く全データが移ります<span
+                                    class="tag tag-official"
+                                    >公式</span
+                                >。<code>android:fullBackupContent</code>
+                                はAndroid 11以下の端末向けです。<code>android:allowBackup=&quot;false&quot;</code>
+                                も、Android 12以降では端末間転送を止めない端末があるため、除外の代わりにはなりません<span
+                                    class="tag tag-official"
+                                    >公式</span
+                                >。Tier
                                 1が有効なままだと手順7の復元時点でログイン済みになり、また通常のアプリデータ復元でセッションまで引き継がれる場合も手順9の起動時にログイン済みと判定されて（3.3節）、Tier
                                 2の鍵取得とサーバー検証が動かず確認できないためです。
                             </p>
@@ -7490,7 +7538,7 @@ adb<span class="w"> </span>shell<span class="w"> </span>dumpsys<span class="w"> 
                                     <span class="code-lang">Bash</span
                                     ><button class="copy-btn" type="button">コピー</button>
                                 </div>
-                                <pre><code><span class="c1"># 削除すると端末内のデータと復元キーが消える。古い状態が残ると偽の合格になるため</span>
+                                <pre tabindex="0" role="region" aria-label="削除と再インストールのコマンド例"><code><span class="c1"># 削除すると端末内のデータと復元キーが消える。古い状態が残ると偽の合格になるため</span>
 adb<span class="w"> </span>uninstall<span class="w"> </span>com.example.app
 <span class="c1"># バックアップ元と同じ署名のAPKを使う。復元キーは署名に紐づくため</span>
 adb<span class="w"> </span>install<span class="w"> </span>app-debug.apk</code></pre>
@@ -7531,7 +7579,7 @@ adb<span class="w"> </span>install<span class="w"> </span>app-debug.apk</code></
                             <span class="code-lang">Bash</span
                             ><button class="copy-btn" type="button">コピー</button>
                         </div>
-                        <pre><code><span class="c1"># バックアップ機能を有効にする。無効のままだと次の操作が失敗するため</span>
+                        <pre tabindex="0" role="region" aria-label="bmgrによるバックアップと復元のコマンド例"><code><span class="c1"># バックアップ機能を有効にする。無効のままだと次の操作が失敗するため</span>
 adb<span class="w"> </span>shell<span class="w"> </span>bmgr<span class="w"> </span><span class="nb">enable</span><span class="w"> </span><span class="nb">true</span>
 <span class="c1"># 対象アプリだけを即時バックアップする。定期実行を待たないため</span>
 adb<span class="w"> </span>shell<span class="w"> </span>bmgr<span class="w"> </span>backupnow<span class="w"> </span>com.example.app
@@ -7558,7 +7606,7 @@ adb<span class="w"> </span>shell<span class="w"> </span>bmgr<span class="w"> </s
                     <p>
                         画面だけを見ると、古いセッションが残っていた場合に誤って合格にする可能性があります。
                     </p>
-                    <div class="table-scroll">
+                    <div class="table-scroll" tabindex="0" role="region" aria-label="表: 6.4 合格の確認は3か所で行う（確認場所・確認内容）">
                         <table>
                             <thead>
                                 <tr class="header">
@@ -7619,7 +7667,7 @@ adb<span class="w"> </span>shell<span class="w"> </span>bmgr<span class="w"> </s
                     <p>
                         この図は、鍵がどの状態からどの状態へ移るかを表しています。矢印1本ごとに、少なくとも1つのテストを用意します。
                     </p>
-                    <div class="mermaid-diagram" id="mmd-5" role="img" aria-label="図5">
+                    <div class="mermaid-diagram" id="mmd-5" role="img" tabindex="0" aria-label="図5: 復元キーの状態遷移。鍵なし、旧端末に鍵あり、新端末にも鍵あり、新端末の鍵を削除、鍵はあるが使えないの5つの状態を、6本の矢印で結ぶ">
                         <svg
                             id="mmdsvg5"
                             width="1206.984375"
@@ -8577,6 +8625,15 @@ adb<span class="w"> </span>shell<span class="w"> </span>bmgr<span class="w"> </s
                             </linearGradient>
                         </svg>
                     </div>
+                    <p>矢印が表す遷移は、次の6つです。</p>
+                    <ul>
+                        <li><strong>鍵なし → 旧端末に鍵あり</strong>: ログインや起動</li>
+                        <li><strong>旧端末に鍵あり → 新端末にも鍵あり</strong>: 移行して復元</li>
+                        <li><strong>旧端末に鍵あり → 鍵なし</strong>: ログアウトや削除</li>
+                        <li><strong>新端末にも鍵あり → 新端末の鍵を削除</strong>: ログアウトや失効</li>
+                        <li><strong>旧端末に鍵あり → 鍵はあるが使えない</strong>: サーバーで失効</li>
+                        <li><strong>鍵はあるが使えない → 鍵なし</strong>: 401を受けて削除</li>
+                    </ul>
                     <p>各ノードの意味は次のとおりです。</p>
                     <ul>
                         <li>
@@ -8593,7 +8650,7 @@ adb<span class="w"> </span>shell<span class="w"> </span>bmgr<span class="w"> </s
                         <li><strong>401</strong>: 「認証が無効」を表すHTTPの応答番号です</li>
                     </ul>
                     <h3 id="s7-2">7.2 A: 正常系</h3>
-                    <div class="table-scroll">
+                    <div class="table-scroll" tabindex="0" role="region" aria-label="表: 7.2 A: 正常系（ID・条件と操作・期待結果・優先度・根拠）">
                         <table class="id-first">
                             <thead>
                                 <tr class="header">
@@ -8658,7 +8715,7 @@ adb<span class="w"> </span>shell<span class="w"> </span>bmgr<span class="w"> </s
                         </table>
                     </div>
                     <h3 id="s7-3">7.3 B: 復元してはいけない・上書きしてはいけない</h3>
-                    <div class="table-scroll">
+                    <div class="table-scroll" tabindex="0" role="region" aria-label="表: 7.3 B: 復元してはいけない・上書きしてはいけない（ID・条件と操作・期待結果・優先度・根拠）">
                         <table class="id-first">
                             <thead>
                                 <tr class="header">
@@ -8723,7 +8780,7 @@ adb<span class="w"> </span>shell<span class="w"> </span>bmgr<span class="w"> </s
                         </table>
                     </div>
                     <h3 id="s7-4">7.4 C: 削除と失効</h3>
-                    <div class="table-scroll">
+                    <div class="table-scroll" tabindex="0" role="region" aria-label="表: 7.4 C: 削除と失効（ID・条件と操作・期待結果・優先度・根拠）">
                         <table class="id-first">
                             <thead>
                                 <tr class="header">
@@ -8807,7 +8864,7 @@ adb<span class="w"> </span>shell<span class="w"> </span>bmgr<span class="w"> </s
                         </div>
                     </div>
                     <h3 id="s7-5">7.5 D: 異常系と逃げ道</h3>
-                    <div class="table-scroll">
+                    <div class="table-scroll" tabindex="0" role="region" aria-label="表: 7.5 D: 異常系と逃げ道（ID・条件と操作・期待結果・優先度・根拠）">
                         <table class="id-first">
                             <thead>
                                 <tr class="header">
@@ -8865,7 +8922,7 @@ adb<span class="w"> </span>shell<span class="w"> </span>bmgr<span class="w"> </s
                         </table>
                     </div>
                     <h3 id="s7-6">7.6 E: サーバー</h3>
-                    <div class="table-scroll">
+                    <div class="table-scroll" tabindex="0" role="region" aria-label="表: 7.6 E: サーバー（ID・条件と操作・期待結果・優先度・根拠）">
                         <table class="id-first">
                             <thead>
                                 <tr class="header">
@@ -8930,7 +8987,7 @@ adb<span class="w"> </span>shell<span class="w"> </span>bmgr<span class="w"> </s
                         </table>
                     </div>
                     <h3 id="s7-7">7.7 F: セキュリティ</h3>
-                    <div class="table-scroll">
+                    <div class="table-scroll" tabindex="0" role="region" aria-label="表: 7.7 F: セキュリティ（ID・条件と操作・期待結果・優先度・根拠）">
                         <table class="id-first">
                             <thead>
                                 <tr class="header">
@@ -8985,7 +9042,7 @@ adb<span class="w"> </span>shell<span class="w"> </span>bmgr<span class="w"> </s
                         </table>
                     </div>
                     <h3 id="s7-8">7.8 G: アップデートと回帰</h3>
-                    <div class="table-scroll">
+                    <div class="table-scroll" tabindex="0" role="region" aria-label="表: 7.8 G: アップデートと回帰（ID・条件と操作・期待結果・優先度・根拠）">
                         <table class="id-first">
                             <thead>
                                 <tr class="header">
@@ -9083,7 +9140,7 @@ adb<span class="w"> </span>shell<span class="w"> </span>bmgr<span class="w"> </s
                         <strong>決定表</strong
                         >（＝条件の組み合わせと期待結果を並べた表）で確認します。期待結果は公式の条件にもとづきます。
                     </p>
-                    <div class="table-scroll">
+                    <div class="table-scroll" tabindex="0" role="region" aria-label="表: 8.1 画面ロックとバックアップの決定表（No・画面ロック・暗号化バックアップ・クラウド有効での作成・端末間転送・クラウド復元）">
                         <table class="id-first">
                             <thead>
                                 <tr class="header">
@@ -9142,7 +9199,7 @@ adb<span class="w"> </span>shell<span class="w"> </span>bmgr<span class="w"> </s
                         </div>
                     </div>
                     <h3 id="s8-2">8.2 OSバージョン別の注意点</h3>
-                    <div class="table-scroll">
+                    <div class="table-scroll" tabindex="0" role="region" aria-label="表: 8.2 OSバージョン別の注意点（Android（API）・確認すること・根拠）">
                         <table>
                             <thead>
                                 <tr class="header">
@@ -9194,7 +9251,7 @@ adb<span class="w"> </span>shell<span class="w"> </span>bmgr<span class="w"> </s
                         34以下の注意点は重要です。データ消去で「鍵なし」を作ったつもりでも、鍵が残っていると、前のテストの結果が次のテストに混ざります。
                     </p>
                     <h3 id="s8-3">8.3 端末の種類と移行経路</h3>
-                    <div class="table-scroll">
+                    <div class="table-scroll" tabindex="0" role="region" aria-label="表: 8.3 端末の種類と移行経路（パターン・移行元・移行先・期待結果・優先度）">
                         <table class="id-first">
                             <thead>
                                 <tr class="header">
@@ -9298,7 +9355,7 @@ adb<span class="w"> </span>shell<span class="w"> </span>bmgr<span class="w"> </s
                         </div>
                     </div>
                     <h3 id="s8-4">8.4 プロファイルとアカウントの構成</h3>
-                    <div class="table-scroll">
+                    <div class="table-scroll" tabindex="0" role="region" aria-label="表: 8.4 プロファイルとアカウントの構成（ID・構成・期待結果・根拠）">
                         <table class="id-first">
                             <thead>
                                 <tr class="header">
@@ -9355,7 +9412,7 @@ adb<span class="w"> </span>shell<span class="w"> </span>bmgr<span class="w"> </s
                     <p>
                         この図は、テスト端末を増やす順番を表しています。左から右へ進めてください。
                     </p>
-                    <div class="mermaid-diagram" id="mmd-6" role="img" aria-label="図6">
+                    <div class="mermaid-diagram" id="mmd-6" role="img" tabindex="0" aria-label="図6: テスト端末を増やす順番。第1段階 エミュレータで基本確認、第2段階 Pixel実機で端末間転送とクラウド、第3段階 利用者数の多いメーカー、第4段階 タブレットと折りたたみ、第5段階 仕事用プロファイルと非対応環境の順に進む">
                         <svg
                             id="mmdsvg6"
                             width="1270"
@@ -10278,7 +10335,7 @@ adb<span class="w"> </span>shell<span class="w"> </span>bmgr<span class="w"> </s
                         >。基準日時点では<strong>実験的な機能</strong>（alpha版）で、APIが変わる可能性があります。
                     </p>
                     <h3 id="s9-1">9.1 必要な条件</h3>
-                    <div class="table-scroll">
+                    <div class="table-scroll" tabindex="0" role="region" aria-label="表: 9.1 必要な条件（項目・最低条件）">
                         <table>
                             <thead>
                                 <tr class="header">
@@ -10321,7 +10378,7 @@ adb<span class="w"> </span>shell<span class="w"> </span>bmgr<span class="w"> </s
                             <span class="code-lang">Properties</span
                             ><button class="copy-btn" type="button">コピー</button>
                         </div>
-                        <pre><code><span class="c1"># gradle.properties: テストスイート機能とバックアップテストを有効にする</span>
+                        <pre tabindex="0" role="region" aria-label="gradle.propertiesの設定例"><code><span class="c1"># gradle.properties: テストスイート機能とバックアップテストを有効にする</span>
 <span class="na">android.experimental.testSuiteSupport</span><span class="o">=</span><span class="s">true</span>
 <span class="na">android.experimental.enableBackupTest</span><span class="o">=</span><span class="s">true</span></code></pre>
                     </div>
@@ -10330,7 +10387,7 @@ adb<span class="w"> </span>shell<span class="w"> </span>bmgr<span class="w"> </s
                             <span class="code-lang">Kotlin</span
                             ><button class="copy-btn" type="button">コピー</button>
                         </div>
-                        <pre><code><span class="c1">// build.gradle.kts: 通常のテストと分けて実行するための専用スイートを作る</span>
+                        <pre tabindex="0" role="region" aria-label="build.gradle.ktsの設定例"><code><span class="c1">// build.gradle.kts: 通常のテストと分けて実行するための専用スイートを作る</span>
 <span class="n">android</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="n">testOptions</span><span class="w"> </span><span class="p">{</span>
 <span class="w">        </span><span class="n">backupTests</span><span class="w"> </span><span class="p">{</span>
@@ -10347,7 +10404,7 @@ adb<span class="w"> </span>shell<span class="w"> </span>bmgr<span class="w"> </s
                             <span class="code-lang">Bash</span
                             ><button class="copy-btn" type="button">コピー</button>
                         </div>
-                        <pre><code><span class="c1"># checkやconnectedCheckでは実行されないので、タスクを直接指定する</span>
+                        <pre tabindex="0" role="region" aria-label="バックアップテストの実行コマンド例"><code><span class="c1"># checkやconnectedCheckでは実行されないので、タスクを直接指定する</span>
 ./gradlew<span class="w"> </span>:app:testDebugBackupTestDefaultTestSuite</code></pre>
                     </div>
                     <p>
@@ -10362,7 +10419,7 @@ adb<span class="w"> </span>shell<span class="w"> </span>bmgr<span class="w"> </s
                         >にあります。
                     </p>
                     <h3 id="s9-3">9.3 モードの違い<span class="tag tag-official">公式</span></h3>
-                    <div class="table-scroll">
+                    <div class="table-scroll" tabindex="0" role="region" aria-label="表: 9.3 モードの違い（モード・復元キーを含むか）">
                         <table>
                             <thead>
                                 <tr class="header">
@@ -10439,7 +10496,7 @@ adb<span class="w"> </span>shell<span class="w"> </span>bmgr<span class="w"> </s
                     <p>
                         この図は、調査の順番を表しています。上から順に確認すると、原因の層を分けられます。
                     </p>
-                    <div class="mermaid-diagram" id="mmd-7" role="img" aria-label="図7">
+                    <div class="mermaid-diagram" id="mmd-7" role="img" tabindex="0" aria-label="図7: 復元後にログイン画面が出たときの切り分けフロー。鍵の作成、鍵の取得、サーバー検証、セッションの保存の順に確認する">
                         <svg
                             id="mmdsvg7"
                             width="998.8984375"
@@ -11684,6 +11741,14 @@ adb<span class="w"> </span>shell<span class="w"> </span>bmgr<span class="w"> </s
                             </linearGradient>
                         </svg>
                     </div>
+                    <p>確認の順番と分岐は、次のとおりです。</p>
+                    <ol type="1">
+                        <li>旧端末で鍵を作成できていなければ、OSと開発者サービスと作成用JSONを確認します</li>
+                        <li>新端末で鍵を取得できていなければ、移行方法と画面ロックと署名を確認します</li>
+                        <li>サーバー検証に失敗していれば、uvとcredIdと失効状態を確認します</li>
+                        <li>セッションを保存していなければ、保存処理を確認します</li>
+                        <li>すべてできていれば、画面遷移の競合を確認します</li>
+                    </ol>
                     <p>各ノードの意味は次のとおりです。</p>
                     <ul>
                         <li><strong>鍵を作成できたか</strong>: サーバーの登録ログで判断します</li>
@@ -11694,7 +11759,7 @@ adb<span class="w"> </span>shell<span class="w"> </span>bmgr<span class="w"> </s
                         </li>
                     </ul>
                     <h3 id="h-4">よくある症状</h3>
-                    <div class="table-scroll">
+                    <div class="table-scroll" tabindex="0" role="region" aria-label="表: よくある症状（症状や例外・主な原因・対処）">
                         <table>
                             <thead>
                                 <tr class="header">
@@ -11867,7 +11932,7 @@ adb<span class="w"> </span>shell<span class="w"> </span>bmgr<span class="w"> </s
                     <h3 id="s11-2">
                         11.2 公開後に監視する値<span class="tag tag-proposal">提案</span>
                     </h3>
-                    <div class="table-scroll">
+                    <div class="table-scroll" tabindex="0" role="region" aria-label="表: 11.2 公開後に監視する値（指標・見る理由）">
                         <table>
                             <thead>
                                 <tr class="header">
@@ -11912,7 +11977,7 @@ adb<span class="w"> </span>shell<span class="w"> </span>bmgr<span class="w"> </s
                             >Android Developers Blogの記事</a
                         >は、次の点を報告しています。
                     </p>
-                    <div class="table-scroll">
+                    <div class="table-scroll" tabindex="0" role="region" aria-label="表: 11.3 Uberの事例から学ぶ（学び・テストへの反映）">
                         <table>
                             <thead>
                                 <tr class="header">
@@ -11968,7 +12033,7 @@ adb<span class="w"> </span>shell<span class="w"> </span>bmgr<span class="w"> </s
                         <h2 id="ch12">根拠となるソース一覧</h2>
                     </div>
                     <p>すべて2026年12月13日前後に内容を確認しています。</p>
-                    <div class="table-scroll">
+                    <div class="table-scroll" tabindex="0" role="region" aria-label="表: 根拠となるソース一覧（No・資料・発信者・このガイドで使った内容）">
                         <table class="id-first">
                             <thead>
                                 <tr class="header">
