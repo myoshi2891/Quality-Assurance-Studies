@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'bun:test';
 import { readdirSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { isAbsolute, join } from 'node:path';
 import { Glob } from 'bun';
 import type { PlaywrightTestConfig } from '@playwright/test';
@@ -74,15 +75,21 @@ describe('Playwright config registry', () => {
     const runGlobalSetup = async (status: number): Promise<void> => {
       if (typeof serverConfig.globalSetup !== 'string') throw new Error('globalSetup は 1 件のパスで定義する');
       const loaded: { default: (config: unknown) => Promise<void> } = await import(join(ROOT, serverConfig.globalSetup));
-      const server = Bun.serve({
-        port: 0,
-        fetch: (request) =>
-          new Response(null, { status: DEV_ONLY_HREFS.includes(new URL(request.url).pathname) ? status : 200 }),
+      // happy-dom は Response と fetch を置き換えるため、node:http と Bun.fetch で実際に通信する
+      const server = createServer((request, response) => {
+        response.writeHead(DEV_ONLY_HREFS.includes(request.url ?? '') ? status : 200).end();
       });
+      await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+      const address = server.address();
+      if (address === null || typeof address === 'string') throw new Error('スタブのポートを取得できません');
+      const original = globalThis.fetch;
+      globalThis.fetch = Bun.fetch;
       try {
-        await loaded.default({ projects: [{ use: { baseURL: `http://127.0.0.1:${server.port}` } }] });
+        await loaded.default({ projects: [{ use: { baseURL: `http://127.0.0.1:${address.port}` } }] });
       } finally {
-        await server.stop(true);
+        globalThis.fetch = original;
+        server.closeAllConnections();
+        server.close();
       }
     };
 
