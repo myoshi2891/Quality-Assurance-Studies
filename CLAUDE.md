@@ -1,8 +1,14 @@
 # CLAUDE.md
 
-Updated 2026-12-27
+Updated 2026-12-28
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## 2026-12-28: 全画面ビルドの独立と E2E の接続先の確認
+
+- `GUIDE_SCOPE=all` のビルドは `.next-all` へ出力する。`next build` は自分の出力先を消してから書き出すため、従来の `.next/all` では、公開用のビルドが全画面の成果物まで消し、起動中の全画面サーバーが未読込のファイルを返せなくなり得た。`.gitignore`・`.dockerignore`・ESLint の除外にも登録した（`.next` の指定だけでは一致しない）。
+- E2E は開始前に `e2e/require-all-guides.ts` で接続先が全ガイドを配信しているかを確かめ、公開範囲のサーバーなら理由を示して中止する。CI 以外では起動済みのサーバーを再利用し、`webServer` の `GUIDE_SCOPE=all` が適用されないため。開発サーバーの再利用は従来どおり使える。
+- 検証: 全体 15,568 件（258 ファイル）を 6 組に分けて並列実行し、既存の `tests/font-display-optional.test.ts` の 2 件を除いて成功。並列実行だけで失敗した `tests/istqb-ct-gt-complete-guide/page.test.tsx` の 3 件（jest-dom の登録を他のファイルに頼る）は、登録するファイルとの同時実行で成功。全体 ESLint、両方のビルド用 tsconfig の型検査、Markdown lint、`iso-29119-4` のレイアウト E2E 24 件が成功。同じ設定ファイルを使う最小の Next.js アプリで、公開用のビルド後に全画面の成果物が従来は消え、変更後は残って起動できることを確認。公開範囲のサーバーに見立てたスタブを Playwright が拒否することも確認。本リポジトリの本番ビルドとサーバー必須の E2E は未実施。
 
 ## 2026-12-26: 公開用の起動での成果物の検査
 
@@ -15,7 +21,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## 2026-12-26: 全画面ビルドの出力先の分離
 
 - `GUIDE_SCOPE=all` のビルドは `.next/all` へ出力し、公開用の `.next` を上書きしない。従来は E2E の後に `bun run start` を実行すると、開発環境専用の 29 ガイドを配信し得た。`next.config.ts` の `distDir` を build と start の両方が読むため、範囲を指定しない `start` は `.next` の成果物を使い、ビルドがなければ起動に失敗する（中身は前節の検査で確認する）。開発サーバーは従来どおり `.next/dev`。
-- 公開用のビルドを実行すると `.next/all` も消えるため、全画面で起動する前に再ビルドする。
+- （2026-12-28 に `.next-all` へ変更。以下は当時の記録）公開用のビルドを実行すると `.next/all` も消えるため、全画面で起動する前に再ビルドする。
 - 全画面ビルドの型検査は `tsconfig.build.all.json` を使う。`.next/types` に残った公開用の型を検査すると、`page.tsx` と `page.dev.tsx` の間で改名した後に失敗するため、自身の型だけを対象にする。
 - 検証: 全体 15,510 件（258 ファイル）中 15,507 件が成功。失敗は既存の `tests/font-display-optional.test.ts` の 2 件と、5 秒の制限時間を超えた `tests/rules/no-absolute-paths.test.ts` の 1 件（制限を 30 秒にすると成功）。全体 ESLint と両方のビルド用 tsconfig の型検査が成功。同じ設定ファイルを使う最小の Next.js アプリで、実際の build と start の配信範囲を確認。本リポジトリの本番ビルドと E2E は未実施。
 
@@ -613,7 +619,7 @@ GUIDE_SCOPE=public bun run dev # 本番と同じ公開範囲（106 ルート）�
 bun run build        # 本番ビルド（.next/ へ出力）
 bun start            # ビルド成果物をプロダクションモードで起動（開発環境専用のガイドを含む成果物は拒否）
 bun run lint         # ESLint 実行
-bun test             # ユニットテスト (2026-12-27: 258 ファイル・15562 tests)
+bun test             # ユニットテスト (2026-12-28: 258 ファイル・15568 tests)
 ```
 
 ### E2E テスト (Playwright)
@@ -627,7 +633,7 @@ bun run lhci:autorun # Lighthouse CI 自動実行（本番ビルドの品質予�
 bun run e2e:report   # 直近の HTML レポートを表示
 ```
 
-`playwright.config.ts` の `webServer` が `GUIDE_SCOPE=all` で `bun run build && bun run start` を auto-start する（既定のビルドは公開対象だけを含むため）。成果物は `.next/all` に分かれ、公開用の `.next` は上書きしない。ローカルでは `reuseExistingServer: !CI` で既存サーバーを再利用するため、`bun run dev --hostname 127.0.0.1` を別タブで起動済みなら高速反復が可能（`baseURL` が `127.0.0.1` のため、`--hostname` なしでは開発用リソースが遮断され、Mermaid 図などのクライアント描画が動かない）。
+`playwright.config.ts` の `webServer` が `GUIDE_SCOPE=all` で `bun run build && bun run start` を auto-start する（既定のビルドは公開対象だけを含むため）。成果物は `.next-all` に分かれ、公開用の `.next` とは互いに上書きしない。ローカルでは `reuseExistingServer: !CI` で既存サーバーを再利用するため、`bun run dev --hostname 127.0.0.1` を別タブで起動済みなら高速反復が可能（`baseURL` が `127.0.0.1` のため、`--hostname` なしでは開発用リソースが遮断され、Mermaid 図などのクライアント描画が動かない）。
 
 **port 3000 衝突時のリカバリ**:
 
@@ -1285,7 +1291,10 @@ HTML から移行した `<nav>` がページ内アンカーリンク + `Intersec
   片方だけ更新すると `tests/lib/navigation-e2e-sync.test.ts` が落ちる
 - **開発環境だけで表示するガイド**は、ページを `page.dev.tsx` に置き、`lib/guide-visibility.ts` の
   `DEV_ONLY_HREFS` にも登録する。公開へ戻すときは一覧から 1 行削除し、`page.tsx` へ改名して、
-  テストの参照先と `tests/lib/navigation-e2e-sync.test.ts` の件数を合わせる
+  テストの参照先と `tests/lib/navigation-e2e-sync.test.ts` の件数を合わせる。次に当てはまる場合は、公開範囲の期待値も更新する
+  - カテゴリで最初の公開ガイドになる場合（現在は `books-practices`）: `tests/lib/navigation.test.ts` の `selectVisible` のテストで、公開カテゴリの期待値にそのカテゴリを含める
+  - `/istqb-ct-gt-complete-guide` の場合: `tests/components/SourceCredit.test.tsx` の公開範囲のテストで、出典がない期待値を、出典がある期待値へ変える
+  - `/quality-is-free-guide` の場合: `tests/lib/navigation-e2e-sync.test.ts` で開発環境専用の例に使っているため、別の開発環境専用のガイドへ差し替える
 - ISTQB シラバスを土台にするガイドは `lib/istqb-credits.ts` に出典を登録する。資格ガイドは slug の接頭辞で決まる。
   `tests/components/SourceCredit.test.tsx` が登録漏れを検知するのは `foundation` と `istqb-*` のカテゴリだけで、
   他のカテゴリは出典がないことを期待する。他のカテゴリのガイドに出典を付けるときは、テストの対象（`SYLLABUS_BASED`）も広げる。
