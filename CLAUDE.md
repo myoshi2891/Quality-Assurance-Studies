@@ -8,7 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 - `GUIDE_SCOPE=all` のビルドは `.next-all` へ出力する。`next build` は自分の出力先を消してから書き出すため、従来の `.next/all` では、公開用のビルドが全画面の成果物まで消し、起動中の全画面サーバーが未読込のファイルを返せなくなり得た。`.gitignore`・`.dockerignore`・ESLint の除外にも登録した（`.next` の指定だけでは一致しない）。
 - E2E は開始前に `e2e/require-all-guides.ts` で接続先が全ガイドを配信しているかを確かめ、公開範囲のサーバーなら理由を示して中止する。CI 以外では起動済みのサーバーを再利用し、`webServer` の `GUIDE_SCOPE=all` が適用されないため。開発サーバーの再利用は従来どおり使える。
-- 検証: 全体 15,568 件（258 ファイル）を 6 組に分けて並列実行し、既存の `tests/font-display-optional.test.ts` の 2 件を除いて成功。並列実行だけで失敗した `tests/istqb-ct-gt-complete-guide/page.test.tsx` の 3 件（jest-dom の登録を他のファイルに頼る）は、登録するファイルとの同時実行で成功。全体 ESLint、両方のビルド用 tsconfig の型検査、Markdown lint、`iso-29119-4` のレイアウト E2E 24 件が成功。同じ設定ファイルを使う最小の Next.js アプリで、公開用のビルド後に全画面の成果物が従来は消え、変更後は残って起動できることを確認。公開範囲のサーバーに見立てたスタブを Playwright が拒否することも確認。本リポジトリの本番ビルドとサーバー必須の E2E は未実施。
+- 検証: 全体 15,568 件（258 ファイル）を 6 組に分けて並列実行し、既存の `tests/font-display-optional.test.ts` の 2 件を除いて成功。jest-dom の登録を他のファイルに頼る `tests/istqb-ct-gt-complete-guide/page.test.tsx` の 3 件は、この分け方と単独実行では失敗し、登録するファイルとの同時実行で成功。全体 ESLint、両方のビルド用 tsconfig の型検査、Markdown lint、`iso-29119-4` のレイアウト E2E 24 件が成功。同じ設定ファイルを使う最小の Next.js アプリで、公開用のビルド後に全画面の成果物が従来は消え、変更後は残って起動できることを確認。公開範囲のサーバーに見立てたスタブを Playwright が拒否することも確認。本リポジトリの本番ビルドとサーバー必須の E2E は未実施。
 
 ## 2026-12-26: 公開用の起動での成果物の検査
 
@@ -20,8 +20,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 2026-12-26: 全画面ビルドの出力先の分離
 
-- `GUIDE_SCOPE=all` のビルドは `.next/all` へ出力し、公開用の `.next` を上書きしない。従来は E2E の後に `bun run start` を実行すると、開発環境専用の 29 ガイドを配信し得た。`next.config.ts` の `distDir` を build と start の両方が読むため、範囲を指定しない `start` は `.next` の成果物を使い、ビルドがなければ起動に失敗する（中身は前節の検査で確認する）。開発サーバーは従来どおり `.next/dev`。
-- （2026-12-28 に `.next-all` へ変更。以下は当時の記録）公開用のビルドを実行すると `.next/all` も消えるため、全画面で起動する前に再ビルドする。
+- （出力先は 2026-12-28 に `.next-all` へ変更した。この節は当時の記録）`GUIDE_SCOPE=all` のビルドは `.next/all` へ出力し、公開用の `.next` を上書きしない。従来は E2E の後に `bun run start` を実行すると、開発環境専用の 29 ガイドを配信し得た。`next.config.ts` の `distDir` を build と start の両方が読むため、範囲を指定しない `start` は `.next` の成果物を使い、ビルドがなければ起動に失敗する（中身は前節の検査で確認する）。開発サーバーは従来どおり `.next/dev`。
+- 公開用のビルドを実行すると `.next/all` も消えるため、全画面で起動する前に再ビルドする。
 - 全画面ビルドの型検査は `tsconfig.build.all.json` を使う。`.next/types` に残った公開用の型を検査すると、`page.tsx` と `page.dev.tsx` の間で改名した後に失敗するため、自身の型だけを対象にする。
 - 検証: 全体 15,510 件（258 ファイル）中 15,507 件が成功。失敗は既存の `tests/font-display-optional.test.ts` の 2 件と、5 秒の制限時間を超えた `tests/rules/no-absolute-paths.test.ts` の 1 件（制限を 30 秒にすると成功）。全体 ESLint と両方のビルド用 tsconfig の型検査が成功。同じ設定ファイルを使う最小の Next.js アプリで、実際の build と start の配信範囲を確認。本リポジトリの本番ビルドと E2E は未実施。
 
