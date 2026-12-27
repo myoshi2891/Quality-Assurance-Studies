@@ -1,6 +1,6 @@
 import { render, screen, cleanup } from '@testing-library/react';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'bun:test';
-import IstqbCtGtCompleteGuide from '../../app/istqb-ct-gt-complete-guide/page';
+import IstqbCtGtCompleteGuide from '../../app/istqb-ct-gt-complete-guide/page.dev';
 
 describe('IstqbCtGtCompleteGuide', () => {
     beforeEach(() => {

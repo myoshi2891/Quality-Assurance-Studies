@@ -18,6 +18,9 @@ import { dirname, join, resolve } from 'node:path';
 // （import.meta を使うと Playwright の TS 変換が ESM/CJS 混在で失敗する）
 const APP_DIR = join(process.cwd(), 'app');
 
+/** ルートになり得るページファイル名。開発環境専用のガイドは page.dev.tsx に置く（lib/guide-visibility.ts）。 */
+const PAGE_FILES = ['page.tsx', 'page.dev.tsx'];
+
 /** グローバル既定（ダークテーマ）の色。ライト指定ページでこれが出たら上書き失敗。 */
 const GLOBAL_DARK_NODE_FILL = 'rgb(15, 32, 64)'; // #0f2040
 const GLOBAL_DARK_CARD_BG = 'rgb(19, 25, 41)'; // #131929
@@ -34,7 +37,7 @@ const unescapeQuotes = (source: string): string => source.replaceAll('\\"', '"')
 
 const RELATIVE_IMPORT_PATTERN = /(?:from\s+|import\s*\(?\s*)['"](\.{1,2}\/[^'"]+)['"]/g;
 
-/** page.tsx から相対 import で到達できるソースを集める。図はカテゴリー別ファイルやページ固有の Diagram 経由で描画されることがある。 */
+/** ページから相対 import で到達できるソースを集める。図はカテゴリー別ファイルやページ固有の Diagram 経由で描画されることがある。 */
 function reachableSources(pagePath: string): string[] {
     const sources = new Map<string, string>();
     const visit = (file: string): void => {
@@ -55,8 +58,8 @@ function mermaidRoutes(): MermaidRoute[] {
     const routes: MermaidRoute[] = [];
     for (const entry of readdirSync(APP_DIR, { withFileTypes: true })) {
         if (!entry.isDirectory()) continue;
-        const pagePath = join(APP_DIR, entry.name, 'page.tsx');
-        if (!existsSync(pagePath)) continue;
+        const pagePath = PAGE_FILES.map((name) => join(APP_DIR, entry.name, name)).find((path) => existsSync(path));
+        if (!pagePath) continue;
         const sources = reachableSources(pagePath);
         if (!sources.some((source) => source.includes('components/Mermaid'))) continue;
         routes.push({

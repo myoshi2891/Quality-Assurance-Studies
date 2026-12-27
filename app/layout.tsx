@@ -34,6 +34,7 @@ import './fonts/source-serif-4-700.css';
 import './globals.css';
 import Header from '../components/Header';
 import { DisclaimerBanner } from '../components/DisclaimerBanner';
+import { SourceCredit } from '../components/SourceCredit';
 
 export const metadata: Metadata = {
   title: 'QA Studies & AI Test Guide',
@@ -52,7 +53,7 @@ export const viewport: Viewport = {
 /**
  * Renders the application's root HTML layout, sets the document language to Japanese,
  * loads self-hosted web fonts, includes the shared header and disclaimer banner,
- * and wraps page content in a `.layout-content` container.
+ * and wraps page content and its source credit in a `.layout-content` container.
  *
  * @param children - Page content to render inside the `.layout-content` wrapper
  * @returns The root HTML element tree for application pages
@@ -80,7 +81,10 @@ export default function RootLayout({
         />
         <Header />
         <DisclaimerBanner />
-        <div className="layout-content">{children}</div>
+        <div className="layout-content">
+          {children}
+          <SourceCredit />
+        </div>
       </body>
     </html>
   );

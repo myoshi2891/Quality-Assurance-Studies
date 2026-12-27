@@ -11,7 +11,7 @@ import inventory from '../../docs/migration-inventory/quality-is-free-guide.json
 import { sourceModule } from '../helpers/source-module';
 const base = 'app/quality-is-free-guide';
 const scope = '.quality-is-free-page';
-const pageEntry = '../../app/quality-is-free-guide/page';
+const pageEntry = '../../app/quality-is-free-guide/page.dev';
 const diagramsEntry = '../../app/quality-is-free-guide/diagrams';
 const norm = (s: string) => s.replace(/\s+/g, ' ').trim();
 async function page() { return (await import(pageEntry)).default as React.ComponentType; }
@@ -50,10 +50,10 @@ describe('source inventory', () => {
         expect(tree($('.sidebar')[0])).toEqual(inventory.sidebar);
         expect(tree($('.mobile-bar')[0])).toEqual(inventory.mobile);
         expect($('pre,script,style')).toHaveLength(0);
-        expect(readFileSync(`${base}/page.tsx`, 'utf8')).toContain("import './quality-is-free-guide.css'");
+        expect(readFileSync(`${base}/page.dev.tsx`, 'utf8')).toContain("import './quality-is-free-guide.css'");
     });
     it('renders the same source main DOM after Next.js/SWC compilation', () => {
-        const Page = sourceModule(`${base}/page.tsx`).default as React.ComponentType;
+        const Page = sourceModule(`${base}/page.dev.tsx`).default as React.ComponentType;
         const $ = load(renderToStaticMarkup(<Page />));
         expect(tree($('main')[0])).toEqual(inventory.main);
     });

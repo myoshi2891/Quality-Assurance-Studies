@@ -22,7 +22,7 @@ function tree(n: AnyNode | undefined): unknown {
     if (attrs.class === 'diagram-frame') attrs.class = 'mermaid-wrapper';
     return { tag: n.tagName, attrs, children: n.children.map(tree).filter(x => x !== null) };
 }
-function html(file = 'page', development = false) {
+function html(file = 'page.dev', development = false) {
     const Component = sourceModule(`${base}/${file}.tsx`, { development }).default as React.ComponentType;
     return load(renderToStaticMarkup(<Component />));
 }
@@ -43,12 +43,12 @@ describe('complete page inventory', () => {
         }));
     }
     for (const development of [false, true]) it(`Next.js SWC development=${development}: full main document order`, () => {
-        const $ = html('page', development); expect($('main').contents().toArray().map(tree).filter(Boolean)).toEqual(inventory.main);
+        const $ = html('page.dev', development); expect($('main').contents().toArray().map(tree).filter(Boolean)).toEqual(inventory.main);
     });
     it('every TOC target resolves once, no duplicate IDs, scripts or raw HTML injection', () => {
         const $ = html(); const ids = $('[id]').map((_,n)=>$(n).attr('id')).get(); expect(new Set(ids).size).toBe(ids.length);
         $('.sidebar a').each((_, n) => expect($($(n).attr('href')!)).toHaveLength(1)); expect($('script')).toHaveLength(0);
-        expect(readFileSync(`${base}/page.tsx`,'utf8')).not.toContain('dangerouslySetInnerHTML');
+        expect(readFileSync(`${base}/page.dev.tsx`,'utf8')).not.toContain('dangerouslySetInnerHTML');
     });
 });
 const mapped = (s: string) => s.split(',').map(s => [':root','html','body'].includes(s.trim()) ? scope : `${scope} ${s.trim().replaceAll('.mermaid-wrapper','.diagram-frame').replace('pre.mermaid','.mermaid')}`).join(', ');
@@ -61,7 +61,7 @@ describe('original design: every CSS rule and declaration', () => {
     it('imports scoped CSS and compensates fixed app chrome; restores global collisions', () => {
         const css=readFileSync(`${base}/software-testing-craftsmans-approach-guide.css`,'utf8');
         postcss.parse(css).walkRules(r=>r.selectors.forEach(s=>expect(s.startsWith(scope) || s.startsWith('body:has(.craftsmans-page)')).toBe(true)));
-        expect(readFileSync(`${base}/page.tsx`,'utf8')).toContain("import './software-testing-craftsmans-approach-guide.css'");
+        expect(readFileSync(`${base}/page.dev.tsx`,'utf8')).toContain("import './software-testing-craftsmans-approach-guide.css'");
         for(const text of ['var(--disclaimer-height, 0px)','min-height: 0','display: block','content: none','list-style-type: disc','list-style-type: decimal','foreignObject','edgeLabel','max-width: none','scroll-margin-top']) expect(css).toContain(text);
     });
 });
@@ -100,7 +100,7 @@ describe('shared Mermaid renderer wiring', () => {
             calls.push(chart); return { svg: '<svg viewBox="0 0 200 100"><text>diagram</text></svg>' };
         }) as unknown as typeof mermaid.render;
         try {
-            const pageEntry = '../../app/software-testing-craftsmans-approach-guide/page';
+            const pageEntry = '../../app/software-testing-craftsmans-approach-guide/page.dev';
             const diagramsEntry = '../../app/software-testing-craftsmans-approach-guide/diagrams';
             const Page = (await import(pageEntry)).default;
             const { DIAGRAMS } = await import(diagramsEntry);

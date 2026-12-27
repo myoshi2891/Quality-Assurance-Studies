@@ -18,6 +18,9 @@ import { join } from 'node:path';
 
 const APP_DIR = join(import.meta.dir, '../../app');
 
+/** ルートになり得るページファイル名。開発環境専用のガイドは page.dev.tsx に置く（lib/guide-visibility.ts）。 */
+const PAGE_FILES = ['page.tsx', 'page.dev.tsx'];
+
 /** CSS コメントを除去する（コメント中の !important を誤検知しないため）。 */
 function stripCssComments(css: string): string {
     return css.replace(/\/\*[\s\S]*?\*\//g, '');
@@ -41,8 +44,7 @@ function mermaidPages(): MermaidPage[] {
     const pages: MermaidPage[] = [];
     for (const dir of pageDirs()) {
         const dirPath = join(APP_DIR, dir);
-        const pagePath = join(dirPath, 'page.tsx');
-        if (!existsSync(pagePath)) continue;
+        if (!PAGE_FILES.some((name) => existsSync(join(dirPath, name)))) continue;
 
         const tsxFiles = readdirSync(dirPath).filter((name) => name.endsWith('.tsx'));
         const usesMermaid = tsxFiles.some((name) =>
@@ -140,7 +142,7 @@ describe('Mermaid ページのテーマ上書き契約', () => {
 
 // 共有初期化の mainBkg はページの primaryColor より優先されるため、ページ側でも指定しないと既定ノードが #0f2040 になる
 describe('base theme configs override the shared node background', () => {
-    const CONFIG_FILES = ['app/appium-essentials-guide/page.tsx', 'app/iso-14496-22-2026-beginner-guide/diagrams.ts', 'app/iso-29119-1-2022-guide/diagrams.ts', 'app/iso-iec-30141-2024-guide/diagrams.ts', 'app/iso-iec-ts-30149-2024-guide/diagrams.ts', 'app/istqb-ctal-tm-chapter3-managing-the-team/diagrams.ts', 'app/testing-ai-confidence-engineering-guide/page.tsx', 'app/unit-testing-principles-practices-patterns-guide/page.tsx'];
+    const CONFIG_FILES = ['app/appium-essentials-guide/page.dev.tsx', 'app/iso-14496-22-2026-beginner-guide/diagrams.ts', 'app/iso-29119-1-2022-guide/diagrams.ts', 'app/iso-iec-30141-2024-guide/diagrams.ts', 'app/iso-iec-ts-30149-2024-guide/diagrams.ts', 'app/istqb-ctal-tm-chapter3-managing-the-team/diagrams.ts', 'app/testing-ai-confidence-engineering-guide/page.dev.tsx', 'app/unit-testing-principles-practices-patterns-guide/page.dev.tsx'];
 
     // 1 ファイルに複数の設定があると別の設定の mainBkg で漏れを見逃すため、ディレクティブ単位で調べる。
     // 文字列リテラル内の \" で書かれた設定も同じ形へ揃えて対象にする

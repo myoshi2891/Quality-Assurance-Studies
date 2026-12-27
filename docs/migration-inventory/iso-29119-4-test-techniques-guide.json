@@ -1,0 +1,1679 @@
+{
+  "source": "Iso-29119-4-test-techniques-guide.html",
+  "title": "ISO/IEC/IEEE 29119-4:2021 テスト技法 ― 初学者向けステップバイステップ解説",
+  "hashes": {
+    "html": "69fb006637393ac8d4c8971680d0e6409488e97463dc1c6c1625ac819f9f0486",
+    "md": "0e66950fd670ac0889cd76058edc7fe0f066cd7dee6b15d979f0419cba7a4e2c"
+  },
+  "originalBody": "\n        <button class=\"toggle\" id=\"tg\" aria-label=\"目次\">目次</button>\n        <nav class=\"sidebar\" id=\"sb\">\n            <h2>Contents</h2>\n            <a href=\"#s0\">Step 0 基本情報</a><a href=\"#s1\">Step 1 全体像</a><a href=\"#s2\">Step 2 TD1〜TD3</a><a href=\"#s3\">Step 3 仕様ベース</a><a href=\"#s4\">Step 4 構造ベース</a><a href=\"#s5\">Step 5 経験ベース</a><a href=\"#s6\">Step 6 カバレッジ測定</a><a href=\"#s7\">Step 7 技法の選び方</a><a href=\"#s8\">Step 8 適合性</a><a href=\"#s9\">Step 9 附属書</a><a href=\"#s10\">Step 10 実務の注意点</a><a href=\"#ex\">演習問題</a><a href=\"#src\">参考ソースURL</a>\n        </nav>\n\n        <main class=\"main\">\n            <header class=\"hero\">\n                <span class=\"badge\">ISO規格ガイドシリーズ</span>\n                <h1>\n                    ISO/IEC/IEEE 29119-4:2021<br>テスト技法 ― 初学者向けステップバイステップ解説\n                </h1>\n                <p>テスト設計技法の「道具箱」である29119-4を、例題と図解で一歩ずつ理解します。</p>\n                <div class=\"meta\">\n                    <div><span>対象規格</span><b>29119-4:2021（第2版）</b></div>\n                    <div><span>想定読者</span><b>QA・開発者・ISTQB学習者</b></div>\n                    <div><span>情報基準日</span><b>2026年9月28日時点の公開情報</b></div>\n                </div>\n            </header>\n\n            <div class=\"callout warn\">\n                <b class=\"t\">この文書の位置づけ</b>規格の有償本文は転載せず、公開されている目次・要旨・定義の概要と、著名な実務家・公的機関の資料をもとに、自分の言葉で再構成した学習ガイドです。厳密な「shall要求」や図表番号は必ず原典（<a href=\"https://www.iso.org/standard/79430.html\">ISO規格ページ</a>）で確認してください。例題は学習用の自作で、規格の例題ではありません。\n            </div>\n\n            <h2 class=\"sec\" id=\"s0\">Step 0: 規格の基本情報</h2>\n            <div class=\"tw\">\n                <table>\n                    <tbody><tr>\n                        <th>項目</th>\n                        <th>内容</th>\n                    </tr>\n                    <tr>\n                        <td>規格番号／タイトル</td>\n                        <td>\n                            ISO/IEC/IEEE 29119-4:2021 Software testing — Part 4: Test techniques\n                        </td>\n                    </tr>\n                    <tr>\n                        <td>版</td>\n                        <td>第2版（2015年版を置き換え。前版は Withdrawn）</td>\n                    </tr>\n                    <tr>\n                        <td>発行</td>\n                        <td>\n                            2021年10月（ISOページでは 2021-10-28、販売サイトにより1〜2日の差あり）\n                        </td>\n                    </tr>\n                    <tr>\n                        <td>ページ数／委員会</td>\n                        <td>135ページ／ISO/IEC JTC 1/SC 7</td>\n                    </tr>\n                    <tr>\n                        <td>ステータス</td>\n                        <td>\n                            Published（現行）。ライフサイクル段階\n                            90.20（定期見直し中）。改訂中・廃止の表示は確認できず\n                        </td>\n                    </tr>\n                    <tr>\n                        <td>ベース</td>\n                        <td>英国規格 BS 7925-2</td>\n                    </tr>\n                </tbody></table>\n            </div>\n            <h3>定めていないこと（初学者が誤解しやすい点）</h3>\n            <div class=\"tw\">\n                <table>\n                    <tbody><tr>\n                        <th>定めていないこと</th>\n                        <th>代わりに見る場所</th>\n                    </tr>\n                    <tr>\n                        <td>テストプロセス全体の進め方</td>\n                        <td>29119-2</td>\n                    </tr>\n                    <tr>\n                        <td>テストケースの書式・ID・優先度・トレーサビリティ</td>\n                        <td>29119-3</td>\n                    </tr>\n                    <tr>\n                        <td>探索的テストやモデルベーステストといった「実践」</td>\n                        <td>29119-1</td>\n                    </tr>\n                    <tr>\n                        <td>全技法の網羅（この技法集は網羅的ではないと明記）</td>\n                        <td>―</td>\n                    </tr>\n                </tbody></table>\n            </div>\n\n            <h2 class=\"sec\" id=\"s1\">Step 1: 全体像をつかむ</h2>\n            <h3>1-1. 29119シリーズの中での位置づけ</h3>\n            <p>Part 2が「プロセスの骨組み」、Part 4が「その中で使う道具箱」という関係です。</p>\n            <div class=\"diagram\" id=\"d1\"></div>\n            <h3>1-2. 技法の3分類</h3>\n            <div class=\"tw\">\n                <table>\n                    <tbody><tr>\n                        <th>分類</th>\n                        <th>設計の主な情報源</th>\n                        <th>別名</th>\n                    </tr>\n                    <tr>\n                        <td>仕様ベース</td>\n                        <td>要件、仕様書、モデル、ユーザーニーズ</td>\n                        <td>ブラックボックス</td>\n                    </tr>\n                    <tr>\n                        <td>構造ベース</td>\n                        <td>ソースコードやモデルの構造</td>\n                        <td>ホワイトボックス</td>\n                    </tr>\n                    <tr>\n                        <td>経験ベース</td>\n                        <td>テスターの知識と経験</td>\n                        <td>―</td>\n                    </tr>\n                </tbody></table>\n            </div>\n            <p>\n                仕様と構造の両方の知識を組み合わせる場合は<b>グレーボックス</b>と呼ばれます。3分類は互いに補完的で、組み合わせるほうが効果的とされます。\n            </p>\n            <h3>1-3. 2021年版の主な変更点</h3>\n            <ul>\n                <li>\n                    <b>「テスト条件」を廃止し「テストモデル」を使う形に変更</b>。旧版で「テスト条件の意味と、そこからテストケースを導く方法が分かりにくい」というフィードバックがあったためです（詳細は附属書H）。\n                </li>\n            </ul>\n\n            <h2 class=\"sec\" id=\"s2\">Step 2: 技法に共通する3つの作業 TD1〜TD3</h2>\n            <p>\n                29119-2のテスト設計・実装は4活動で構成され、技法ごとに固有のやり方が必要な<b>TD1〜TD3</b>を29119-4が定義します。TD4（テスト手順の作成）は技法によらず共通です。\n            </p>\n            <div class=\"diagram\" id=\"d2\"></div>\n            <div class=\"tw\">\n                <table>\n                    <tbody><tr>\n                        <th>用語</th>\n                        <th>意味</th>\n                        <th>たとえ：ラーメン屋の味チェック</th>\n                    </tr>\n                    <tr>\n                        <td>テストモデル</td>\n                        <td>\n                            注目したい性質を表した表現（要件文、同値クラス、状態遷移図、決定表、制御フローグラフなど）\n                        </td>\n                        <td>メニュー表</td>\n                    </tr>\n                    <tr>\n                        <td>カバレッジアイテム</td>\n                        <td>モデルの中で「テストで踏める」要素</td>\n                        <td>メニューの各行（醤油、味噌、塩）</td>\n                    </tr>\n                    <tr>\n                        <td>テストケース</td>\n                        <td>事前条件・入力・期待結果の組</td>\n                        <td>「醤油を注文してスープが熱いか確認する」1回の確認</td>\n                    </tr>\n                </tbody></table>\n            </div>\n            <p>\n                例（状態遷移）：完了基準が「全状態を踏む」なら、TD1で状態モデルを作り、TD2で各状態をカバレッジアイテムにし、TD3で全状態を通る操作列を作ります。「全遷移」が基準なら、遷移まで書いたモデルが必要です。つまりテストモデルは<b>完了基準に応じて選びます</b>。\n            </p>\n\n            <h2 class=\"sec\" id=\"s3\">Step 3: 仕様ベース技法（12種類）</h2>\n            <div class=\"tw\">\n                <table>\n                    <tbody><tr>\n                        <th>節</th>\n                        <th>技法</th>\n                        <th>カバレッジアイテム（典型）</th>\n                        <th>向いている場面</th>\n                    </tr>\n                    <tr>\n                        <td>5.2.1</td>\n                        <td>同値分割</td>\n                        <td>同値クラス</td>\n                        <td>入出力の値の整理</td>\n                    </tr>\n                    <tr>\n                        <td>5.2.2</td>\n                        <td>分類木法</td>\n                        <td>分類木のクラス</td>\n                        <td>観点が多く階層的</td>\n                    </tr>\n                    <tr>\n                        <td>5.2.3</td>\n                        <td>境界値分析</td>\n                        <td>境界値</td>\n                        <td>範囲・しきい値</td>\n                    </tr>\n                    <tr>\n                        <td>5.2.4</td>\n                        <td>構文テスト</td>\n                        <td>形式定義の要素</td>\n                        <td>入力形式がBNF等で書ける</td>\n                    </tr>\n                    <tr>\n                        <td>5.2.5</td>\n                        <td>組合せテスト</td>\n                        <td>P-Vペア等</td>\n                        <td>パラメータが多い</td>\n                    </tr>\n                    <tr>\n                        <td>5.2.6</td>\n                        <td>デシジョンテーブル</td>\n                        <td>決定規則</td>\n                        <td>条件の組合せで結果が変わる</td>\n                    </tr>\n                    <tr>\n                        <td>5.2.7</td>\n                        <td>原因結果グラフ</td>\n                        <td>グラフ上の決定規則</td>\n                        <td>条件の論理関係が複雑</td>\n                    </tr>\n                    <tr>\n                        <td>5.2.8</td>\n                        <td>状態遷移テスト</td>\n                        <td>状態・遷移</td>\n                        <td>状態で挙動が変わる</td>\n                    </tr>\n                    <tr>\n                        <td>5.2.9</td>\n                        <td>シナリオテスト</td>\n                        <td>相互作用の列</td>\n                        <td>エンドツーエンドの流れ</td>\n                    </tr>\n                    <tr>\n                        <td>5.2.10</td>\n                        <td>ランダムテスト</td>\n                        <td>なし</td>\n                        <td>手作業で網羅しにくい入力空間</td>\n                    </tr>\n                    <tr>\n                        <td>5.2.11</td>\n                        <td>メタモルフィックテスト</td>\n                        <td>既存テストと変換関係</td>\n                        <td>期待結果（オラクル）を決めにくい</td>\n                    </tr>\n                    <tr>\n                        <td>5.2.12</td>\n                        <td>要件ベーステスト</td>\n                        <td>原子的な要件</td>\n                        <td>要件の充足確認</td>\n                    </tr>\n                </tbody></table>\n            </div>\n\n            <h3>3-1. 同値分割と3-3. 境界値分析（年齢で料金が変わる例）</h3>\n            <p>\n                同値クラス：無効（−1以下）／子供（0〜12）／大人（13〜64）／シニア（65〜120）／無効（121以上）。各クラスから1つ選べば同値クラスカバレッジ100%です。\n            </p>\n            <div class=\"tw\">\n                <table>\n                    <tbody><tr>\n                        <th>技法</th>\n                        <th>テスト値</th>\n                        <th>個数</th>\n                    </tr>\n                    <tr>\n                        <td>同値分割</td>\n                        <td>−5、6、30、80、200</td>\n                        <td>5</td>\n                    </tr>\n                    <tr>\n                        <td>境界値分析（2値）</td>\n                        <td>−1/0、12/13、64/65、120/121</td>\n                        <td>8</td>\n                    </tr>\n                </tbody></table>\n            </div>\n            <pre><code class=\"language-python\">import pytest\n\ndef fare_category(age: int) -&gt; str:\n    if age &lt; 0 or age &gt; 120: return \"error\"\n    if age &lt;= 12: return \"child\"\n    if age &lt;= 64: return \"adult\"\n    return \"senior\"\n\n@pytest.mark.parametrize(\"age,expected\", [\n    (-1, \"error\"), (0, \"child\"), (12, \"child\"), (13, \"adult\"),\n    (64, \"adult\"), (65, \"senior\"), (120, \"senior\"), (121, \"error\"),\n])\ndef test_boundaries(age, expected):\n    assert fare_category(age) == expected</code></pre>\n            <p>3値流儀（境界とその両隣）を使う場合は、どの流儀にするかを組織で決めておきます。</p>\n\n            <h3>3-5. 組合せテスト（P-Vペア）</h3>\n            <div class=\"tw\">\n                <table>\n                    <tbody><tr>\n                        <th>技法</th>\n                        <th>内容</th>\n                        <th>テスト数</th>\n                    </tr>\n                    <tr>\n                        <td>全組合せ</td>\n                        <td>すべての組合せ</td>\n                        <td>最大（爆発しやすい）</td>\n                    </tr>\n                    <tr>\n                        <td>ペアワイズ</td>\n                        <td>任意の2パラメータの値の組をすべて網羅</td>\n                        <td>少ない</td>\n                    </tr>\n                    <tr>\n                        <td>各選択</td>\n                        <td>各値が少なくとも1回出る</td>\n                        <td>最小クラス</td>\n                    </tr>\n                    <tr>\n                        <td>基底選択</td>\n                        <td>標準値を基準に1パラメータずつ変える</td>\n                        <td>パラメータ数に比例</td>\n                    </tr>\n                </tbody></table>\n            </div>\n            <p>\n                OS(3)×ブラウザ(3)×言語(2)は全組合せ18通りですが、ペアワイズなら9通りで済みます。実務ではPICTなどのツールを使い、「存在しない組合せ」の制約の扱いが鍵になります。\n            </p>\n\n            <h3>3-6. デシジョンテーブル（送料ルール）</h3>\n            <div class=\"tw\">\n                <table>\n                    <tbody><tr>\n                        <th>条件・動作</th>\n                        <th>R1</th>\n                        <th>R2</th>\n                        <th>R3</th>\n                        <th>R4</th>\n                    </tr>\n                    <tr>\n                        <td>会員である</td>\n                        <td>Y</td>\n                        <td>Y</td>\n                        <td>N</td>\n                        <td>N</td>\n                    </tr>\n                    <tr>\n                        <td>購入額5,000円以上</td>\n                        <td>Y</td>\n                        <td>N</td>\n                        <td>Y</td>\n                        <td>N</td>\n                    </tr>\n                    <tr>\n                        <td><b>送料無料</b></td>\n                        <td>○</td>\n                        <td>×</td>\n                        <td>○</td>\n                        <td>×</td>\n                    </tr>\n                    <tr>\n                        <td><b>ポイント2倍</b></td>\n                        <td>○</td>\n                        <td>×</td>\n                        <td>×</td>\n                        <td>×</td>\n                    </tr>\n                </tbody></table>\n            </div>\n            <p>\n                4規則＝4テストケースで決定規則カバレッジ100%です。条件が増えて列が爆発したら、結果が変わらない条件を「−（無関係）」にまとめて縮約します。原因結果グラフは、条件間の論理関係が複雑なときにグラフで整理してからこの表に落とす技法です。\n            </p>\n\n            <h3>3-8. 状態遷移テスト（注文ステータス）</h3>\n            <div class=\"diagram\" id=\"d3\"></div>\n            <div class=\"tw\">\n                <table>\n                    <tbody><tr>\n                        <th>カバレッジ基準</th>\n                        <th>アイテム</th>\n                        <th>この例での数</th>\n                    </tr>\n                    <tr>\n                        <td>すべての状態</td>\n                        <td>状態</td>\n                        <td>7</td>\n                    </tr>\n                    <tr>\n                        <td>0-switch</td>\n                        <td>実状態間の有効な単一遷移</td>\n                        <td>6（<code>[*]</code>との矢印は数えない）</td>\n                    </tr>\n                </tbody></table>\n            </div>\n            <p>\n                「下書き→出荷済み」のような無効な遷移が拒否されることの確認は、状態表を使うと漏れにくくなります。\n            </p>\n\n            <h3>3-4／3-7／3-9〜3-12. その他の技法</h3>\n            <ul>\n                <li>\n                    <b>構文テスト</b>：入力形式をBNFで定義し、正しい例と「規則を1か所だけ破った例」を作る。書式の検証だけで、実在する日付かどうか（例：02-31）は別の技法で確認します。\n                </li>\n                <li>\n                    <b>シナリオテスト</b>：他システム（ユーザー含む）との相互作用の流れを、主・代替・例外シナリオで確認。同値分割の入力値を各ステップに使う組合せも可能。\n                </li>\n                <li>\n                    <b>ランダムテスト</b>：入力分布に従い無作為に入力を選ぶ。認識されたカバレッジアイテムはなく、期待結果の判定（オラクル）が課題。\n                </li>\n                <li>\n                    <b>メタモルフィックテスト</b>：「入力をこう変えれば出力はこう変わる」という関係で既存テストから新テストを作る。例：検索語に絞り込みを足すと件数は増えない。AI・MLのテストで注目されます。\n                </li>\n                <li>\n                    <b>要件ベーステスト</b>：要件をこれ以上分割できない原子的要件に分解し、それぞれにテストを作る。\n                </li>\n            </ul>\n\n            <h2 class=\"sec\" id=\"s4\">Step 4: 構造ベース技法（7種類）</h2>\n            <p>共通の題材として次の関数を使います。</p>\n            <pre><code class=\"language-python\">def grant_access(is_admin: bool, is_active: bool, has_token: bool) -&gt; bool:\n    if is_admin and (is_active or has_token):   # 判定（decision）\n        return True\n    return False</code></pre>\n            <div class=\"tw\">\n                <table>\n                    <tbody><tr>\n                        <th>用語</th>\n                        <th>意味</th>\n                        <th>例</th>\n                    </tr>\n                    <tr>\n                        <td>条件</td>\n                        <td>論理演算子を含まない真偽式</td>\n                        <td>\n                            <code>is_admin</code>、<code>is_active</code>、<code>has_token</code>\n                        </td>\n                    </tr>\n                    <tr>\n                        <td>判定</td>\n                        <td>条件を論理演算子でつないだ式</td>\n                        <td><code>is_admin and (is_active or has_token)</code></td>\n                    </tr>\n                </tbody></table>\n            </div>\n            <p>\n                7技法は、文テスト／分岐テスト／判定テスト／分岐条件テスト／分岐条件組合せテスト／MCDCテスト／データフローテストです。\n            </p>\n            <div class=\"callout warn\">\n                <b class=\"t\">文カバレッジの限界</b><code>y=0; if x&gt;0: y=1; return y</code> を\n                <code>f(1)</code> だけで試すと文カバレッジは100%ですが、if\n                が偽になる経路は未実施で分岐カバレッジは50%です。\n            </div>\n            <h3>テスト数の比較（上の例）</h3>\n            <div class=\"tw\">\n                <table>\n                    <tbody><tr>\n                        <th>技法</th>\n                        <th>テスト数</th>\n                        <th>ひとこと</th>\n                    </tr>\n                    <tr>\n                        <td>判定テスト</td>\n                        <td>2</td>\n                        <td>真と偽の両方を出す</td>\n                    </tr>\n                    <tr>\n                        <td>分岐条件テスト</td>\n                        <td>4</td>\n                        <td>Pythonの短絡評価で評価されなかった条件は数えない</td>\n                    </tr>\n                    <tr>\n                        <td>MCDCテスト</td>\n                        <td>4（n+1）</td>\n                        <td>各条件が単独で判定結果を変えることを示す</td>\n                    </tr>\n                    <tr>\n                        <td>分岐条件組合せテスト</td>\n                        <td>8（2<sup>n</sup>）</td>\n                        <td>条件が増えると指数的に増える</td>\n                    </tr>\n                </tbody></table>\n            </div>\n            <h3>MCDCの具体例</h3>\n            <div class=\"tw\">\n                <table>\n                    <tbody><tr>\n                        <th>TC</th>\n                        <th>is_admin (A)</th>\n                        <th>is_active (B)</th>\n                        <th>has_token (C)</th>\n                        <th>結果</th>\n                    </tr>\n                    <tr>\n                        <td>M-1</td>\n                        <td>True</td>\n                        <td>True</td>\n                        <td>False</td>\n                        <td>True</td>\n                    </tr>\n                    <tr>\n                        <td>M-2</td>\n                        <td>False</td>\n                        <td>True</td>\n                        <td>False</td>\n                        <td>False</td>\n                    </tr>\n                    <tr>\n                        <td>M-3</td>\n                        <td>True</td>\n                        <td>False</td>\n                        <td>False</td>\n                        <td>False</td>\n                    </tr>\n                    <tr>\n                        <td>M-4</td>\n                        <td>True</td>\n                        <td>False</td>\n                        <td>True</td>\n                        <td>True</td>\n                    </tr>\n                </tbody></table>\n            </div>\n            <p>\n                独立影響のペア：A＝M-1とM-2、B＝M-1とM-3、C＝M-3とM-4。MCDCは航空ソフトのDO-178Bレベル最上位で要求されることで知られ、NASAのチュートリアル（Hayhurstほか、2001）が定番の解説です。一部のカバレッジツールは厳密な解釈を使わず、実際には満たしていないのに100%と表示する場合があるため、認証目的ではツールの適格性評価が必要です。\n            </p>\n            <p>\n                <b>データフローテスト</b>は、変数の定義（def）と使用（c-use／p-use）のペアを網羅し、「定義した値が使われない」「定義前に使う」といった変数まわりの不具合に強い技法です。\n            </p>\n\n            <h2 class=\"sec\" id=\"s5\">Step 5: 経験ベース技法（1種類）</h2>\n            <p>\n                <b>エラー推測</b>：テスターの経験や過去の欠陥データから「壊れやすい箇所」を推測してテストを作ります。手順は、欠陥リストを作る→各項目に対応するテストを設計→実行して記録、の3段階です。\n            </p>\n            <div class=\"tw\">\n                <table>\n                    <tbody><tr>\n                        <th>種類</th>\n                        <th>例</th>\n                    </tr>\n                    <tr>\n                        <td>空・欠損</td>\n                        <td>空文字、null、未入力</td>\n                    </tr>\n                    <tr>\n                        <td>極端な長さ</td>\n                        <td>1文字、上限+1文字、10万文字</td>\n                    </tr>\n                    <tr>\n                        <td>特殊文字</td>\n                        <td>引用符、改行、絵文字、サロゲートペア</td>\n                    </tr>\n                    <tr>\n                        <td>日時</td>\n                        <td>うるう日、月末、タイムゾーン境界、サマータイム切替</td>\n                    </tr>\n                    <tr>\n                        <td>同時実行</td>\n                        <td>ダブルクリック、二重送信、同時更新</td>\n                    </tr>\n                </tbody></table>\n            </div>\n            <p>\n                探索的テストそのものは29119-1の扱いで、探索的テストの中でエラー推測などを使う、という関係です。\n            </p>\n\n            <h2 class=\"sec\" id=\"s6\">Step 6: テストカバレッジ測定（第6章）</h2>\n            <p>\n                <b>カバレッジ（%）＝ 踏んだカバレッジアイテム数 ÷ 全カバレッジアイテム数 × 100</b>（例：5クラス中4クラス実行＝80%）\n            </p>\n            <div class=\"callout warn\">\n                <b class=\"t\">適用上の注意</b>構文テスト・ランダムテスト・メタモルフィックテスト・エラー推測には、業界で合意された計算方法がありません。このうちランダムテストとエラー推測には、認識されたカバレッジアイテム自体がありません。これら4技法には上の式をそのまま当てはめないでください。\n            </div>\n            <p>\n                Martin Fowler\n                は、カバレッジの数値は「テストされていない部分を見つける道具」としては有用だが、テストの良さを表す数値としてはほとんど役に立たない、と述べています。\n            </p>\n            <div class=\"tw\">\n                <table>\n                    <tbody><tr>\n                        <th>良い使い方</th>\n                        <th>悪い使い方</th>\n                    </tr>\n                    <tr>\n                        <td>未テスト箇所を探す</td>\n                        <td>カバレッジ%を品質の証明にする</td>\n                    </tr>\n                    <tr>\n                        <td>技法の選択とセットで目標を決める</td>\n                        <td>全社一律のカバレッジ目標を置く</td>\n                    </tr>\n                    <tr>\n                        <td>重要な判定にだけ強い基準（MCDC等）を使う</td>\n                        <td>全コードに最強の基準を求める</td>\n                    </tr>\n                </tbody></table>\n            </div>\n\n            <h2 class=\"sec\" id=\"s7\">Step 7: 技法の選び方</h2>\n            <p>\n                規格は文脈ごとの選択指針を与えません。以下は初学者向けの<b>実務的な目安</b>（規格の規定ではありません）です。\n            </p>\n            <div class=\"diagram\" id=\"d4\"></div>\n            <div class=\"tw\">\n                <table>\n                    <tbody><tr>\n                        <th>状況</th>\n                        <th>候補となる技法</th>\n                    </tr>\n                    <tr>\n                        <td>フォームの入力チェック</td>\n                        <td>同値分割、境界値分析、エラー推測</td>\n                    </tr>\n                    <tr>\n                        <td>料金計算・権限判定</td>\n                        <td>デシジョンテーブル、境界値分析、MCDC（重要な場合）</td>\n                    </tr>\n                    <tr>\n                        <td>ワークフロー・ステータス管理</td>\n                        <td>状態遷移、シナリオ</td>\n                    </tr>\n                    <tr>\n                        <td>設定項目が多い製品の互換性</td>\n                        <td>ペアワイズなどの組合せ</td>\n                    </tr>\n                    <tr>\n                        <td>ファイル・プロトコルの解析</td>\n                        <td>構文テスト</td>\n                    </tr>\n                    <tr>\n                        <td>機械学習・科学計算</td>\n                        <td>メタモルフィック、ランダム</td>\n                    </tr>\n                    <tr>\n                        <td>安全重視の組込みソフト</td>\n                        <td>MCDC、データフロー</td>\n                    </tr>\n                </tbody></table>\n            </div>\n            <p>\n                附属書Aには、ISO/IEC\n                25010（2011年版）の8品質特性と技法のマッピング例があります。なお現行の25010:2023は9特性に再編されているため、旧モデル前提である点に注意してください。\n            </p>\n\n            <h2 class=\"sec\" id=\"s8\">Step 8: 適合性（Conformance）の考え方</h2>\n            <div class=\"tw\">\n                <table>\n                    <tbody><tr>\n                        <th>種類</th>\n                        <th>内容</th>\n                    </tr>\n                    <tr>\n                        <td>完全適合</td>\n                        <td>\n                            選んだ技法（空でない集合）について、第5章の技法と第6章の測定方法の<b>すべてのshall</b>を満たす\n                        </td>\n                    </tr>\n                    <tr>\n                        <td>調整適合</td>\n                        <td>\n                            一部だけでもよいが、<b>調整の理由を記録し、リスクを考慮し、関係者の合意を得る</b>\n                        </td>\n                    </tr>\n                </tbody></table>\n            </div>\n            <ul>\n                <li>全技法を使う必要はない（例：境界値分析だけで適合を主張してもよい）。</li>\n                <li>組織は完全適合か調整適合かを明示しなければならない。</li>\n            </ul>\n\n            <h2 class=\"sec\" id=\"s9\">Step 9: 附属書の使い方</h2>\n            <p>附属書はすべて<b>参考情報（informative）</b>です。</p>\n            <div class=\"tw\">\n                <table>\n                    <tbody><tr>\n                        <th>附属書</th>\n                        <th>内容</th>\n                    </tr>\n                    <tr>\n                        <td>A</td>\n                        <td>品質特性とのマッピング</td>\n                    </tr>\n                    <tr>\n                        <td>B</td>\n                        <td>仕様ベース技法の適用ガイドと例（約50ページ。最重要）</td>\n                    </tr>\n                    <tr>\n                        <td>C／D</td>\n                        <td>構造ベース／経験ベース技法の適用ガイドと例</td>\n                    </tr>\n                    <tr>\n                        <td>E</td>\n                        <td>グレーボックス技法の例</td>\n                    </tr>\n                    <tr>\n                        <td>F</td>\n                        <td>テスト設計技法の有効性</td>\n                    </tr>\n                    <tr>\n                        <td>G</td>\n                        <td>BS 7925-2 との対応表</td>\n                    </tr>\n                    <tr>\n                        <td>H</td>\n                        <td>テストモデル（「テスト条件」から変更した理由）</td>\n                    </tr>\n                </tbody></table>\n            </div>\n\n            <h2 class=\"sec\" id=\"s10\">Step 10: 実務での注意点と批判的視点</h2>\n            <ul>\n                <li>\n                    29119-4は<b>技法の辞書</b>であり、「必ずこの方法で」と命じるものではありません。技法集は網羅的でないと明記されています。\n                </li>\n                <li>\n                    2014年ごろ、James Bach、Cem Kaner、Association for Software Testing\n                    などから29119の撤回を求める声がありました（専門家間の合意不足、文書化偏重、コンテキスト駆動テストの排除、規定が細かすぎる、など）。Stuart\n                    Reid\n                    らは反論を公表しています。この批判は主に<b>シリーズ全体</b>（プロセスや文書化）に向けたもので、Part\n                    4の技法そのものへのものではありません。Wikipedia経由の要約で、各原文は未読です。\n                </li>\n                <li>\n                    初学者への助言：規格を「守るべき規則」ではなく「<b>共通語彙とチェックリスト</b>」として使う。\n                </li>\n            </ul>\n            <div class=\"tw\">\n                <table>\n                    <tbody><tr>\n                        <th>落とし穴</th>\n                        <th>対策</th>\n                    </tr>\n                    <tr>\n                        <td>技法名の暗記で満足する</td>\n                        <td>小さな仕様で実際にテストケースを導出する</td>\n                    </tr>\n                    <tr>\n                        <td>カバレッジ100%を品質の証明とみなす</td>\n                        <td>抜けの発見に使う。期待結果の正しさは別問題</td>\n                    </tr>\n                    <tr>\n                        <td>境界値を−1/+1で機械的に決める</td>\n                        <td>浮動小数点や日時は境界の定義と最小単位を先に決める</td>\n                    </tr>\n                    <tr>\n                        <td>無効な遷移を試さない</td>\n                        <td>状態表で「許されない遷移」も明示的にテストする</td>\n                    </tr>\n                    <tr>\n                        <td>MCDCをツール任せにする</td>\n                        <td>適格性評価済みのツールを使う</td>\n                    </tr>\n                    <tr>\n                        <td>組合せ爆発を放置する</td>\n                        <td>制約付きペアワイズで絞り、リスクに応じて強度を上げる</td>\n                    </tr>\n                </tbody></table>\n            </div>\n\n            <h2 class=\"sec\" id=\"ex\">演習問題</h2>\n            <details>\n                <summary>\n                    問題1　パスワード長が8〜64文字で有効。同値クラスと2値境界値のテスト値は？\n                </summary>\n                <p>\n                    無効（7以下）／有効（8〜64）／無効（65以上）の3クラス。境界値は 7、8、64、65\n                    の4個。\n                </p>\n            </details>\n            <details>\n                <summary>問題2　<code>A and B</code> のMCDCに必要な最小テスト数と1例は？</summary>\n                <p>\n                    n+1＝3ケース。(A,B)＝(T,T)→真、(F,T)→偽、(T,F)→偽。Aは1番目と2番目、Bは1番目と3番目のペアで独立影響を示せる。\n                </p>\n            </details>\n            <details>\n                <summary>\n                    問題3　正解の並びを決めにくい検索結果の並び替え機能に使える技法は？\n                </summary>\n                <p>\n                    メタモルフィックテスト（例：キーが一意なら入力順を入れ替えても結果は同じ。キーが重複すると同順位の並びが入力順に左右され得る）とランダムテストの組合せ。性質を使ったオラクルで判定する。\n                </p>\n            </details>\n            <details>\n                <summary>問題4　テストモデル・カバレッジアイテム・テストケースの関係は？</summary>\n                <p>\n                    テストモデルは対象の注目点を表した表現。その中の「踏める要素」がカバレッジアイテム。それを踏むように事前条件・入力・期待結果をまとめたものがテストケース。\n                </p>\n            </details>\n\n            <h2 class=\"sec\" id=\"src\">参考ソースURL</h2>\n            <p>\n                調査日：2026年10月4日（基準日：9月28日時点の公開情報）。今回の再生成では新規の検索は行わず、同調査で確認したソースをそのまま掲載しています。リンク先は更新されることがあります。\n            </p>\n            <h3>A. 規格に関する情報</h3>\n            <div class=\"tw\">\n                <table>\n                    <tbody><tr>\n                        <th>内容</th>\n                        <th>URL</th>\n                    </tr>\n                    <tr>\n                        <td>ISO公式：29119-4:2021</td>\n                        <td>\n                            <a href=\"https://www.iso.org/standard/79430.html\">https://www.iso.org/standard/79430.html</a>\n                        </td>\n                    </tr>\n                    <tr>\n                        <td>前版 29119-4:2015（Withdrawn）</td>\n                        <td>\n                            <a href=\"https://www.iso.org/standard/60245.html\">https://www.iso.org/standard/60245.html</a>\n                        </td>\n                    </tr>\n                    <tr>\n                        <td>IEC Webstore</td>\n                        <td>\n                            <a href=\"https://webstore.iec.ch/publication/71836\">https://webstore.iec.ch/publication/71836</a>\n                        </td>\n                    </tr>\n                    <tr>\n                        <td>iTeh Standards（目次・序文・用語のサンプル）</td>\n                        <td>\n                            <a href=\"https://standards.iteh.ai/catalog/standards/iso/20536fd0-e74a-4b3c-8285-af54a8441204/iso-iec-ieee-29119-4-2021\">https://standards.iteh.ai/catalog/standards/iso/20536fd0-e74a-4b3c-8285-af54a8441204/iso-iec-ieee-29119-4-2021</a>\n                        </td>\n                    </tr>\n                    <tr>\n                        <td>BSI版プレビュー</td>\n                        <td>\n                            <a href=\"https://webstore.ansi.org/preview-pages/BSI/preview_30421243.pdf\">https://webstore.ansi.org/preview-pages/BSI/preview_30421243.pdf</a>\n                        </td>\n                    </tr>\n                    <tr>\n                        <td>SCC 規格データベース</td>\n                        <td>\n                            <a href=\"https://scc-ccn.ca/standardsdb/standards/2048855\">https://scc-ccn.ca/standardsdb/standards/2048855</a>\n                        </td>\n                    </tr>\n                </tbody></table>\n            </div>\n            <h3>B. シリーズ全体の解説・批判（Wikipedia経由で確認、原文は未読）</h3>\n            <div class=\"tw\">\n                <table>\n                    <tbody><tr>\n                        <th>内容</th>\n                        <th>URL</th>\n                    </tr>\n                    <tr>\n                        <td>Wikipedia: ISO/IEC 29119</td>\n                        <td>\n                            <a href=\"https://en.wikipedia.org/wiki/ISO/IEC_29119\">https://en.wikipedia.org/wiki/ISO/IEC_29119</a>\n                        </td>\n                    </tr>\n                    <tr>\n                        <td>James Bach: How Not to Standardize Testing</td>\n                        <td>\n                            <a href=\"http://www.satisfice.com/blog/archives/1464\">http://www.satisfice.com/blog/archives/1464</a>\n                        </td>\n                    </tr>\n                    <tr>\n                        <td>Cem Kaner: Please sign the Petition to Stop ISO 29119</td>\n                        <td>\n                            <a href=\"http://context-driven-testing.com/?p=91\">http://context-driven-testing.com/?p=91</a>\n                        </td>\n                    </tr>\n                    <tr>\n                        <td>Association for Software Testing: The ISO29119 debate</td>\n                        <td>\n                            <a href=\"https://www.associationforsoftwaretesting.org/2014/09/05/the-iso29119-debate/\">https://www.associationforsoftwaretesting.org/2014/09/05/the-iso29119-debate/</a>\n                        </td>\n                    </tr>\n                    <tr>\n                        <td>Stuart Reid ほか：Response to Stop 29119 Petition（アーカイブ）</td>\n                        <td>\n                            <a href=\"https://web.archive.org/web/20200216150848/http://www.softwaretestingstandard.org/29119petitionresponse.php\">https://web.archive.org/web/20200216150848/http://www.softwaretestingstandard.org/29119petitionresponse.php</a>\n                        </td>\n                    </tr>\n                </tbody></table>\n            </div>\n            <h3>C. 技法・カバレッジの理解に役立つ資料</h3>\n            <div class=\"tw\">\n                <table>\n                    <tbody><tr>\n                        <th>内容</th>\n                        <th>URL</th>\n                    </tr>\n                    <tr>\n                        <td>Martin Fowler: Test Coverage</td>\n                        <td>\n                            <a href=\"https://martinfowler.com/bliki/TestCoverage.html\">https://martinfowler.com/bliki/TestCoverage.html</a>\n                        </td>\n                    </tr>\n                    <tr>\n                        <td>ThoughtWorks: Are Test Coverage Metrics Overrated?</td>\n                        <td>\n                            <a href=\"https://www.thoughtworks.com/insights/blog/are-test-coverage-metrics-overrated\">https://www.thoughtworks.com/insights/blog/are-test-coverage-metrics-overrated</a>\n                        </td>\n                    </tr>\n                    <tr>\n                        <td>NASA (Hayhurstほか): A Practical Tutorial on MC/DC</td>\n                        <td>\n                            <a href=\"https://shemesh.larc.nasa.gov/fm/papers/Hayhurst-2001-tm210876-MCDC.pdf\">https://shemesh.larc.nasa.gov/fm/papers/Hayhurst-2001-tm210876-MCDC.pdf</a>\n                        </td>\n                    </tr>\n                    <tr>\n                        <td>NASA NTRS 登録ページ</td>\n                        <td>\n                            <a href=\"https://ntrs.nasa.gov/citations/20010057789\">https://ntrs.nasa.gov/citations/20010057789</a>\n                        </td>\n                    </tr>\n                    <tr>\n                        <td>Wikipedia: Modified condition/decision coverage</td>\n                        <td>\n                            <a href=\"https://en.wikipedia.org/wiki/Modified_condition/decision_coverage\">https://en.wikipedia.org/wiki/Modified_condition/decision_coverage</a>\n                        </td>\n                    </tr>\n                    <tr>\n                        <td>ACCU 2023: Introduction to MC/DC</td>\n                        <td>\n                            <a href=\"https://www.accu.org/conf-docs/PDFs_2023/XModifiedconditiondecisioncoverageingcc.pdf\">https://www.accu.org/conf-docs/PDFs_2023/XModifiedconditiondecisioncoverageingcc.pdf</a>\n                        </td>\n                    </tr>\n                </tbody></table>\n            </div>\n            <div class=\"callout\">\n                <b class=\"t\">調査の限界</b>規格本文（技法ごとの厳密なshall要求、附属書の例題）は有償のため、公開されている目次・要旨・用語定義・序文・プレビューと一般的な技法知識をもとに構成しています。29119-4の技法そのものを論じた著名開発者のブログは見つけられませんでした。厳密な定義は原典で確認してください。\n            </div>\n            <footer>本ガイドは学習用の再構成であり、規格本文の代替ではありません。</footer>\n        </main>\n\n        \n        \n        \n        \n    \n\n",
+  "originalCss": "\n            :root {\n                --bg: #07111e;\n                --panel: #0d1b2d;\n                --line: #1d3250;\n                --text: #e6edf7;\n                --dim: #c7d6ec;\n                --faint: #9cb0cf;\n                --accent: #7c9eff;\n                --warn: #ffd479;\n            }\n            * {\n                box-sizing: border-box;\n            }\n            html {\n                scroll-behavior: smooth;\n                overflow-x: hidden;\n            }\n            body {\n                margin: 0;\n                background: var(--bg);\n                color: var(--text);\n                font-family:\n                    'Noto Sans JP',\n                    -apple-system,\n                    'Hiragino Kaku Gothic ProN',\n                    Meiryo,\n                    sans-serif;\n                line-height: 1.85;\n                font-size: 15.5px;\n                overflow-x: hidden;\n            }\n            .sidebar {\n                position: fixed;\n                left: 0;\n                top: 0;\n                bottom: 0;\n                width: 260px;\n                background: var(--panel);\n                border-right: 1px solid var(--line);\n                overflow-y: auto;\n                padding: 20px 14px;\n                z-index: 20;\n            }\n            .sidebar h2 {\n                font-size: 12px;\n                letter-spacing: 0.08em;\n                color: var(--faint);\n                margin: 0 0 10px;\n                text-transform: uppercase;\n            }\n            .sidebar a {\n                display: block;\n                color: var(--dim);\n                text-decoration: none;\n                padding: 6px 10px;\n                border-radius: 6px;\n                font-size: 13.5px;\n                border-left: 3px solid transparent;\n            }\n            .sidebar a:hover {\n                background: #13263f;\n            }\n            .sidebar a.active {\n                color: #fff;\n                background: #16305a;\n                border-left-color: var(--accent);\n            }\n            .toggle {\n                display: none;\n                position: fixed;\n                top: 10px;\n                left: 10px;\n                z-index: 30;\n                background: var(--accent);\n                color: #07111e;\n                border: 0;\n                border-radius: 8px;\n                padding: 8px 12px;\n                font-weight: 700;\n            }\n            .main {\n                margin-left: 260px;\n                padding: 32px 40px 80px;\n            }\n            .hero {\n                position: relative;\n                background: var(--panel);\n                border: 1px solid var(--line);\n                border-radius: 14px;\n                padding: 28px 30px;\n                margin-bottom: 28px;\n                overflow: hidden;\n            }\n            .hero::before {\n                content: '';\n                position: absolute;\n                top: -80px;\n                right: -60px;\n                width: 300px;\n                height: 300px;\n                background: radial-gradient(circle, rgba(124, 158, 255, 0.25), transparent 70%);\n            }\n            .badge {\n                display: inline-block;\n                border: 1px solid var(--accent);\n                color: var(--accent);\n                border-radius: 999px;\n                padding: 2px 14px;\n                font-size: 12px;\n                font-weight: 700;\n                margin-bottom: 10px;\n            }\n            .hero h1 {\n                font-size: 28px;\n                font-weight: 800;\n                color: #fff;\n                margin: 0 0 10px;\n                line-height: 1.4;\n                position: relative;\n            }\n            .hero p {\n                margin: 0 0 14px;\n                color: var(--dim);\n                position: relative;\n            }\n            .meta {\n                display: flex;\n                flex-wrap: wrap;\n                border-top: 1px solid var(--line);\n                padding-top: 14px;\n                position: relative;\n            }\n            .meta div {\n                padding: 0 22px 0 0;\n                margin-right: 22px;\n                border-right: 1px solid var(--line);\n            }\n            .meta div:last-child {\n                border: 0;\n            }\n            .meta span {\n                display: block;\n                font-size: 11px;\n                color: var(--faint);\n                text-transform: uppercase;\n                letter-spacing: 0.06em;\n            }\n            .meta b {\n                font-size: 14.5px;\n                font-weight: 500;\n            }\n            h2.sec {\n                font-size: 22px;\n                color: #fff;\n                margin: 44px 0 14px;\n                padding-bottom: 8px;\n                border-bottom: 2px solid var(--line);\n            }\n            h3 {\n                font-size: 17px;\n                color: var(--accent);\n                margin: 28px 0 8px;\n            }\n            p,\n            ul,\n            ol {\n                margin: 10px 0;\n            }\n            a {\n                color: var(--accent);\n                word-break: break-all;\n            }\n            code {\n                font-family: 'JetBrains Mono', monospace;\n                background: #12243c;\n                border-radius: 4px;\n                padding: 1px 6px;\n                font-size: 0.9em;\n                color: #bcd0ff;\n            }\n            pre {\n                background: #0a1626;\n                border: 1px solid var(--line);\n                border-radius: 10px;\n                padding: 14px 16px;\n                overflow-x: auto;\n            }\n            pre code {\n                background: none;\n                padding: 0;\n                color: #d6e2f7;\n                font-size: 13.5px;\n            }\n            .tw {\n                overflow-x: auto;\n                margin: 14px 0;\n                border: 1px solid var(--line);\n                border-radius: 10px;\n            }\n            table {\n                border-collapse: collapse;\n                width: 100%;\n                font-size: 14px;\n            }\n            th,\n            td {\n                padding: 9px 13px;\n                border-bottom: 1px solid var(--line);\n                text-align: left;\n                vertical-align: top;\n            }\n            th {\n                background: #112641;\n                color: #fff;\n                white-space: nowrap;\n            }\n            tr:last-child td {\n                border-bottom: 0;\n            }\n            .callout {\n                border: 1px solid var(--line);\n                border-left: 4px solid var(--accent);\n                background: var(--panel);\n                border-radius: 10px;\n                padding: 12px 16px;\n                margin: 16px 0;\n            }\n            .callout.warn {\n                border-left-color: var(--warn);\n            }\n            .callout b.t {\n                display: block;\n                margin-bottom: 2px;\n                color: #fff;\n            }\n            .diagram {\n                border: 1px solid var(--line);\n                background: var(--panel);\n                border-radius: 10px;\n                padding: 16px;\n                margin: 16px 0;\n                display: block;\n                overflow-x: auto;\n                min-height: 60px;\n            }\n            .diagram svg {\n                display: block;\n                margin-left: auto;\n                margin-right: auto;\n                max-width: none;\n                flex-shrink: 0;\n            }\n            .diagram foreignObject div,\n            .diagram foreignObject span,\n            .diagram foreignObject p {\n                white-space: normal !important;\n            }\n            .diagram foreignObject {\n                overflow: visible;\n            }\n            .diagram .nodeLabel,\n            .diagram .nodeLabel p {\n                color: #e6edf7 !important;\n            }\n            .diagram .node.default .nodeLabel,\n            .diagram .statediagram-state .nodeLabel {\n                color: #e6edf7 !important;\n            }\n            .diagram .edgeLabel,\n            .diagram .edgeLabel p,\n            .diagram .edgeLabel span {\n                color: #e6edf7 !important;\n                background: #0d1b2d !important;\n            }\n            .diagram .flowchart-link,\n            .diagram .transition {\n                stroke: #9cb0cf;\n            }\n            .diagram p {\n                color: inherit;\n                margin: 0;\n            }\n            details {\n                border: 1px solid var(--line);\n                border-radius: 8px;\n                padding: 8px 14px;\n                margin: 10px 0;\n                background: var(--panel);\n            }\n            summary {\n                cursor: pointer;\n                font-weight: 700;\n                color: var(--accent);\n            }\n            .tk-c {\n                color: #7f93b3;\n                font-style: italic;\n            }\n            .tk-s {\n                color: #a5e3a0;\n            }\n            .tk-k {\n                color: #c792ff;\n                font-weight: 500;\n            }\n            .tk-n {\n                color: #ffb86c;\n            }\n            .tk-f {\n                color: #7cc4ff;\n            }\n            .tk-d {\n                color: #ffd479;\n            }\n            .tk-b {\n                color: #79e0d0;\n            }\n            footer {\n                margin-top: 50px;\n                color: var(--faint);\n                font-size: 13px;\n                border-top: 1px solid var(--line);\n                padding-top: 14px;\n            }\n            @media (max-width: 900px) {\n                .sidebar {\n                    transform: translateX(-100%);\n                    transition: 0.2s;\n                }\n                .sidebar.open {\n                    transform: none;\n                }\n                .toggle {\n                    display: block;\n                }\n                .main {\n                    margin-left: 0;\n                    padding: 60px 16px 60px;\n                }\n                .hero h1 {\n                    font-size: 22px;\n                }\n                .meta div {\n                    border: 0;\n                    margin-bottom: 8px;\n                }\n            }\n        ",
+  "sidebar": "<nav class=\"sidebar\" id=\"sb\">\n            <h2>Contents</h2>\n            <a href=\"#s0\">Step 0 基本情報</a><a href=\"#s1\">Step 1 全体像</a><a href=\"#s2\">Step 2 TD1〜TD3</a><a href=\"#s3\">Step 3 仕様ベース</a><a href=\"#s4\">Step 4 構造ベース</a><a href=\"#s5\">Step 5 経験ベース</a><a href=\"#s6\">Step 6 カバレッジ測定</a><a href=\"#s7\">Step 7 技法の選び方</a><a href=\"#s8\">Step 8 適合性</a><a href=\"#s9\">Step 9 附属書</a><a href=\"#s10\">Step 10 実務の注意点</a><a href=\"#ex\">演習問題</a><a href=\"#src\">参考ソースURL</a>\n        </nav>",
+  "sections": [
+    {
+      "name": "導入・位置づけ",
+      "id": null,
+      "html": "\n            <header class=\"hero\">\n                <span class=\"badge\">ISO規格ガイドシリーズ</span>\n                <h1>\n                    ISO/IEC/IEEE 29119-4:2021<br>テスト技法 ― 初学者向けステップバイステップ解説\n                </h1>\n                <p>テスト設計技法の「道具箱」である29119-4を、例題と図解で一歩ずつ理解します。</p>\n                <div class=\"meta\">\n                    <div><span>対象規格</span><b>29119-4:2021（第2版）</b></div>\n                    <div><span>想定読者</span><b>QA・開発者・ISTQB学習者</b></div>\n                    <div><span>情報基準日</span><b>2026年9月28日時点の公開情報</b></div>\n                </div>\n            </header>\n\n            <div class=\"callout warn\">\n                <b class=\"t\">この文書の位置づけ</b>規格の有償本文は転載せず、公開されている目次・要旨・定義の概要と、著名な実務家・公的機関の資料をもとに、自分の言葉で再構成した学習ガイドです。厳密な「shall要求」や図表番号は必ず原典（<a href=\"https://www.iso.org/standard/79430.html\">ISO規格ページ</a>）で確認してください。例題は学習用の自作で、規格の例題ではありません。\n            </div>\n\n            "
+    },
+    {
+      "name": "Step 0: 規格の基本情報",
+      "id": "s0",
+      "html": "<h2 class=\"sec\" id=\"s0\">Step 0: 規格の基本情報</h2>\n            <div class=\"tw\">\n                <table>\n                    <tbody><tr>\n                        <th>項目</th>\n                        <th>内容</th>\n                    </tr>\n                    <tr>\n                        <td>規格番号／タイトル</td>\n                        <td>\n                            ISO/IEC/IEEE 29119-4:2021 Software testing — Part 4: Test techniques\n                        </td>\n                    </tr>\n                    <tr>\n                        <td>版</td>\n                        <td>第2版（2015年版を置き換え。前版は Withdrawn）</td>\n                    </tr>\n                    <tr>\n                        <td>発行</td>\n                        <td>\n                            2021年10月（ISOページでは 2021-10-28、販売サイトにより1〜2日の差あり）\n                        </td>\n                    </tr>\n                    <tr>\n                        <td>ページ数／委員会</td>\n                        <td>135ページ／ISO/IEC JTC 1/SC 7</td>\n                    </tr>\n                    <tr>\n                        <td>ステータス</td>\n                        <td>\n                            Published（現行）。ライフサイクル段階\n                            90.20（定期見直し中）。改訂中・廃止の表示は確認できず\n                        </td>\n                    </tr>\n                    <tr>\n                        <td>ベース</td>\n                        <td>英国規格 BS 7925-2</td>\n                    </tr>\n                </tbody></table>\n            </div>\n            <h3>定めていないこと（初学者が誤解しやすい点）</h3>\n            <div class=\"tw\">\n                <table>\n                    <tbody><tr>\n                        <th>定めていないこと</th>\n                        <th>代わりに見る場所</th>\n                    </tr>\n                    <tr>\n                        <td>テストプロセス全体の進め方</td>\n                        <td>29119-2</td>\n                    </tr>\n                    <tr>\n                        <td>テストケースの書式・ID・優先度・トレーサビリティ</td>\n                        <td>29119-3</td>\n                    </tr>\n                    <tr>\n                        <td>探索的テストやモデルベーステストといった「実践」</td>\n                        <td>29119-1</td>\n                    </tr>\n                    <tr>\n                        <td>全技法の網羅（この技法集は網羅的ではないと明記）</td>\n                        <td>―</td>\n                    </tr>\n                </tbody></table>\n            </div>\n\n            "
+    },
+    {
+      "name": "Step 1: 全体像をつかむ",
+      "id": "s1",
+      "html": "<h2 class=\"sec\" id=\"s1\">Step 1: 全体像をつかむ</h2>\n            <h3>1-1. 29119シリーズの中での位置づけ</h3>\n            <p>Part 2が「プロセスの骨組み」、Part 4が「その中で使う道具箱」という関係です。</p>\n            <div class=\"diagram\" id=\"d1\"></div>\n            <h3>1-2. 技法の3分類</h3>\n            <div class=\"tw\">\n                <table>\n                    <tbody><tr>\n                        <th>分類</th>\n                        <th>設計の主な情報源</th>\n                        <th>別名</th>\n                    </tr>\n                    <tr>\n                        <td>仕様ベース</td>\n                        <td>要件、仕様書、モデル、ユーザーニーズ</td>\n                        <td>ブラックボックス</td>\n                    </tr>\n                    <tr>\n                        <td>構造ベース</td>\n                        <td>ソースコードやモデルの構造</td>\n                        <td>ホワイトボックス</td>\n                    </tr>\n                    <tr>\n                        <td>経験ベース</td>\n                        <td>テスターの知識と経験</td>\n                        <td>―</td>\n                    </tr>\n                </tbody></table>\n            </div>\n            <p>\n                仕様と構造の両方の知識を組み合わせる場合は<b>グレーボックス</b>と呼ばれます。3分類は互いに補完的で、組み合わせるほうが効果的とされます。\n            </p>\n            <h3>1-3. 2021年版の主な変更点</h3>\n            <ul>\n                <li>\n                    <b>「テスト条件」を廃止し「テストモデル」を使う形に変更</b>。旧版で「テスト条件の意味と、そこからテストケースを導く方法が分かりにくい」というフィードバックがあったためです（詳細は附属書H）。\n                </li>\n            </ul>\n\n            "
+    },
+    {
+      "name": "Step 2: 技法に共通する3つの作業 TD1〜TD3",
+      "id": "s2",
+      "html": "<h2 class=\"sec\" id=\"s2\">Step 2: 技法に共通する3つの作業 TD1〜TD3</h2>\n            <p>\n                29119-2のテスト設計・実装は4活動で構成され、技法ごとに固有のやり方が必要な<b>TD1〜TD3</b>を29119-4が定義します。TD4（テスト手順の作成）は技法によらず共通です。\n            </p>\n            <div class=\"diagram\" id=\"d2\"></div>\n            <div class=\"tw\">\n                <table>\n                    <tbody><tr>\n                        <th>用語</th>\n                        <th>意味</th>\n                        <th>たとえ：ラーメン屋の味チェック</th>\n                    </tr>\n                    <tr>\n                        <td>テストモデル</td>\n                        <td>\n                            注目したい性質を表した表現（要件文、同値クラス、状態遷移図、決定表、制御フローグラフなど）\n                        </td>\n                        <td>メニュー表</td>\n                    </tr>\n                    <tr>\n                        <td>カバレッジアイテム</td>\n                        <td>モデルの中で「テストで踏める」要素</td>\n                        <td>メニューの各行（醤油、味噌、塩）</td>\n                    </tr>\n                    <tr>\n                        <td>テストケース</td>\n                        <td>事前条件・入力・期待結果の組</td>\n                        <td>「醤油を注文してスープが熱いか確認する」1回の確認</td>\n                    </tr>\n                </tbody></table>\n            </div>\n            <p>\n                例（状態遷移）：完了基準が「全状態を踏む」なら、TD1で状態モデルを作り、TD2で各状態をカバレッジアイテムにし、TD3で全状態を通る操作列を作ります。「全遷移」が基準なら、遷移まで書いたモデルが必要です。つまりテストモデルは<b>完了基準に応じて選びます</b>。\n            </p>\n\n            "
+    },
+    {
+      "name": "Step 3: 仕様ベース技法（12種類）",
+      "id": "s3",
+      "html": "<h2 class=\"sec\" id=\"s3\">Step 3: 仕様ベース技法（12種類）</h2>\n            <div class=\"tw\">\n                <table>\n                    <tbody><tr>\n                        <th>節</th>\n                        <th>技法</th>\n                        <th>カバレッジアイテム（典型）</th>\n                        <th>向いている場面</th>\n                    </tr>\n                    <tr>\n                        <td>5.2.1</td>\n                        <td>同値分割</td>\n                        <td>同値クラス</td>\n                        <td>入出力の値の整理</td>\n                    </tr>\n                    <tr>\n                        <td>5.2.2</td>\n                        <td>分類木法</td>\n                        <td>分類木のクラス</td>\n                        <td>観点が多く階層的</td>\n                    </tr>\n                    <tr>\n                        <td>5.2.3</td>\n                        <td>境界値分析</td>\n                        <td>境界値</td>\n                        <td>範囲・しきい値</td>\n                    </tr>\n                    <tr>\n                        <td>5.2.4</td>\n                        <td>構文テスト</td>\n                        <td>形式定義の要素</td>\n                        <td>入力形式がBNF等で書ける</td>\n                    </tr>\n                    <tr>\n                        <td>5.2.5</td>\n                        <td>組合せテスト</td>\n                        <td>P-Vペア等</td>\n                        <td>パラメータが多い</td>\n                    </tr>\n                    <tr>\n                        <td>5.2.6</td>\n                        <td>デシジョンテーブル</td>\n                        <td>決定規則</td>\n                        <td>条件の組合せで結果が変わる</td>\n                    </tr>\n                    <tr>\n                        <td>5.2.7</td>\n                        <td>原因結果グラフ</td>\n                        <td>グラフ上の決定規則</td>\n                        <td>条件の論理関係が複雑</td>\n                    </tr>\n                    <tr>\n                        <td>5.2.8</td>\n                        <td>状態遷移テスト</td>\n                        <td>状態・遷移</td>\n                        <td>状態で挙動が変わる</td>\n                    </tr>\n                    <tr>\n                        <td>5.2.9</td>\n                        <td>シナリオテスト</td>\n                        <td>相互作用の列</td>\n                        <td>エンドツーエンドの流れ</td>\n                    </tr>\n                    <tr>\n                        <td>5.2.10</td>\n                        <td>ランダムテスト</td>\n                        <td>なし</td>\n                        <td>手作業で網羅しにくい入力空間</td>\n                    </tr>\n                    <tr>\n                        <td>5.2.11</td>\n                        <td>メタモルフィックテスト</td>\n                        <td>既存テストと変換関係</td>\n                        <td>期待結果（オラクル）を決めにくい</td>\n                    </tr>\n                    <tr>\n                        <td>5.2.12</td>\n                        <td>要件ベーステスト</td>\n                        <td>原子的な要件</td>\n                        <td>要件の充足確認</td>\n                    </tr>\n                </tbody></table>\n            </div>\n\n            <h3>3-1. 同値分割と3-3. 境界値分析（年齢で料金が変わる例）</h3>\n            <p>\n                同値クラス：無効（−1以下）／子供（0〜12）／大人（13〜64）／シニア（65〜120）／無効（121以上）。各クラスから1つ選べば同値クラスカバレッジ100%です。\n            </p>\n            <div class=\"tw\">\n                <table>\n                    <tbody><tr>\n                        <th>技法</th>\n                        <th>テスト値</th>\n                        <th>個数</th>\n                    </tr>\n                    <tr>\n                        <td>同値分割</td>\n                        <td>−5、6、30、80、200</td>\n                        <td>5</td>\n                    </tr>\n                    <tr>\n                        <td>境界値分析（2値）</td>\n                        <td>−1/0、12/13、64/65、120/121</td>\n                        <td>8</td>\n                    </tr>\n                </tbody></table>\n            </div>\n            <pre><code class=\"language-python\">import pytest\n\ndef fare_category(age: int) -&gt; str:\n    if age &lt; 0 or age &gt; 120: return \"error\"\n    if age &lt;= 12: return \"child\"\n    if age &lt;= 64: return \"adult\"\n    return \"senior\"\n\n@pytest.mark.parametrize(\"age,expected\", [\n    (-1, \"error\"), (0, \"child\"), (12, \"child\"), (13, \"adult\"),\n    (64, \"adult\"), (65, \"senior\"), (120, \"senior\"), (121, \"error\"),\n])\ndef test_boundaries(age, expected):\n    assert fare_category(age) == expected</code></pre>\n            <p>3値流儀（境界とその両隣）を使う場合は、どの流儀にするかを組織で決めておきます。</p>\n\n            <h3>3-5. 組合せテスト（P-Vペア）</h3>\n            <div class=\"tw\">\n                <table>\n                    <tbody><tr>\n                        <th>技法</th>\n                        <th>内容</th>\n                        <th>テスト数</th>\n                    </tr>\n                    <tr>\n                        <td>全組合せ</td>\n                        <td>すべての組合せ</td>\n                        <td>最大（爆発しやすい）</td>\n                    </tr>\n                    <tr>\n                        <td>ペアワイズ</td>\n                        <td>任意の2パラメータの値の組をすべて網羅</td>\n                        <td>少ない</td>\n                    </tr>\n                    <tr>\n                        <td>各選択</td>\n                        <td>各値が少なくとも1回出る</td>\n                        <td>最小クラス</td>\n                    </tr>\n                    <tr>\n                        <td>基底選択</td>\n                        <td>標準値を基準に1パラメータずつ変える</td>\n                        <td>パラメータ数に比例</td>\n                    </tr>\n                </tbody></table>\n            </div>\n            <p>\n                OS(3)×ブラウザ(3)×言語(2)は全組合せ18通りですが、ペアワイズなら9通りで済みます。実務ではPICTなどのツールを使い、「存在しない組合せ」の制約の扱いが鍵になります。\n            </p>\n\n            <h3>3-6. デシジョンテーブル（送料ルール）</h3>\n            <div class=\"tw\">\n                <table>\n                    <tbody><tr>\n                        <th>条件・動作</th>\n                        <th>R1</th>\n                        <th>R2</th>\n                        <th>R3</th>\n                        <th>R4</th>\n                    </tr>\n                    <tr>\n                        <td>会員である</td>\n                        <td>Y</td>\n                        <td>Y</td>\n                        <td>N</td>\n                        <td>N</td>\n                    </tr>\n                    <tr>\n                        <td>購入額5,000円以上</td>\n                        <td>Y</td>\n                        <td>N</td>\n                        <td>Y</td>\n                        <td>N</td>\n                    </tr>\n                    <tr>\n                        <td><b>送料無料</b></td>\n                        <td>○</td>\n                        <td>×</td>\n                        <td>○</td>\n                        <td>×</td>\n                    </tr>\n                    <tr>\n                        <td><b>ポイント2倍</b></td>\n                        <td>○</td>\n                        <td>×</td>\n                        <td>×</td>\n                        <td>×</td>\n                    </tr>\n                </tbody></table>\n            </div>\n            <p>\n                4規則＝4テストケースで決定規則カバレッジ100%です。条件が増えて列が爆発したら、結果が変わらない条件を「−（無関係）」にまとめて縮約します。原因結果グラフは、条件間の論理関係が複雑なときにグラフで整理してからこの表に落とす技法です。\n            </p>\n\n            <h3>3-8. 状態遷移テスト（注文ステータス）</h3>\n            <div class=\"diagram\" id=\"d3\"></div>\n            <div class=\"tw\">\n                <table>\n                    <tbody><tr>\n                        <th>カバレッジ基準</th>\n                        <th>アイテム</th>\n                        <th>この例での数</th>\n                    </tr>\n                    <tr>\n                        <td>すべての状態</td>\n                        <td>状態</td>\n                        <td>7</td>\n                    </tr>\n                    <tr>\n                        <td>0-switch</td>\n                        <td>実状態間の有効な単一遷移</td>\n                        <td>6（<code>[*]</code>との矢印は数えない）</td>\n                    </tr>\n                </tbody></table>\n            </div>\n            <p>\n                「下書き→出荷済み」のような無効な遷移が拒否されることの確認は、状態表を使うと漏れにくくなります。\n            </p>\n\n            <h3>3-4／3-7／3-9〜3-12. その他の技法</h3>\n            <ul>\n                <li>\n                    <b>構文テスト</b>：入力形式をBNFで定義し、正しい例と「規則を1か所だけ破った例」を作る。書式の検証だけで、実在する日付かどうか（例：02-31）は別の技法で確認します。\n                </li>\n                <li>\n                    <b>シナリオテスト</b>：他システム（ユーザー含む）との相互作用の流れを、主・代替・例外シナリオで確認。同値分割の入力値を各ステップに使う組合せも可能。\n                </li>\n                <li>\n                    <b>ランダムテスト</b>：入力分布に従い無作為に入力を選ぶ。認識されたカバレッジアイテムはなく、期待結果の判定（オラクル）が課題。\n                </li>\n                <li>\n                    <b>メタモルフィックテスト</b>：「入力をこう変えれば出力はこう変わる」という関係で既存テストから新テストを作る。例：検索語に絞り込みを足すと件数は増えない。AI・MLのテストで注目されます。\n                </li>\n                <li>\n                    <b>要件ベーステスト</b>：要件をこれ以上分割できない原子的要件に分解し、それぞれにテストを作る。\n                </li>\n            </ul>\n\n            "
+    },
+    {
+      "name": "Step 4: 構造ベース技法（7種類）",
+      "id": "s4",
+      "html": "<h2 class=\"sec\" id=\"s4\">Step 4: 構造ベース技法（7種類）</h2>\n            <p>共通の題材として次の関数を使います。</p>\n            <pre><code class=\"language-python\">def grant_access(is_admin: bool, is_active: bool, has_token: bool) -&gt; bool:\n    if is_admin and (is_active or has_token):   # 判定（decision）\n        return True\n    return False</code></pre>\n            <div class=\"tw\">\n                <table>\n                    <tbody><tr>\n                        <th>用語</th>\n                        <th>意味</th>\n                        <th>例</th>\n                    </tr>\n                    <tr>\n                        <td>条件</td>\n                        <td>論理演算子を含まない真偽式</td>\n                        <td>\n                            <code>is_admin</code>、<code>is_active</code>、<code>has_token</code>\n                        </td>\n                    </tr>\n                    <tr>\n                        <td>判定</td>\n                        <td>条件を論理演算子でつないだ式</td>\n                        <td><code>is_admin and (is_active or has_token)</code></td>\n                    </tr>\n                </tbody></table>\n            </div>\n            <p>\n                7技法は、文テスト／分岐テスト／判定テスト／分岐条件テスト／分岐条件組合せテスト／MCDCテスト／データフローテストです。\n            </p>\n            <div class=\"callout warn\">\n                <b class=\"t\">文カバレッジの限界</b><code>y=0; if x&gt;0: y=1; return y</code> を\n                <code>f(1)</code> だけで試すと文カバレッジは100%ですが、if\n                が偽になる経路は未実施で分岐カバレッジは50%です。\n            </div>\n            <h3>テスト数の比較（上の例）</h3>\n            <div class=\"tw\">\n                <table>\n                    <tbody><tr>\n                        <th>技法</th>\n                        <th>テスト数</th>\n                        <th>ひとこと</th>\n                    </tr>\n                    <tr>\n                        <td>判定テスト</td>\n                        <td>2</td>\n                        <td>真と偽の両方を出す</td>\n                    </tr>\n                    <tr>\n                        <td>分岐条件テスト</td>\n                        <td>4</td>\n                        <td>Pythonの短絡評価で評価されなかった条件は数えない</td>\n                    </tr>\n                    <tr>\n                        <td>MCDCテスト</td>\n                        <td>4（n+1）</td>\n                        <td>各条件が単独で判定結果を変えることを示す</td>\n                    </tr>\n                    <tr>\n                        <td>分岐条件組合せテスト</td>\n                        <td>8（2<sup>n</sup>）</td>\n                        <td>条件が増えると指数的に増える</td>\n                    </tr>\n                </tbody></table>\n            </div>\n            <h3>MCDCの具体例</h3>\n            <div class=\"tw\">\n                <table>\n                    <tbody><tr>\n                        <th>TC</th>\n                        <th>is_admin (A)</th>\n                        <th>is_active (B)</th>\n                        <th>has_token (C)</th>\n                        <th>結果</th>\n                    </tr>\n                    <tr>\n                        <td>M-1</td>\n                        <td>True</td>\n                        <td>True</td>\n                        <td>False</td>\n                        <td>True</td>\n                    </tr>\n                    <tr>\n                        <td>M-2</td>\n                        <td>False</td>\n                        <td>True</td>\n                        <td>False</td>\n                        <td>False</td>\n                    </tr>\n                    <tr>\n                        <td>M-3</td>\n                        <td>True</td>\n                        <td>False</td>\n                        <td>False</td>\n                        <td>False</td>\n                    </tr>\n                    <tr>\n                        <td>M-4</td>\n                        <td>True</td>\n                        <td>False</td>\n                        <td>True</td>\n                        <td>True</td>\n                    </tr>\n                </tbody></table>\n            </div>\n            <p>\n                独立影響のペア：A＝M-1とM-2、B＝M-1とM-3、C＝M-3とM-4。MCDCは航空ソフトのDO-178Bレベル最上位で要求されることで知られ、NASAのチュートリアル（Hayhurstほか、2001）が定番の解説です。一部のカバレッジツールは厳密な解釈を使わず、実際には満たしていないのに100%と表示する場合があるため、認証目的ではツールの適格性評価が必要です。\n            </p>\n            <p>\n                <b>データフローテスト</b>は、変数の定義（def）と使用（c-use／p-use）のペアを網羅し、「定義した値が使われない」「定義前に使う」といった変数まわりの不具合に強い技法です。\n            </p>\n\n            "
+    },
+    {
+      "name": "Step 5: 経験ベース技法（1種類）",
+      "id": "s5",
+      "html": "<h2 class=\"sec\" id=\"s5\">Step 5: 経験ベース技法（1種類）</h2>\n            <p>\n                <b>エラー推測</b>：テスターの経験や過去の欠陥データから「壊れやすい箇所」を推測してテストを作ります。手順は、欠陥リストを作る→各項目に対応するテストを設計→実行して記録、の3段階です。\n            </p>\n            <div class=\"tw\">\n                <table>\n                    <tbody><tr>\n                        <th>種類</th>\n                        <th>例</th>\n                    </tr>\n                    <tr>\n                        <td>空・欠損</td>\n                        <td>空文字、null、未入力</td>\n                    </tr>\n                    <tr>\n                        <td>極端な長さ</td>\n                        <td>1文字、上限+1文字、10万文字</td>\n                    </tr>\n                    <tr>\n                        <td>特殊文字</td>\n                        <td>引用符、改行、絵文字、サロゲートペア</td>\n                    </tr>\n                    <tr>\n                        <td>日時</td>\n                        <td>うるう日、月末、タイムゾーン境界、サマータイム切替</td>\n                    </tr>\n                    <tr>\n                        <td>同時実行</td>\n                        <td>ダブルクリック、二重送信、同時更新</td>\n                    </tr>\n                </tbody></table>\n            </div>\n            <p>\n                探索的テストそのものは29119-1の扱いで、探索的テストの中でエラー推測などを使う、という関係です。\n            </p>\n\n            "
+    },
+    {
+      "name": "Step 6: テストカバレッジ測定（第6章）",
+      "id": "s6",
+      "html": "<h2 class=\"sec\" id=\"s6\">Step 6: テストカバレッジ測定（第6章）</h2>\n            <p>\n                <b>カバレッジ（%）＝ 踏んだカバレッジアイテム数 ÷ 全カバレッジアイテム数 × 100</b>（例：5クラス中4クラス実行＝80%）\n            </p>\n            <div class=\"callout warn\">\n                <b class=\"t\">適用上の注意</b>構文テスト・ランダムテスト・メタモルフィックテスト・エラー推測には、業界で合意された計算方法がありません。このうちランダムテストとエラー推測には、認識されたカバレッジアイテム自体がありません。これら4技法には上の式をそのまま当てはめないでください。\n            </div>\n            <p>\n                Martin Fowler\n                は、カバレッジの数値は「テストされていない部分を見つける道具」としては有用だが、テストの良さを表す数値としてはほとんど役に立たない、と述べています。\n            </p>\n            <div class=\"tw\">\n                <table>\n                    <tbody><tr>\n                        <th>良い使い方</th>\n                        <th>悪い使い方</th>\n                    </tr>\n                    <tr>\n                        <td>未テスト箇所を探す</td>\n                        <td>カバレッジ%を品質の証明にする</td>\n                    </tr>\n                    <tr>\n                        <td>技法の選択とセットで目標を決める</td>\n                        <td>全社一律のカバレッジ目標を置く</td>\n                    </tr>\n                    <tr>\n                        <td>重要な判定にだけ強い基準（MCDC等）を使う</td>\n                        <td>全コードに最強の基準を求める</td>\n                    </tr>\n                </tbody></table>\n            </div>\n\n            "
+    },
+    {
+      "name": "Step 7: 技法の選び方",
+      "id": "s7",
+      "html": "<h2 class=\"sec\" id=\"s7\">Step 7: 技法の選び方</h2>\n            <p>\n                規格は文脈ごとの選択指針を与えません。以下は初学者向けの<b>実務的な目安</b>（規格の規定ではありません）です。\n            </p>\n            <div class=\"diagram\" id=\"d4\"></div>\n            <div class=\"tw\">\n                <table>\n                    <tbody><tr>\n                        <th>状況</th>\n                        <th>候補となる技法</th>\n                    </tr>\n                    <tr>\n                        <td>フォームの入力チェック</td>\n                        <td>同値分割、境界値分析、エラー推測</td>\n                    </tr>\n                    <tr>\n                        <td>料金計算・権限判定</td>\n                        <td>デシジョンテーブル、境界値分析、MCDC（重要な場合）</td>\n                    </tr>\n                    <tr>\n                        <td>ワークフロー・ステータス管理</td>\n                        <td>状態遷移、シナリオ</td>\n                    </tr>\n                    <tr>\n                        <td>設定項目が多い製品の互換性</td>\n                        <td>ペアワイズなどの組合せ</td>\n                    </tr>\n                    <tr>\n                        <td>ファイル・プロトコルの解析</td>\n                        <td>構文テスト</td>\n                    </tr>\n                    <tr>\n                        <td>機械学習・科学計算</td>\n                        <td>メタモルフィック、ランダム</td>\n                    </tr>\n                    <tr>\n                        <td>安全重視の組込みソフト</td>\n                        <td>MCDC、データフロー</td>\n                    </tr>\n                </tbody></table>\n            </div>\n            <p>\n                附属書Aには、ISO/IEC\n                25010（2011年版）の8品質特性と技法のマッピング例があります。なお現行の25010:2023は9特性に再編されているため、旧モデル前提である点に注意してください。\n            </p>\n\n            "
+    },
+    {
+      "name": "Step 8: 適合性（Conformance）の考え方",
+      "id": "s8",
+      "html": "<h2 class=\"sec\" id=\"s8\">Step 8: 適合性（Conformance）の考え方</h2>\n            <div class=\"tw\">\n                <table>\n                    <tbody><tr>\n                        <th>種類</th>\n                        <th>内容</th>\n                    </tr>\n                    <tr>\n                        <td>完全適合</td>\n                        <td>\n                            選んだ技法（空でない集合）について、第5章の技法と第6章の測定方法の<b>すべてのshall</b>を満たす\n                        </td>\n                    </tr>\n                    <tr>\n                        <td>調整適合</td>\n                        <td>\n                            一部だけでもよいが、<b>調整の理由を記録し、リスクを考慮し、関係者の合意を得る</b>\n                        </td>\n                    </tr>\n                </tbody></table>\n            </div>\n            <ul>\n                <li>全技法を使う必要はない（例：境界値分析だけで適合を主張してもよい）。</li>\n                <li>組織は完全適合か調整適合かを明示しなければならない。</li>\n            </ul>\n\n            "
+    },
+    {
+      "name": "Step 9: 附属書の使い方",
+      "id": "s9",
+      "html": "<h2 class=\"sec\" id=\"s9\">Step 9: 附属書の使い方</h2>\n            <p>附属書はすべて<b>参考情報（informative）</b>です。</p>\n            <div class=\"tw\">\n                <table>\n                    <tbody><tr>\n                        <th>附属書</th>\n                        <th>内容</th>\n                    </tr>\n                    <tr>\n                        <td>A</td>\n                        <td>品質特性とのマッピング</td>\n                    </tr>\n                    <tr>\n                        <td>B</td>\n                        <td>仕様ベース技法の適用ガイドと例（約50ページ。最重要）</td>\n                    </tr>\n                    <tr>\n                        <td>C／D</td>\n                        <td>構造ベース／経験ベース技法の適用ガイドと例</td>\n                    </tr>\n                    <tr>\n                        <td>E</td>\n                        <td>グレーボックス技法の例</td>\n                    </tr>\n                    <tr>\n                        <td>F</td>\n                        <td>テスト設計技法の有効性</td>\n                    </tr>\n                    <tr>\n                        <td>G</td>\n                        <td>BS 7925-2 との対応表</td>\n                    </tr>\n                    <tr>\n                        <td>H</td>\n                        <td>テストモデル（「テスト条件」から変更した理由）</td>\n                    </tr>\n                </tbody></table>\n            </div>\n\n            "
+    },
+    {
+      "name": "Step 10: 実務での注意点と批判的視点",
+      "id": "s10",
+      "html": "<h2 class=\"sec\" id=\"s10\">Step 10: 実務での注意点と批判的視点</h2>\n            <ul>\n                <li>\n                    29119-4は<b>技法の辞書</b>であり、「必ずこの方法で」と命じるものではありません。技法集は網羅的でないと明記されています。\n                </li>\n                <li>\n                    2014年ごろ、James Bach、Cem Kaner、Association for Software Testing\n                    などから29119の撤回を求める声がありました（専門家間の合意不足、文書化偏重、コンテキスト駆動テストの排除、規定が細かすぎる、など）。Stuart\n                    Reid\n                    らは反論を公表しています。この批判は主に<b>シリーズ全体</b>（プロセスや文書化）に向けたもので、Part\n                    4の技法そのものへのものではありません。Wikipedia経由の要約で、各原文は未読です。\n                </li>\n                <li>\n                    初学者への助言：規格を「守るべき規則」ではなく「<b>共通語彙とチェックリスト</b>」として使う。\n                </li>\n            </ul>\n            <div class=\"tw\">\n                <table>\n                    <tbody><tr>\n                        <th>落とし穴</th>\n                        <th>対策</th>\n                    </tr>\n                    <tr>\n                        <td>技法名の暗記で満足する</td>\n                        <td>小さな仕様で実際にテストケースを導出する</td>\n                    </tr>\n                    <tr>\n                        <td>カバレッジ100%を品質の証明とみなす</td>\n                        <td>抜けの発見に使う。期待結果の正しさは別問題</td>\n                    </tr>\n                    <tr>\n                        <td>境界値を−1/+1で機械的に決める</td>\n                        <td>浮動小数点や日時は境界の定義と最小単位を先に決める</td>\n                    </tr>\n                    <tr>\n                        <td>無効な遷移を試さない</td>\n                        <td>状態表で「許されない遷移」も明示的にテストする</td>\n                    </tr>\n                    <tr>\n                        <td>MCDCをツール任せにする</td>\n                        <td>適格性評価済みのツールを使う</td>\n                    </tr>\n                    <tr>\n                        <td>組合せ爆発を放置する</td>\n                        <td>制約付きペアワイズで絞り、リスクに応じて強度を上げる</td>\n                    </tr>\n                </tbody></table>\n            </div>\n\n            "
+    },
+    {
+      "name": "演習問題",
+      "id": "ex",
+      "html": "<h2 class=\"sec\" id=\"ex\">演習問題</h2>\n            <details>\n                <summary>\n                    問題1　パスワード長が8〜64文字で有効。同値クラスと2値境界値のテスト値は？\n                </summary>\n                <p>\n                    無効（7以下）／有効（8〜64）／無効（65以上）の3クラス。境界値は 7、8、64、65\n                    の4個。\n                </p>\n            </details>\n            <details>\n                <summary>問題2　<code>A and B</code> のMCDCに必要な最小テスト数と1例は？</summary>\n                <p>\n                    n+1＝3ケース。(A,B)＝(T,T)→真、(F,T)→偽、(T,F)→偽。Aは1番目と2番目、Bは1番目と3番目のペアで独立影響を示せる。\n                </p>\n            </details>\n            <details>\n                <summary>\n                    問題3　正解の並びを決めにくい検索結果の並び替え機能に使える技法は？\n                </summary>\n                <p>\n                    メタモルフィックテスト（例：キーが一意なら入力順を入れ替えても結果は同じ。キーが重複すると同順位の並びが入力順に左右され得る）とランダムテストの組合せ。性質を使ったオラクルで判定する。\n                </p>\n            </details>\n            <details>\n                <summary>問題4　テストモデル・カバレッジアイテム・テストケースの関係は？</summary>\n                <p>\n                    テストモデルは対象の注目点を表した表現。その中の「踏める要素」がカバレッジアイテム。それを踏むように事前条件・入力・期待結果をまとめたものがテストケース。\n                </p>\n            </details>\n\n            "
+    },
+    {
+      "name": "参考ソースURL",
+      "id": "src",
+      "html": "<h2 class=\"sec\" id=\"src\">参考ソースURL</h2>\n            <p>\n                調査日：2026年10月4日（基準日：9月28日時点の公開情報）。今回の再生成では新規の検索は行わず、同調査で確認したソースをそのまま掲載しています。リンク先は更新されることがあります。\n            </p>\n            <h3>A. 規格に関する情報</h3>\n            <div class=\"tw\">\n                <table>\n                    <tbody><tr>\n                        <th>内容</th>\n                        <th>URL</th>\n                    </tr>\n                    <tr>\n                        <td>ISO公式：29119-4:2021</td>\n                        <td>\n                            <a href=\"https://www.iso.org/standard/79430.html\">https://www.iso.org/standard/79430.html</a>\n                        </td>\n                    </tr>\n                    <tr>\n                        <td>前版 29119-4:2015（Withdrawn）</td>\n                        <td>\n                            <a href=\"https://www.iso.org/standard/60245.html\">https://www.iso.org/standard/60245.html</a>\n                        </td>\n                    </tr>\n                    <tr>\n                        <td>IEC Webstore</td>\n                        <td>\n                            <a href=\"https://webstore.iec.ch/publication/71836\">https://webstore.iec.ch/publication/71836</a>\n                        </td>\n                    </tr>\n                    <tr>\n                        <td>iTeh Standards（目次・序文・用語のサンプル）</td>\n                        <td>\n                            <a href=\"https://standards.iteh.ai/catalog/standards/iso/20536fd0-e74a-4b3c-8285-af54a8441204/iso-iec-ieee-29119-4-2021\">https://standards.iteh.ai/catalog/standards/iso/20536fd0-e74a-4b3c-8285-af54a8441204/iso-iec-ieee-29119-4-2021</a>\n                        </td>\n                    </tr>\n                    <tr>\n                        <td>BSI版プレビュー</td>\n                        <td>\n                            <a href=\"https://webstore.ansi.org/preview-pages/BSI/preview_30421243.pdf\">https://webstore.ansi.org/preview-pages/BSI/preview_30421243.pdf</a>\n                        </td>\n                    </tr>\n                    <tr>\n                        <td>SCC 規格データベース</td>\n                        <td>\n                            <a href=\"https://scc-ccn.ca/standardsdb/standards/2048855\">https://scc-ccn.ca/standardsdb/standards/2048855</a>\n                        </td>\n                    </tr>\n                </tbody></table>\n            </div>\n            <h3>B. シリーズ全体の解説・批判（Wikipedia経由で確認、原文は未読）</h3>\n            <div class=\"tw\">\n                <table>\n                    <tbody><tr>\n                        <th>内容</th>\n                        <th>URL</th>\n                    </tr>\n                    <tr>\n                        <td>Wikipedia: ISO/IEC 29119</td>\n                        <td>\n                            <a href=\"https://en.wikipedia.org/wiki/ISO/IEC_29119\">https://en.wikipedia.org/wiki/ISO/IEC_29119</a>\n                        </td>\n                    </tr>\n                    <tr>\n                        <td>James Bach: How Not to Standardize Testing</td>\n                        <td>\n                            <a href=\"http://www.satisfice.com/blog/archives/1464\">http://www.satisfice.com/blog/archives/1464</a>\n                        </td>\n                    </tr>\n                    <tr>\n                        <td>Cem Kaner: Please sign the Petition to Stop ISO 29119</td>\n                        <td>\n                            <a href=\"http://context-driven-testing.com/?p=91\">http://context-driven-testing.com/?p=91</a>\n                        </td>\n                    </tr>\n                    <tr>\n                        <td>Association for Software Testing: The ISO29119 debate</td>\n                        <td>\n                            <a href=\"https://www.associationforsoftwaretesting.org/2014/09/05/the-iso29119-debate/\">https://www.associationforsoftwaretesting.org/2014/09/05/the-iso29119-debate/</a>\n                        </td>\n                    </tr>\n                    <tr>\n                        <td>Stuart Reid ほか：Response to Stop 29119 Petition（アーカイブ）</td>\n                        <td>\n                            <a href=\"https://web.archive.org/web/20200216150848/http://www.softwaretestingstandard.org/29119petitionresponse.php\">https://web.archive.org/web/20200216150848/http://www.softwaretestingstandard.org/29119petitionresponse.php</a>\n                        </td>\n                    </tr>\n                </tbody></table>\n            </div>\n            <h3>C. 技法・カバレッジの理解に役立つ資料</h3>\n            <div class=\"tw\">\n                <table>\n                    <tbody><tr>\n                        <th>内容</th>\n                        <th>URL</th>\n                    </tr>\n                    <tr>\n                        <td>Martin Fowler: Test Coverage</td>\n                        <td>\n                            <a href=\"https://martinfowler.com/bliki/TestCoverage.html\">https://martinfowler.com/bliki/TestCoverage.html</a>\n                        </td>\n                    </tr>\n                    <tr>\n                        <td>ThoughtWorks: Are Test Coverage Metrics Overrated?</td>\n                        <td>\n                            <a href=\"https://www.thoughtworks.com/insights/blog/are-test-coverage-metrics-overrated\">https://www.thoughtworks.com/insights/blog/are-test-coverage-metrics-overrated</a>\n                        </td>\n                    </tr>\n                    <tr>\n                        <td>NASA (Hayhurstほか): A Practical Tutorial on MC/DC</td>\n                        <td>\n                            <a href=\"https://shemesh.larc.nasa.gov/fm/papers/Hayhurst-2001-tm210876-MCDC.pdf\">https://shemesh.larc.nasa.gov/fm/papers/Hayhurst-2001-tm210876-MCDC.pdf</a>\n                        </td>\n                    </tr>\n                    <tr>\n                        <td>NASA NTRS 登録ページ</td>\n                        <td>\n                            <a href=\"https://ntrs.nasa.gov/citations/20010057789\">https://ntrs.nasa.gov/citations/20010057789</a>\n                        </td>\n                    </tr>\n                    <tr>\n                        <td>Wikipedia: Modified condition/decision coverage</td>\n                        <td>\n                            <a href=\"https://en.wikipedia.org/wiki/Modified_condition/decision_coverage\">https://en.wikipedia.org/wiki/Modified_condition/decision_coverage</a>\n                        </td>\n                    </tr>\n                    <tr>\n                        <td>ACCU 2023: Introduction to MC/DC</td>\n                        <td>\n                            <a href=\"https://www.accu.org/conf-docs/PDFs_2023/XModifiedconditiondecisioncoverageingcc.pdf\">https://www.accu.org/conf-docs/PDFs_2023/XModifiedconditiondecisioncoverageingcc.pdf</a>\n                        </td>\n                    </tr>\n                </tbody></table>\n            </div>\n            <div class=\"callout\">\n                <b class=\"t\">調査の限界</b>規格本文（技法ごとの厳密なshall要求、附属書の例題）は有償のため、公開されている目次・要旨・用語定義・序文・プレビューと一般的な技法知識をもとに構成しています。29119-4の技法そのものを論じた著名開発者のブログは見つけられませんでした。厳密な定義は原典で確認してください。\n            </div>\n            <footer>本ガイドは学習用の再構成であり、規格本文の代替ではありません。</footer>\n        "
+    }
+  ],
+  "css": [
+    {
+      "selector": ":root",
+      "media": null,
+      "decls": [
+        [
+          "--bg",
+          "#07111e",
+          null
+        ],
+        [
+          "--panel",
+          "#0d1b2d",
+          null
+        ],
+        [
+          "--line",
+          "#1d3250",
+          null
+        ],
+        [
+          "--text",
+          "#e6edf7",
+          null
+        ],
+        [
+          "--dim",
+          "#c7d6ec",
+          null
+        ],
+        [
+          "--faint",
+          "#9cb0cf",
+          null
+        ],
+        [
+          "--accent",
+          "#7c9eff",
+          null
+        ],
+        [
+          "--warn",
+          "#ffd479",
+          null
+        ]
+      ]
+    },
+    {
+      "selector": "*",
+      "media": null,
+      "decls": [
+        [
+          "box-sizing",
+          "border-box",
+          null
+        ]
+      ]
+    },
+    {
+      "selector": "html",
+      "media": null,
+      "decls": [
+        [
+          "scroll-behavior",
+          "smooth",
+          null
+        ],
+        [
+          "overflow-x",
+          "hidden",
+          null
+        ]
+      ]
+    },
+    {
+      "selector": "body",
+      "media": null,
+      "decls": [
+        [
+          "margin",
+          "0",
+          null
+        ],
+        [
+          "background",
+          "var(--bg)",
+          null
+        ],
+        [
+          "color",
+          "var(--text)",
+          null
+        ],
+        [
+          "font-family",
+          "'Noto Sans JP',\n                    -apple-system,\n                    'Hiragino Kaku Gothic ProN',\n                    Meiryo,\n                    sans-serif",
+          null
+        ],
+        [
+          "line-height",
+          "1.85",
+          null
+        ],
+        [
+          "font-size",
+          "15.5px",
+          null
+        ],
+        [
+          "overflow-x",
+          "hidden",
+          null
+        ]
+      ]
+    },
+    {
+      "selector": ".sidebar",
+      "media": null,
+      "decls": [
+        [
+          "position",
+          "fixed",
+          null
+        ],
+        [
+          "left",
+          "0",
+          null
+        ],
+        [
+          "top",
+          "0",
+          null
+        ],
+        [
+          "bottom",
+          "0",
+          null
+        ],
+        [
+          "width",
+          "260px",
+          null
+        ],
+        [
+          "background",
+          "var(--panel)",
+          null
+        ],
+        [
+          "border-right",
+          "1px solid var(--line)",
+          null
+        ],
+        [
+          "overflow-y",
+          "auto",
+          null
+        ],
+        [
+          "padding",
+          "20px 14px",
+          null
+        ],
+        [
+          "z-index",
+          "20",
+          null
+        ]
+      ]
+    },
+    {
+      "selector": ".sidebar h2",
+      "media": null,
+      "decls": [
+        [
+          "font-size",
+          "12px",
+          null
+        ],
+        [
+          "letter-spacing",
+          "0.08em",
+          null
+        ],
+        [
+          "color",
+          "var(--faint)",
+          null
+        ],
+        [
+          "margin",
+          "0 0 10px",
+          null
+        ],
+        [
+          "text-transform",
+          "uppercase",
+          null
+        ]
+      ]
+    },
+    {
+      "selector": ".sidebar a",
+      "media": null,
+      "decls": [
+        [
+          "display",
+          "block",
+          null
+        ],
+        [
+          "color",
+          "var(--dim)",
+          null
+        ],
+        [
+          "text-decoration",
+          "none",
+          null
+        ],
+        [
+          "padding",
+          "6px 10px",
+          null
+        ],
+        [
+          "border-radius",
+          "6px",
+          null
+        ],
+        [
+          "font-size",
+          "13.5px",
+          null
+        ],
+        [
+          "border-left",
+          "3px solid transparent",
+          null
+        ]
+      ]
+    },
+    {
+      "selector": ".sidebar a:hover",
+      "media": null,
+      "decls": [
+        [
+          "background",
+          "#13263f",
+          null
+        ]
+      ]
+    },
+    {
+      "selector": ".sidebar a.active",
+      "media": null,
+      "decls": [
+        [
+          "color",
+          "#fff",
+          null
+        ],
+        [
+          "background",
+          "#16305a",
+          null
+        ],
+        [
+          "border-left-color",
+          "var(--accent)",
+          null
+        ]
+      ]
+    },
+    {
+      "selector": ".toggle",
+      "media": null,
+      "decls": [
+        [
+          "display",
+          "none",
+          null
+        ],
+        [
+          "position",
+          "fixed",
+          null
+        ],
+        [
+          "top",
+          "10px",
+          null
+        ],
+        [
+          "left",
+          "10px",
+          null
+        ],
+        [
+          "z-index",
+          "30",
+          null
+        ],
+        [
+          "background",
+          "var(--accent)",
+          null
+        ],
+        [
+          "color",
+          "#07111e",
+          null
+        ],
+        [
+          "border",
+          "0",
+          null
+        ],
+        [
+          "border-radius",
+          "8px",
+          null
+        ],
+        [
+          "padding",
+          "8px 12px",
+          null
+        ],
+        [
+          "font-weight",
+          "700",
+          null
+        ]
+      ]
+    },
+    {
+      "selector": ".main",
+      "media": null,
+      "decls": [
+        [
+          "margin-left",
+          "260px",
+          null
+        ],
+        [
+          "padding",
+          "32px 40px 80px",
+          null
+        ]
+      ]
+    },
+    {
+      "selector": ".hero",
+      "media": null,
+      "decls": [
+        [
+          "position",
+          "relative",
+          null
+        ],
+        [
+          "background",
+          "var(--panel)",
+          null
+        ],
+        [
+          "border",
+          "1px solid var(--line)",
+          null
+        ],
+        [
+          "border-radius",
+          "14px",
+          null
+        ],
+        [
+          "padding",
+          "28px 30px",
+          null
+        ],
+        [
+          "margin-bottom",
+          "28px",
+          null
+        ],
+        [
+          "overflow",
+          "hidden",
+          null
+        ]
+      ]
+    },
+    {
+      "selector": ".hero::before",
+      "media": null,
+      "decls": [
+        [
+          "content",
+          "''",
+          null
+        ],
+        [
+          "position",
+          "absolute",
+          null
+        ],
+        [
+          "top",
+          "-80px",
+          null
+        ],
+        [
+          "right",
+          "-60px",
+          null
+        ],
+        [
+          "width",
+          "300px",
+          null
+        ],
+        [
+          "height",
+          "300px",
+          null
+        ],
+        [
+          "background",
+          "radial-gradient(circle, rgba(124, 158, 255, 0.25), transparent 70%)",
+          null
+        ]
+      ]
+    },
+    {
+      "selector": ".badge",
+      "media": null,
+      "decls": [
+        [
+          "display",
+          "inline-block",
+          null
+        ],
+        [
+          "border",
+          "1px solid var(--accent)",
+          null
+        ],
+        [
+          "color",
+          "var(--accent)",
+          null
+        ],
+        [
+          "border-radius",
+          "999px",
+          null
+        ],
+        [
+          "padding",
+          "2px 14px",
+          null
+        ],
+        [
+          "font-size",
+          "12px",
+          null
+        ],
+        [
+          "font-weight",
+          "700",
+          null
+        ],
+        [
+          "margin-bottom",
+          "10px",
+          null
+        ]
+      ]
+    },
+    {
+      "selector": ".hero h1",
+      "media": null,
+      "decls": [
+        [
+          "font-size",
+          "28px",
+          null
+        ],
+        [
+          "font-weight",
+          "800",
+          null
+        ],
+        [
+          "color",
+          "#fff",
+          null
+        ],
+        [
+          "margin",
+          "0 0 10px",
+          null
+        ],
+        [
+          "line-height",
+          "1.4",
+          null
+        ],
+        [
+          "position",
+          "relative",
+          null
+        ]
+      ]
+    },
+    {
+      "selector": ".hero p",
+      "media": null,
+      "decls": [
+        [
+          "margin",
+          "0 0 14px",
+          null
+        ],
+        [
+          "color",
+          "var(--dim)",
+          null
+        ],
+        [
+          "position",
+          "relative",
+          null
+        ]
+      ]
+    },
+    {
+      "selector": ".meta",
+      "media": null,
+      "decls": [
+        [
+          "display",
+          "flex",
+          null
+        ],
+        [
+          "flex-wrap",
+          "wrap",
+          null
+        ],
+        [
+          "border-top",
+          "1px solid var(--line)",
+          null
+        ],
+        [
+          "padding-top",
+          "14px",
+          null
+        ],
+        [
+          "position",
+          "relative",
+          null
+        ]
+      ]
+    },
+    {
+      "selector": ".meta div",
+      "media": null,
+      "decls": [
+        [
+          "padding",
+          "0 22px 0 0",
+          null
+        ],
+        [
+          "margin-right",
+          "22px",
+          null
+        ],
+        [
+          "border-right",
+          "1px solid var(--line)",
+          null
+        ]
+      ]
+    },
+    {
+      "selector": ".meta div:last-child",
+      "media": null,
+      "decls": [
+        [
+          "border",
+          "0",
+          null
+        ]
+      ]
+    },
+    {
+      "selector": ".meta span",
+      "media": null,
+      "decls": [
+        [
+          "display",
+          "block",
+          null
+        ],
+        [
+          "font-size",
+          "11px",
+          null
+        ],
+        [
+          "color",
+          "var(--faint)",
+          null
+        ],
+        [
+          "text-transform",
+          "uppercase",
+          null
+        ],
+        [
+          "letter-spacing",
+          "0.06em",
+          null
+        ]
+      ]
+    },
+    {
+      "selector": ".meta b",
+      "media": null,
+      "decls": [
+        [
+          "font-size",
+          "14.5px",
+          null
+        ],
+        [
+          "font-weight",
+          "500",
+          null
+        ]
+      ]
+    },
+    {
+      "selector": "h2.sec",
+      "media": null,
+      "decls": [
+        [
+          "font-size",
+          "22px",
+          null
+        ],
+        [
+          "color",
+          "#fff",
+          null
+        ],
+        [
+          "margin",
+          "44px 0 14px",
+          null
+        ],
+        [
+          "padding-bottom",
+          "8px",
+          null
+        ],
+        [
+          "border-bottom",
+          "2px solid var(--line)",
+          null
+        ]
+      ]
+    },
+    {
+      "selector": "h3",
+      "media": null,
+      "decls": [
+        [
+          "font-size",
+          "17px",
+          null
+        ],
+        [
+          "color",
+          "var(--accent)",
+          null
+        ],
+        [
+          "margin",
+          "28px 0 8px",
+          null
+        ]
+      ]
+    },
+    {
+      "selector": "p, ul, ol",
+      "media": null,
+      "decls": [
+        [
+          "margin",
+          "10px 0",
+          null
+        ]
+      ]
+    },
+    {
+      "selector": "a",
+      "media": null,
+      "decls": [
+        [
+          "color",
+          "var(--accent)",
+          null
+        ],
+        [
+          "word-break",
+          "break-all",
+          null
+        ]
+      ]
+    },
+    {
+      "selector": "code",
+      "media": null,
+      "decls": [
+        [
+          "font-family",
+          "'JetBrains Mono', monospace",
+          null
+        ],
+        [
+          "background",
+          "#12243c",
+          null
+        ],
+        [
+          "border-radius",
+          "4px",
+          null
+        ],
+        [
+          "padding",
+          "1px 6px",
+          null
+        ],
+        [
+          "font-size",
+          "0.9em",
+          null
+        ],
+        [
+          "color",
+          "#bcd0ff",
+          null
+        ]
+      ]
+    },
+    {
+      "selector": "pre",
+      "media": null,
+      "decls": [
+        [
+          "background",
+          "#0a1626",
+          null
+        ],
+        [
+          "border",
+          "1px solid var(--line)",
+          null
+        ],
+        [
+          "border-radius",
+          "10px",
+          null
+        ],
+        [
+          "padding",
+          "14px 16px",
+          null
+        ],
+        [
+          "overflow-x",
+          "auto",
+          null
+        ]
+      ]
+    },
+    {
+      "selector": "pre code",
+      "media": null,
+      "decls": [
+        [
+          "background",
+          "none",
+          null
+        ],
+        [
+          "padding",
+          "0",
+          null
+        ],
+        [
+          "color",
+          "#d6e2f7",
+          null
+        ],
+        [
+          "font-size",
+          "13.5px",
+          null
+        ]
+      ]
+    },
+    {
+      "selector": ".tw",
+      "media": null,
+      "decls": [
+        [
+          "overflow-x",
+          "auto",
+          null
+        ],
+        [
+          "margin",
+          "14px 0",
+          null
+        ],
+        [
+          "border",
+          "1px solid var(--line)",
+          null
+        ],
+        [
+          "border-radius",
+          "10px",
+          null
+        ]
+      ]
+    },
+    {
+      "selector": "table",
+      "media": null,
+      "decls": [
+        [
+          "border-collapse",
+          "collapse",
+          null
+        ],
+        [
+          "width",
+          "100%",
+          null
+        ],
+        [
+          "font-size",
+          "14px",
+          null
+        ]
+      ]
+    },
+    {
+      "selector": "th, td",
+      "media": null,
+      "decls": [
+        [
+          "padding",
+          "9px 13px",
+          null
+        ],
+        [
+          "border-bottom",
+          "1px solid var(--line)",
+          null
+        ],
+        [
+          "text-align",
+          "left",
+          null
+        ],
+        [
+          "vertical-align",
+          "top",
+          null
+        ]
+      ]
+    },
+    {
+      "selector": "th",
+      "media": null,
+      "decls": [
+        [
+          "background",
+          "#112641",
+          null
+        ],
+        [
+          "color",
+          "#fff",
+          null
+        ],
+        [
+          "white-space",
+          "nowrap",
+          null
+        ]
+      ]
+    },
+    {
+      "selector": "tr:last-child td",
+      "media": null,
+      "decls": [
+        [
+          "border-bottom",
+          "0",
+          null
+        ]
+      ]
+    },
+    {
+      "selector": ".callout",
+      "media": null,
+      "decls": [
+        [
+          "border",
+          "1px solid var(--line)",
+          null
+        ],
+        [
+          "border-left",
+          "4px solid var(--accent)",
+          null
+        ],
+        [
+          "background",
+          "var(--panel)",
+          null
+        ],
+        [
+          "border-radius",
+          "10px",
+          null
+        ],
+        [
+          "padding",
+          "12px 16px",
+          null
+        ],
+        [
+          "margin",
+          "16px 0",
+          null
+        ]
+      ]
+    },
+    {
+      "selector": ".callout.warn",
+      "media": null,
+      "decls": [
+        [
+          "border-left-color",
+          "var(--warn)",
+          null
+        ]
+      ]
+    },
+    {
+      "selector": ".callout b.t",
+      "media": null,
+      "decls": [
+        [
+          "display",
+          "block",
+          null
+        ],
+        [
+          "margin-bottom",
+          "2px",
+          null
+        ],
+        [
+          "color",
+          "#fff",
+          null
+        ]
+      ]
+    },
+    {
+      "selector": ".diagram",
+      "media": null,
+      "decls": [
+        [
+          "border",
+          "1px solid var(--line)",
+          null
+        ],
+        [
+          "background",
+          "var(--panel)",
+          null
+        ],
+        [
+          "border-radius",
+          "10px",
+          null
+        ],
+        [
+          "padding",
+          "16px",
+          null
+        ],
+        [
+          "margin",
+          "16px 0",
+          null
+        ],
+        [
+          "display",
+          "block",
+          null
+        ],
+        [
+          "overflow-x",
+          "auto",
+          null
+        ],
+        [
+          "min-height",
+          "60px",
+          null
+        ]
+      ]
+    },
+    {
+      "selector": ".diagram svg",
+      "media": null,
+      "decls": [
+        [
+          "display",
+          "block",
+          null
+        ],
+        [
+          "margin-left",
+          "auto",
+          null
+        ],
+        [
+          "margin-right",
+          "auto",
+          null
+        ],
+        [
+          "max-width",
+          "none",
+          null
+        ],
+        [
+          "flex-shrink",
+          "0",
+          null
+        ]
+      ]
+    },
+    {
+      "selector": ".diagram foreignObject div, .diagram foreignObject span, .diagram foreignObject p",
+      "media": null,
+      "decls": [
+        [
+          "white-space",
+          "normal",
+          "!important"
+        ]
+      ]
+    },
+    {
+      "selector": ".diagram foreignObject",
+      "media": null,
+      "decls": [
+        [
+          "overflow",
+          "visible",
+          null
+        ]
+      ]
+    },
+    {
+      "selector": ".diagram .nodeLabel, .diagram .nodeLabel p",
+      "media": null,
+      "decls": [
+        [
+          "color",
+          "#e6edf7",
+          "!important"
+        ]
+      ]
+    },
+    {
+      "selector": ".diagram .node.default .nodeLabel, .diagram .statediagram-state .nodeLabel",
+      "media": null,
+      "decls": [
+        [
+          "color",
+          "#e6edf7",
+          "!important"
+        ]
+      ]
+    },
+    {
+      "selector": ".diagram .edgeLabel, .diagram .edgeLabel p, .diagram .edgeLabel span",
+      "media": null,
+      "decls": [
+        [
+          "color",
+          "#e6edf7",
+          "!important"
+        ],
+        [
+          "background",
+          "#0d1b2d",
+          "!important"
+        ]
+      ]
+    },
+    {
+      "selector": ".diagram .flowchart-link, .diagram .transition",
+      "media": null,
+      "decls": [
+        [
+          "stroke",
+          "#9cb0cf",
+          null
+        ]
+      ]
+    },
+    {
+      "selector": ".diagram p",
+      "media": null,
+      "decls": [
+        [
+          "color",
+          "inherit",
+          null
+        ],
+        [
+          "margin",
+          "0",
+          null
+        ]
+      ]
+    },
+    {
+      "selector": "details",
+      "media": null,
+      "decls": [
+        [
+          "border",
+          "1px solid var(--line)",
+          null
+        ],
+        [
+          "border-radius",
+          "8px",
+          null
+        ],
+        [
+          "padding",
+          "8px 14px",
+          null
+        ],
+        [
+          "margin",
+          "10px 0",
+          null
+        ],
+        [
+          "background",
+          "var(--panel)",
+          null
+        ]
+      ]
+    },
+    {
+      "selector": "summary",
+      "media": null,
+      "decls": [
+        [
+          "cursor",
+          "pointer",
+          null
+        ],
+        [
+          "font-weight",
+          "700",
+          null
+        ],
+        [
+          "color",
+          "var(--accent)",
+          null
+        ]
+      ]
+    },
+    {
+      "selector": ".tk-c",
+      "media": null,
+      "decls": [
+        [
+          "color",
+          "#7f93b3",
+          null
+        ],
+        [
+          "font-style",
+          "italic",
+          null
+        ]
+      ]
+    },
+    {
+      "selector": ".tk-s",
+      "media": null,
+      "decls": [
+        [
+          "color",
+          "#a5e3a0",
+          null
+        ]
+      ]
+    },
+    {
+      "selector": ".tk-k",
+      "media": null,
+      "decls": [
+        [
+          "color",
+          "#c792ff",
+          null
+        ],
+        [
+          "font-weight",
+          "500",
+          null
+        ]
+      ]
+    },
+    {
+      "selector": ".tk-n",
+      "media": null,
+      "decls": [
+        [
+          "color",
+          "#ffb86c",
+          null
+        ]
+      ]
+    },
+    {
+      "selector": ".tk-f",
+      "media": null,
+      "decls": [
+        [
+          "color",
+          "#7cc4ff",
+          null
+        ]
+      ]
+    },
+    {
+      "selector": ".tk-d",
+      "media": null,
+      "decls": [
+        [
+          "color",
+          "#ffd479",
+          null
+        ]
+      ]
+    },
+    {
+      "selector": ".tk-b",
+      "media": null,
+      "decls": [
+        [
+          "color",
+          "#79e0d0",
+          null
+        ]
+      ]
+    },
+    {
+      "selector": "footer",
+      "media": null,
+      "decls": [
+        [
+          "margin-top",
+          "50px",
+          null
+        ],
+        [
+          "color",
+          "var(--faint)",
+          null
+        ],
+        [
+          "font-size",
+          "13px",
+          null
+        ],
+        [
+          "border-top",
+          "1px solid var(--line)",
+          null
+        ],
+        [
+          "padding-top",
+          "14px",
+          null
+        ]
+      ]
+    },
+    {
+      "selector": ".sidebar",
+      "media": "(max-width: 900px)",
+      "decls": [
+        [
+          "transform",
+          "translateX(-100%)",
+          null
+        ],
+        [
+          "transition",
+          "0.2s",
+          null
+        ]
+      ]
+    },
+    {
+      "selector": ".sidebar.open",
+      "media": "(max-width: 900px)",
+      "decls": [
+        [
+          "transform",
+          "none",
+          null
+        ]
+      ]
+    },
+    {
+      "selector": ".toggle",
+      "media": "(max-width: 900px)",
+      "decls": [
+        [
+          "display",
+          "block",
+          null
+        ]
+      ]
+    },
+    {
+      "selector": ".main",
+      "media": "(max-width: 900px)",
+      "decls": [
+        [
+          "margin-left",
+          "0",
+          null
+        ],
+        [
+          "padding",
+          "60px 16px 60px",
+          null
+        ]
+      ]
+    },
+    {
+      "selector": ".hero h1",
+      "media": "(max-width: 900px)",
+      "decls": [
+        [
+          "font-size",
+          "22px",
+          null
+        ]
+      ]
+    },
+    {
+      "selector": ".meta div",
+      "media": "(max-width: 900px)",
+      "decls": [
+        [
+          "border",
+          "0",
+          null
+        ],
+        [
+          "margin-bottom",
+          "8px",
+          null
+        ]
+      ]
+    }
+  ],
+  "diagrams": [
+    {
+      "id": "d1",
+      "type": "flowchart",
+      "direction": "TB",
+      "source": "flowchart TB\n  P1[\"Part 1<br/>一般概念\"]\n  P2[\"Part 2<br/>テストプロセス\"]\n  P3[\"Part 3<br/>テスト文書化\"]\n  P4[\"Part 4<br/>テスト技法<br/>本ガイドの対象\"]\n  P5[\"Part 5<br/>キーワード駆動\"]\n  P1 -->|\"用語と概念\"| P2\n  P2 -->|\"TD1〜TD3を提供\"| P4\n  P4 -->|\"ケースを記述\"| P3\n  P3 -.->|\"自動化\"| P5\n  classDef focus fill:#2a3f73,stroke:#ffd479,color:#ffffff,stroke-width:2px\n  class P4 focus",
+      "description": "ISO/IEC/IEEE 29119シリーズにおけるPart 4の位置づけを示すフローチャート。Part 1（一般概念）が用語と概念をPart 2（テストプロセス）へ提供し、Part 2がTD1〜TD3をPart 4（テスト技法・本ガイドの対象）へ提供し、Part 4がケースを記述してPart 3（テスト文書化）へ渡し、Part 3から点線でPart 5（キーワード駆動）の自動化へつながる。"
+    },
+    {
+      "id": "d2",
+      "type": "flowchart",
+      "direction": "TD",
+      "source": "flowchart TD\n  T0[\"テスト完了基準<br/>（テスト戦略で決まる）\"] --> T1[\"TD1 テストモデル作成\"]\n  T1 --> T2[\"TD2 カバレッジアイテム特定\"]\n  T2 --> T3[\"TD3 テストケース導出\"]\n  T3 --> T4[\"TD4 テスト手順作成<br/>（Part 2の共通手順）\"]\n  T4 --> T5[\"テスト実行・カバレッジ測定\"]\n  T5 -->|\"目標未達\"| T2\n  T5 -->|\"目標達成\"| T6[\"完了\"]",
+      "description": "テスト設計・実装のTD1〜TD3とTD4および実行のフローチャート。テスト完了基準（テスト戦略で決まる）からTD1 テストモデル作成、TD2 カバレッジアイテム特定、TD3 テストケース導出、TD4 テスト手順作成（Part 2の共通手順）、テスト実行・カバレッジ測定へ進み、目標未達ならTD2へ戻り、目標達成で完了する。"
+    },
+    {
+      "id": "d3",
+      "type": "stateDiagram-v2",
+      "direction": "LR",
+      "source": "stateDiagram-v2\n  direction LR\n  [*] --> 下書き\n  下書き --> 注文済み: 注文確定\n  注文済み --> 出荷済み: 出荷処理\n  注文済み --> キャンセル: キャンセル\n  出荷済み --> 配達完了: 配達\n  出荷済み --> 返品中: 返品申請\n  返品中 --> 返品完了: 返品処理完了\n  配達完了 --> [*]\n  返品完了 --> [*]\n  キャンセル --> [*]",
+      "description": "注文ステータスの状態遷移図（左から右方向）。開始から下書きへ遷移し、下書きから注文確定で注文済みへ遷移。注文済みから出荷処理で出荷済み、キャンセルでキャンセルへ遷移。出荷済みから配達で配達完了、返品申請で返品中へ遷移。返品中から返品処理完了で返品完了へ遷移。配達完了・返品完了・キャンセルが終了へ至る。"
+    },
+    {
+      "id": "d4",
+      "type": "flowchart",
+      "direction": "TD",
+      "source": "flowchart TD\n  Q1{\"期待結果は<br/>仕様から決められる？\"}\n  Q1 -->|\"いいえ\"| M1[\"メタモルフィック<br/>ランダム／エラー推測\"]\n  Q1 -->|\"はい\"| Q2{\"入力に範囲・<br/>しきい値がある？\"}\n  Q2 -->|\"はい\"| M2[\"同値分割＋境界値分析\"]\n  Q2 -->|\"いいえ\"| Q3{\"条件の組合せで<br/>結果が変わる？\"}\n  Q3 -->|\"はい\"| M3[\"デシジョンテーブル<br/>原因結果グラフ\"]\n  Q3 -->|\"いいえ\"| Q4{\"状態によって<br/>挙動が変わる？\"}\n  Q4 -->|\"はい\"| M4[\"状態遷移テスト\"]\n  Q4 -->|\"いいえ\"| Q5{\"パラメータ数が<br/>多い？\"}\n  Q5 -->|\"はい\"| M5[\"組合せテスト<br/>ペアワイズ等\"]\n  Q5 -->|\"いいえ\"| M6[\"要件ベース／シナリオ\"]\n  M1 --> Z[\"コードがあれば構造ベースで<br/>抜けを確認\"]\n  M2 --> Z\n  M3 --> Z\n  M4 --> Z\n  M5 --> Z\n  M6 --> Z",
+      "description": "テスト技法の選び方を示す意思決定フローチャート。期待結果を仕様から決められるか（いいえならメタモルフィック・ランダム／エラー推測）、入力に範囲・しきい値があるか（はいなら同値分割＋境界値分析）、条件の組合せで結果が変わるか（はいならデシジョンテーブル・原因結果グラフ）、状態によって挙動が変わるか（はいなら状態遷移テスト）、パラメータ数が多いか（はいなら組合せテスト・ペアワイズ等、いいえなら要件ベース／シナリオ）を順に判定し、すべての分岐が最後に「コードがあれば構造ベースで抜けを確認」へ合流する。"
+    }
+  ],
+  "groups": {
+    "headings": {
+      "selector": "main h1, main h2, main h3, main h4",
+      "items": [
+        "<h1>\n                    ISO/IEC/IEEE 29119-4:2021<br>テスト技法 ― 初学者向けステップバイステップ解説\n                </h1>",
+        "<h2 class=\"sec\" id=\"s0\">Step 0: 規格の基本情報</h2>",
+        "<h3>定めていないこと（初学者が誤解しやすい点）</h3>",
+        "<h2 class=\"sec\" id=\"s1\">Step 1: 全体像をつかむ</h2>",
+        "<h3>1-1. 29119シリーズの中での位置づけ</h3>",
+        "<h3>1-2. 技法の3分類</h3>",
+        "<h3>1-3. 2021年版の主な変更点</h3>",
+        "<h2 class=\"sec\" id=\"s2\">Step 2: 技法に共通する3つの作業 TD1〜TD3</h2>",
+        "<h2 class=\"sec\" id=\"s3\">Step 3: 仕様ベース技法（12種類）</h2>",
+        "<h3>3-1. 同値分割と3-3. 境界値分析（年齢で料金が変わる例）</h3>",
+        "<h3>3-5. 組合せテスト（P-Vペア）</h3>",
+        "<h3>3-6. デシジョンテーブル（送料ルール）</h3>",
+        "<h3>3-8. 状態遷移テスト（注文ステータス）</h3>",
+        "<h3>3-4／3-7／3-9〜3-12. その他の技法</h3>",
+        "<h2 class=\"sec\" id=\"s4\">Step 4: 構造ベース技法（7種類）</h2>",
+        "<h3>テスト数の比較（上の例）</h3>",
+        "<h3>MCDCの具体例</h3>",
+        "<h2 class=\"sec\" id=\"s5\">Step 5: 経験ベース技法（1種類）</h2>",
+        "<h2 class=\"sec\" id=\"s6\">Step 6: テストカバレッジ測定（第6章）</h2>",
+        "<h2 class=\"sec\" id=\"s7\">Step 7: 技法の選び方</h2>",
+        "<h2 class=\"sec\" id=\"s8\">Step 8: 適合性（Conformance）の考え方</h2>",
+        "<h2 class=\"sec\" id=\"s9\">Step 9: 附属書の使い方</h2>",
+        "<h2 class=\"sec\" id=\"s10\">Step 10: 実務での注意点と批判的視点</h2>",
+        "<h2 class=\"sec\" id=\"ex\">演習問題</h2>",
+        "<h2 class=\"sec\" id=\"src\">参考ソースURL</h2>",
+        "<h3>A. 規格に関する情報</h3>",
+        "<h3>B. シリーズ全体の解説・批判（Wikipedia経由で確認、原文は未読）</h3>",
+        "<h3>C. 技法・カバレッジの理解に役立つ資料</h3>"
+      ]
+    },
+    "toc": {
+      "selector": "#sb a",
+      "items": [
+        "<a href=\"#s0\">Step 0 基本情報</a>",
+        "<a href=\"#s1\">Step 1 全体像</a>",
+        "<a href=\"#s2\">Step 2 TD1〜TD3</a>",
+        "<a href=\"#s3\">Step 3 仕様ベース</a>",
+        "<a href=\"#s4\">Step 4 構造ベース</a>",
+        "<a href=\"#s5\">Step 5 経験ベース</a>",
+        "<a href=\"#s6\">Step 6 カバレッジ測定</a>",
+        "<a href=\"#s7\">Step 7 技法の選び方</a>",
+        "<a href=\"#s8\">Step 8 適合性</a>",
+        "<a href=\"#s9\">Step 9 附属書</a>",
+        "<a href=\"#s10\">Step 10 実務の注意点</a>",
+        "<a href=\"#ex\">演習問題</a>",
+        "<a href=\"#src\">参考ソースURL</a>"
+      ]
+    },
+    "tables": {
+      "selector": "main table",
+      "items": [
+        "<table>\n                    <tbody><tr>\n                        <th>項目</th>\n                        <th>内容</th>\n                    </tr>\n                    <tr>\n                        <td>規格番号／タイトル</td>\n                        <td>\n                            ISO/IEC/IEEE 29119-4:2021 Software testing — Part 4: Test techniques\n                        </td>\n                    </tr>\n                    <tr>\n                        <td>版</td>\n                        <td>第2版（2015年版を置き換え。前版は Withdrawn）</td>\n                    </tr>\n                    <tr>\n                        <td>発行</td>\n                        <td>\n                            2021年10月（ISOページでは 2021-10-28、販売サイトにより1〜2日の差あり）\n                        </td>\n                    </tr>\n                    <tr>\n                        <td>ページ数／委員会</td>\n                        <td>135ページ／ISO/IEC JTC 1/SC 7</td>\n                    </tr>\n                    <tr>\n                        <td>ステータス</td>\n                        <td>\n                            Published（現行）。ライフサイクル段階\n                            90.20（定期見直し中）。改訂中・廃止の表示は確認できず\n                        </td>\n                    </tr>\n                    <tr>\n                        <td>ベース</td>\n                        <td>英国規格 BS 7925-2</td>\n                    </tr>\n                </tbody></table>",
+        "<table>\n                    <tbody><tr>\n                        <th>定めていないこと</th>\n                        <th>代わりに見る場所</th>\n                    </tr>\n                    <tr>\n                        <td>テストプロセス全体の進め方</td>\n                        <td>29119-2</td>\n                    </tr>\n                    <tr>\n                        <td>テストケースの書式・ID・優先度・トレーサビリティ</td>\n                        <td>29119-3</td>\n                    </tr>\n                    <tr>\n                        <td>探索的テストやモデルベーステストといった「実践」</td>\n                        <td>29119-1</td>\n                    </tr>\n                    <tr>\n                        <td>全技法の網羅（この技法集は網羅的ではないと明記）</td>\n                        <td>―</td>\n                    </tr>\n                </tbody></table>",
+        "<table>\n                    <tbody><tr>\n                        <th>分類</th>\n                        <th>設計の主な情報源</th>\n                        <th>別名</th>\n                    </tr>\n                    <tr>\n                        <td>仕様ベース</td>\n                        <td>要件、仕様書、モデル、ユーザーニーズ</td>\n                        <td>ブラックボックス</td>\n                    </tr>\n                    <tr>\n                        <td>構造ベース</td>\n                        <td>ソースコードやモデルの構造</td>\n                        <td>ホワイトボックス</td>\n                    </tr>\n                    <tr>\n                        <td>経験ベース</td>\n                        <td>テスターの知識と経験</td>\n                        <td>―</td>\n                    </tr>\n                </tbody></table>",
+        "<table>\n                    <tbody><tr>\n                        <th>用語</th>\n                        <th>意味</th>\n                        <th>たとえ：ラーメン屋の味チェック</th>\n                    </tr>\n                    <tr>\n                        <td>テストモデル</td>\n                        <td>\n                            注目したい性質を表した表現（要件文、同値クラス、状態遷移図、決定表、制御フローグラフなど）\n                        </td>\n                        <td>メニュー表</td>\n                    </tr>\n                    <tr>\n                        <td>カバレッジアイテム</td>\n                        <td>モデルの中で「テストで踏める」要素</td>\n                        <td>メニューの各行（醤油、味噌、塩）</td>\n                    </tr>\n                    <tr>\n                        <td>テストケース</td>\n                        <td>事前条件・入力・期待結果の組</td>\n                        <td>「醤油を注文してスープが熱いか確認する」1回の確認</td>\n                    </tr>\n                </tbody></table>",
+        "<table>\n                    <tbody><tr>\n                        <th>節</th>\n                        <th>技法</th>\n                        <th>カバレッジアイテム（典型）</th>\n                        <th>向いている場面</th>\n                    </tr>\n                    <tr>\n                        <td>5.2.1</td>\n                        <td>同値分割</td>\n                        <td>同値クラス</td>\n                        <td>入出力の値の整理</td>\n                    </tr>\n                    <tr>\n                        <td>5.2.2</td>\n                        <td>分類木法</td>\n                        <td>分類木のクラス</td>\n                        <td>観点が多く階層的</td>\n                    </tr>\n                    <tr>\n                        <td>5.2.3</td>\n                        <td>境界値分析</td>\n                        <td>境界値</td>\n                        <td>範囲・しきい値</td>\n                    </tr>\n                    <tr>\n                        <td>5.2.4</td>\n                        <td>構文テスト</td>\n                        <td>形式定義の要素</td>\n                        <td>入力形式がBNF等で書ける</td>\n                    </tr>\n                    <tr>\n                        <td>5.2.5</td>\n                        <td>組合せテスト</td>\n                        <td>P-Vペア等</td>\n                        <td>パラメータが多い</td>\n                    </tr>\n                    <tr>\n                        <td>5.2.6</td>\n                        <td>デシジョンテーブル</td>\n                        <td>決定規則</td>\n                        <td>条件の組合せで結果が変わる</td>\n                    </tr>\n                    <tr>\n                        <td>5.2.7</td>\n                        <td>原因結果グラフ</td>\n                        <td>グラフ上の決定規則</td>\n                        <td>条件の論理関係が複雑</td>\n                    </tr>\n                    <tr>\n                        <td>5.2.8</td>\n                        <td>状態遷移テスト</td>\n                        <td>状態・遷移</td>\n                        <td>状態で挙動が変わる</td>\n                    </tr>\n                    <tr>\n                        <td>5.2.9</td>\n                        <td>シナリオテスト</td>\n                        <td>相互作用の列</td>\n                        <td>エンドツーエンドの流れ</td>\n                    </tr>\n                    <tr>\n                        <td>5.2.10</td>\n                        <td>ランダムテスト</td>\n                        <td>なし</td>\n                        <td>手作業で網羅しにくい入力空間</td>\n                    </tr>\n                    <tr>\n                        <td>5.2.11</td>\n                        <td>メタモルフィックテスト</td>\n                        <td>既存テストと変換関係</td>\n                        <td>期待結果（オラクル）を決めにくい</td>\n                    </tr>\n                    <tr>\n                        <td>5.2.12</td>\n                        <td>要件ベーステスト</td>\n                        <td>原子的な要件</td>\n                        <td>要件の充足確認</td>\n                    </tr>\n                </tbody></table>",
+        "<table>\n                    <tbody><tr>\n                        <th>技法</th>\n                        <th>テスト値</th>\n                        <th>個数</th>\n                    </tr>\n                    <tr>\n                        <td>同値分割</td>\n                        <td>−5、6、30、80、200</td>\n                        <td>5</td>\n                    </tr>\n                    <tr>\n                        <td>境界値分析（2値）</td>\n                        <td>−1/0、12/13、64/65、120/121</td>\n                        <td>8</td>\n                    </tr>\n                </tbody></table>",
+        "<table>\n                    <tbody><tr>\n                        <th>技法</th>\n                        <th>内容</th>\n                        <th>テスト数</th>\n                    </tr>\n                    <tr>\n                        <td>全組合せ</td>\n                        <td>すべての組合せ</td>\n                        <td>最大（爆発しやすい）</td>\n                    </tr>\n                    <tr>\n                        <td>ペアワイズ</td>\n                        <td>任意の2パラメータの値の組をすべて網羅</td>\n                        <td>少ない</td>\n                    </tr>\n                    <tr>\n                        <td>各選択</td>\n                        <td>各値が少なくとも1回出る</td>\n                        <td>最小クラス</td>\n                    </tr>\n                    <tr>\n                        <td>基底選択</td>\n                        <td>標準値を基準に1パラメータずつ変える</td>\n                        <td>パラメータ数に比例</td>\n                    </tr>\n                </tbody></table>",
+        "<table>\n                    <tbody><tr>\n                        <th>条件・動作</th>\n                        <th>R1</th>\n                        <th>R2</th>\n                        <th>R3</th>\n                        <th>R4</th>\n                    </tr>\n                    <tr>\n                        <td>会員である</td>\n                        <td>Y</td>\n                        <td>Y</td>\n                        <td>N</td>\n                        <td>N</td>\n                    </tr>\n                    <tr>\n                        <td>購入額5,000円以上</td>\n                        <td>Y</td>\n                        <td>N</td>\n                        <td>Y</td>\n                        <td>N</td>\n                    </tr>\n                    <tr>\n                        <td><b>送料無料</b></td>\n                        <td>○</td>\n                        <td>×</td>\n                        <td>○</td>\n                        <td>×</td>\n                    </tr>\n                    <tr>\n                        <td><b>ポイント2倍</b></td>\n                        <td>○</td>\n                        <td>×</td>\n                        <td>×</td>\n                        <td>×</td>\n                    </tr>\n                </tbody></table>",
+        "<table>\n                    <tbody><tr>\n                        <th>カバレッジ基準</th>\n                        <th>アイテム</th>\n                        <th>この例での数</th>\n                    </tr>\n                    <tr>\n                        <td>すべての状態</td>\n                        <td>状態</td>\n                        <td>7</td>\n                    </tr>\n                    <tr>\n                        <td>0-switch</td>\n                        <td>実状態間の有効な単一遷移</td>\n                        <td>6（<code>[*]</code>との矢印は数えない）</td>\n                    </tr>\n                </tbody></table>",
+        "<table>\n                    <tbody><tr>\n                        <th>用語</th>\n                        <th>意味</th>\n                        <th>例</th>\n                    </tr>\n                    <tr>\n                        <td>条件</td>\n                        <td>論理演算子を含まない真偽式</td>\n                        <td>\n                            <code>is_admin</code>、<code>is_active</code>、<code>has_token</code>\n                        </td>\n                    </tr>\n                    <tr>\n                        <td>判定</td>\n                        <td>条件を論理演算子でつないだ式</td>\n                        <td><code>is_admin and (is_active or has_token)</code></td>\n                    </tr>\n                </tbody></table>",
+        "<table>\n                    <tbody><tr>\n                        <th>技法</th>\n                        <th>テスト数</th>\n                        <th>ひとこと</th>\n                    </tr>\n                    <tr>\n                        <td>判定テスト</td>\n                        <td>2</td>\n                        <td>真と偽の両方を出す</td>\n                    </tr>\n                    <tr>\n                        <td>分岐条件テスト</td>\n                        <td>4</td>\n                        <td>Pythonの短絡評価で評価されなかった条件は数えない</td>\n                    </tr>\n                    <tr>\n                        <td>MCDCテスト</td>\n                        <td>4（n+1）</td>\n                        <td>各条件が単独で判定結果を変えることを示す</td>\n                    </tr>\n                    <tr>\n                        <td>分岐条件組合せテスト</td>\n                        <td>8（2<sup>n</sup>）</td>\n                        <td>条件が増えると指数的に増える</td>\n                    </tr>\n                </tbody></table>",
+        "<table>\n                    <tbody><tr>\n                        <th>TC</th>\n                        <th>is_admin (A)</th>\n                        <th>is_active (B)</th>\n                        <th>has_token (C)</th>\n                        <th>結果</th>\n                    </tr>\n                    <tr>\n                        <td>M-1</td>\n                        <td>True</td>\n                        <td>True</td>\n                        <td>False</td>\n                        <td>True</td>\n                    </tr>\n                    <tr>\n                        <td>M-2</td>\n                        <td>False</td>\n                        <td>True</td>\n                        <td>False</td>\n                        <td>False</td>\n                    </tr>\n                    <tr>\n                        <td>M-3</td>\n                        <td>True</td>\n                        <td>False</td>\n                        <td>False</td>\n                        <td>False</td>\n                    </tr>\n                    <tr>\n                        <td>M-4</td>\n                        <td>True</td>\n                        <td>False</td>\n                        <td>True</td>\n                        <td>True</td>\n                    </tr>\n                </tbody></table>",
+        "<table>\n                    <tbody><tr>\n                        <th>種類</th>\n                        <th>例</th>\n                    </tr>\n                    <tr>\n                        <td>空・欠損</td>\n                        <td>空文字、null、未入力</td>\n                    </tr>\n                    <tr>\n                        <td>極端な長さ</td>\n                        <td>1文字、上限+1文字、10万文字</td>\n                    </tr>\n                    <tr>\n                        <td>特殊文字</td>\n                        <td>引用符、改行、絵文字、サロゲートペア</td>\n                    </tr>\n                    <tr>\n                        <td>日時</td>\n                        <td>うるう日、月末、タイムゾーン境界、サマータイム切替</td>\n                    </tr>\n                    <tr>\n                        <td>同時実行</td>\n                        <td>ダブルクリック、二重送信、同時更新</td>\n                    </tr>\n                </tbody></table>",
+        "<table>\n                    <tbody><tr>\n                        <th>良い使い方</th>\n                        <th>悪い使い方</th>\n                    </tr>\n                    <tr>\n                        <td>未テスト箇所を探す</td>\n                        <td>カバレッジ%を品質の証明にする</td>\n                    </tr>\n                    <tr>\n                        <td>技法の選択とセットで目標を決める</td>\n                        <td>全社一律のカバレッジ目標を置く</td>\n                    </tr>\n                    <tr>\n                        <td>重要な判定にだけ強い基準（MCDC等）を使う</td>\n                        <td>全コードに最強の基準を求める</td>\n                    </tr>\n                </tbody></table>",
+        "<table>\n                    <tbody><tr>\n                        <th>状況</th>\n                        <th>候補となる技法</th>\n                    </tr>\n                    <tr>\n                        <td>フォームの入力チェック</td>\n                        <td>同値分割、境界値分析、エラー推測</td>\n                    </tr>\n                    <tr>\n                        <td>料金計算・権限判定</td>\n                        <td>デシジョンテーブル、境界値分析、MCDC（重要な場合）</td>\n                    </tr>\n                    <tr>\n                        <td>ワークフロー・ステータス管理</td>\n                        <td>状態遷移、シナリオ</td>\n                    </tr>\n                    <tr>\n                        <td>設定項目が多い製品の互換性</td>\n                        <td>ペアワイズなどの組合せ</td>\n                    </tr>\n                    <tr>\n                        <td>ファイル・プロトコルの解析</td>\n                        <td>構文テスト</td>\n                    </tr>\n                    <tr>\n                        <td>機械学習・科学計算</td>\n                        <td>メタモルフィック、ランダム</td>\n                    </tr>\n                    <tr>\n                        <td>安全重視の組込みソフト</td>\n                        <td>MCDC、データフロー</td>\n                    </tr>\n                </tbody></table>",
+        "<table>\n                    <tbody><tr>\n                        <th>種類</th>\n                        <th>内容</th>\n                    </tr>\n                    <tr>\n                        <td>完全適合</td>\n                        <td>\n                            選んだ技法（空でない集合）について、第5章の技法と第6章の測定方法の<b>すべてのshall</b>を満たす\n                        </td>\n                    </tr>\n                    <tr>\n                        <td>調整適合</td>\n                        <td>\n                            一部だけでもよいが、<b>調整の理由を記録し、リスクを考慮し、関係者の合意を得る</b>\n                        </td>\n                    </tr>\n                </tbody></table>",
+        "<table>\n                    <tbody><tr>\n                        <th>附属書</th>\n                        <th>内容</th>\n                    </tr>\n                    <tr>\n                        <td>A</td>\n                        <td>品質特性とのマッピング</td>\n                    </tr>\n                    <tr>\n                        <td>B</td>\n                        <td>仕様ベース技法の適用ガイドと例（約50ページ。最重要）</td>\n                    </tr>\n                    <tr>\n                        <td>C／D</td>\n                        <td>構造ベース／経験ベース技法の適用ガイドと例</td>\n                    </tr>\n                    <tr>\n                        <td>E</td>\n                        <td>グレーボックス技法の例</td>\n                    </tr>\n                    <tr>\n                        <td>F</td>\n                        <td>テスト設計技法の有効性</td>\n                    </tr>\n                    <tr>\n                        <td>G</td>\n                        <td>BS 7925-2 との対応表</td>\n                    </tr>\n                    <tr>\n                        <td>H</td>\n                        <td>テストモデル（「テスト条件」から変更した理由）</td>\n                    </tr>\n                </tbody></table>",
+        "<table>\n                    <tbody><tr>\n                        <th>落とし穴</th>\n                        <th>対策</th>\n                    </tr>\n                    <tr>\n                        <td>技法名の暗記で満足する</td>\n                        <td>小さな仕様で実際にテストケースを導出する</td>\n                    </tr>\n                    <tr>\n                        <td>カバレッジ100%を品質の証明とみなす</td>\n                        <td>抜けの発見に使う。期待結果の正しさは別問題</td>\n                    </tr>\n                    <tr>\n                        <td>境界値を−1/+1で機械的に決める</td>\n                        <td>浮動小数点や日時は境界の定義と最小単位を先に決める</td>\n                    </tr>\n                    <tr>\n                        <td>無効な遷移を試さない</td>\n                        <td>状態表で「許されない遷移」も明示的にテストする</td>\n                    </tr>\n                    <tr>\n                        <td>MCDCをツール任せにする</td>\n                        <td>適格性評価済みのツールを使う</td>\n                    </tr>\n                    <tr>\n                        <td>組合せ爆発を放置する</td>\n                        <td>制約付きペアワイズで絞り、リスクに応じて強度を上げる</td>\n                    </tr>\n                </tbody></table>",
+        "<table>\n                    <tbody><tr>\n                        <th>内容</th>\n                        <th>URL</th>\n                    </tr>\n                    <tr>\n                        <td>ISO公式：29119-4:2021</td>\n                        <td>\n                            <a href=\"https://www.iso.org/standard/79430.html\">https://www.iso.org/standard/79430.html</a>\n                        </td>\n                    </tr>\n                    <tr>\n                        <td>前版 29119-4:2015（Withdrawn）</td>\n                        <td>\n                            <a href=\"https://www.iso.org/standard/60245.html\">https://www.iso.org/standard/60245.html</a>\n                        </td>\n                    </tr>\n                    <tr>\n                        <td>IEC Webstore</td>\n                        <td>\n                            <a href=\"https://webstore.iec.ch/publication/71836\">https://webstore.iec.ch/publication/71836</a>\n                        </td>\n                    </tr>\n                    <tr>\n                        <td>iTeh Standards（目次・序文・用語のサンプル）</td>\n                        <td>\n                            <a href=\"https://standards.iteh.ai/catalog/standards/iso/20536fd0-e74a-4b3c-8285-af54a8441204/iso-iec-ieee-29119-4-2021\">https://standards.iteh.ai/catalog/standards/iso/20536fd0-e74a-4b3c-8285-af54a8441204/iso-iec-ieee-29119-4-2021</a>\n                        </td>\n                    </tr>\n                    <tr>\n                        <td>BSI版プレビュー</td>\n                        <td>\n                            <a href=\"https://webstore.ansi.org/preview-pages/BSI/preview_30421243.pdf\">https://webstore.ansi.org/preview-pages/BSI/preview_30421243.pdf</a>\n                        </td>\n                    </tr>\n                    <tr>\n                        <td>SCC 規格データベース</td>\n                        <td>\n                            <a href=\"https://scc-ccn.ca/standardsdb/standards/2048855\">https://scc-ccn.ca/standardsdb/standards/2048855</a>\n                        </td>\n                    </tr>\n                </tbody></table>",
+        "<table>\n                    <tbody><tr>\n                        <th>内容</th>\n                        <th>URL</th>\n                    </tr>\n                    <tr>\n                        <td>Wikipedia: ISO/IEC 29119</td>\n                        <td>\n                            <a href=\"https://en.wikipedia.org/wiki/ISO/IEC_29119\">https://en.wikipedia.org/wiki/ISO/IEC_29119</a>\n                        </td>\n                    </tr>\n                    <tr>\n                        <td>James Bach: How Not to Standardize Testing</td>\n                        <td>\n                            <a href=\"http://www.satisfice.com/blog/archives/1464\">http://www.satisfice.com/blog/archives/1464</a>\n                        </td>\n                    </tr>\n                    <tr>\n                        <td>Cem Kaner: Please sign the Petition to Stop ISO 29119</td>\n                        <td>\n                            <a href=\"http://context-driven-testing.com/?p=91\">http://context-driven-testing.com/?p=91</a>\n                        </td>\n                    </tr>\n                    <tr>\n                        <td>Association for Software Testing: The ISO29119 debate</td>\n                        <td>\n                            <a href=\"https://www.associationforsoftwaretesting.org/2014/09/05/the-iso29119-debate/\">https://www.associationforsoftwaretesting.org/2014/09/05/the-iso29119-debate/</a>\n                        </td>\n                    </tr>\n                    <tr>\n                        <td>Stuart Reid ほか：Response to Stop 29119 Petition（アーカイブ）</td>\n                        <td>\n                            <a href=\"https://web.archive.org/web/20200216150848/http://www.softwaretestingstandard.org/29119petitionresponse.php\">https://web.archive.org/web/20200216150848/http://www.softwaretestingstandard.org/29119petitionresponse.php</a>\n                        </td>\n                    </tr>\n                </tbody></table>",
+        "<table>\n                    <tbody><tr>\n                        <th>内容</th>\n                        <th>URL</th>\n                    </tr>\n                    <tr>\n                        <td>Martin Fowler: Test Coverage</td>\n                        <td>\n                            <a href=\"https://martinfowler.com/bliki/TestCoverage.html\">https://martinfowler.com/bliki/TestCoverage.html</a>\n                        </td>\n                    </tr>\n                    <tr>\n                        <td>ThoughtWorks: Are Test Coverage Metrics Overrated?</td>\n                        <td>\n                            <a href=\"https://www.thoughtworks.com/insights/blog/are-test-coverage-metrics-overrated\">https://www.thoughtworks.com/insights/blog/are-test-coverage-metrics-overrated</a>\n                        </td>\n                    </tr>\n                    <tr>\n                        <td>NASA (Hayhurstほか): A Practical Tutorial on MC/DC</td>\n                        <td>\n                            <a href=\"https://shemesh.larc.nasa.gov/fm/papers/Hayhurst-2001-tm210876-MCDC.pdf\">https://shemesh.larc.nasa.gov/fm/papers/Hayhurst-2001-tm210876-MCDC.pdf</a>\n                        </td>\n                    </tr>\n                    <tr>\n                        <td>NASA NTRS 登録ページ</td>\n                        <td>\n                            <a href=\"https://ntrs.nasa.gov/citations/20010057789\">https://ntrs.nasa.gov/citations/20010057789</a>\n                        </td>\n                    </tr>\n                    <tr>\n                        <td>Wikipedia: Modified condition/decision coverage</td>\n                        <td>\n                            <a href=\"https://en.wikipedia.org/wiki/Modified_condition/decision_coverage\">https://en.wikipedia.org/wiki/Modified_condition/decision_coverage</a>\n                        </td>\n                    </tr>\n                    <tr>\n                        <td>ACCU 2023: Introduction to MC/DC</td>\n                        <td>\n                            <a href=\"https://www.accu.org/conf-docs/PDFs_2023/XModifiedconditiondecisioncoverageingcc.pdf\">https://www.accu.org/conf-docs/PDFs_2023/XModifiedconditiondecisioncoverageingcc.pdf</a>\n                        </td>\n                    </tr>\n                </tbody></table>"
+      ]
+    },
+    "diagrams": {
+      "selector": "main .diagram",
+      "items": [
+        "<div class=\"diagram\" id=\"d1\"></div>",
+        "<div class=\"diagram\" id=\"d2\"></div>",
+        "<div class=\"diagram\" id=\"d3\"></div>",
+        "<div class=\"diagram\" id=\"d4\"></div>"
+      ]
+    },
+    "codeBlocks": {
+      "selector": "main pre code",
+      "items": [
+        "<code class=\"language-python\">import pytest\n\ndef fare_category(age: int) -&gt; str:\n    if age &lt; 0 or age &gt; 120: return \"error\"\n    if age &lt;= 12: return \"child\"\n    if age &lt;= 64: return \"adult\"\n    return \"senior\"\n\n@pytest.mark.parametrize(\"age,expected\", [\n    (-1, \"error\"), (0, \"child\"), (12, \"child\"), (13, \"adult\"),\n    (64, \"adult\"), (65, \"senior\"), (120, \"senior\"), (121, \"error\"),\n])\ndef test_boundaries(age, expected):\n    assert fare_category(age) == expected</code>",
+        "<code class=\"language-python\">def grant_access(is_admin: bool, is_active: bool, has_token: bool) -&gt; bool:\n    if is_admin and (is_active or has_token):   # 判定（decision）\n        return True\n    return False</code>"
+      ]
+    },
+    "inlineCode": {
+      "selector": "main code:not(pre code)",
+      "items": [
+        "<code>[*]</code>",
+        "<code>is_admin</code>",
+        "<code>is_active</code>",
+        "<code>has_token</code>",
+        "<code>is_admin and (is_active or has_token)</code>",
+        "<code>y=0; if x&gt;0: y=1; return y</code>",
+        "<code>f(1)</code>",
+        "<code>A and B</code>"
+      ]
+    },
+    "callouts": {
+      "selector": "main .callout",
+      "items": [
+        "<div class=\"callout warn\">\n                <b class=\"t\">この文書の位置づけ</b>規格の有償本文は転載せず、公開されている目次・要旨・定義の概要と、著名な実務家・公的機関の資料をもとに、自分の言葉で再構成した学習ガイドです。厳密な「shall要求」や図表番号は必ず原典（<a href=\"https://www.iso.org/standard/79430.html\">ISO規格ページ</a>）で確認してください。例題は学習用の自作で、規格の例題ではありません。\n            </div>",
+        "<div class=\"callout warn\">\n                <b class=\"t\">文カバレッジの限界</b><code>y=0; if x&gt;0: y=1; return y</code> を\n                <code>f(1)</code> だけで試すと文カバレッジは100%ですが、if\n                が偽になる経路は未実施で分岐カバレッジは50%です。\n            </div>",
+        "<div class=\"callout warn\">\n                <b class=\"t\">適用上の注意</b>構文テスト・ランダムテスト・メタモルフィックテスト・エラー推測には、業界で合意された計算方法がありません。このうちランダムテストとエラー推測には、認識されたカバレッジアイテム自体がありません。これら4技法には上の式をそのまま当てはめないでください。\n            </div>",
+        "<div class=\"callout\">\n                <b class=\"t\">調査の限界</b>規格本文（技法ごとの厳密なshall要求、附属書の例題）は有償のため、公開されている目次・要旨・用語定義・序文・プレビューと一般的な技法知識をもとに構成しています。29119-4の技法そのものを論じた著名開発者のブログは見つけられませんでした。厳密な定義は原典で確認してください。\n            </div>"
+      ]
+    },
+    "details": {
+      "selector": "main details",
+      "items": [
+        "<details>\n                <summary>\n                    問題1　パスワード長が8〜64文字で有効。同値クラスと2値境界値のテスト値は？\n                </summary>\n                <p>\n                    無効（7以下）／有効（8〜64）／無効（65以上）の3クラス。境界値は 7、8、64、65\n                    の4個。\n                </p>\n            </details>",
+        "<details>\n                <summary>問題2　<code>A and B</code> のMCDCに必要な最小テスト数と1例は？</summary>\n                <p>\n                    n+1＝3ケース。(A,B)＝(T,T)→真、(F,T)→偽、(T,F)→偽。Aは1番目と2番目、Bは1番目と3番目のペアで独立影響を示せる。\n                </p>\n            </details>",
+        "<details>\n                <summary>\n                    問題3　正解の並びを決めにくい検索結果の並び替え機能に使える技法は？\n                </summary>\n                <p>\n                    メタモルフィックテスト（例：キーが一意なら入力順を入れ替えても結果は同じ。キーが重複すると同順位の並びが入力順に左右され得る）とランダムテストの組合せ。性質を使ったオラクルで判定する。\n                </p>\n            </details>",
+        "<details>\n                <summary>問題4　テストモデル・カバレッジアイテム・テストケースの関係は？</summary>\n                <p>\n                    テストモデルは対象の注目点を表した表現。その中の「踏める要素」がカバレッジアイテム。それを踏むように事前条件・入力・期待結果をまとめたものがテストケース。\n                </p>\n            </details>"
+      ]
+    },
+    "lists": {
+      "selector": "main ul, main ol",
+      "items": [
+        "<ul>\n                <li>\n                    <b>「テスト条件」を廃止し「テストモデル」を使う形に変更</b>。旧版で「テスト条件の意味と、そこからテストケースを導く方法が分かりにくい」というフィードバックがあったためです（詳細は附属書H）。\n                </li>\n            </ul>",
+        "<ul>\n                <li>\n                    <b>構文テスト</b>：入力形式をBNFで定義し、正しい例と「規則を1か所だけ破った例」を作る。書式の検証だけで、実在する日付かどうか（例：02-31）は別の技法で確認します。\n                </li>\n                <li>\n                    <b>シナリオテスト</b>：他システム（ユーザー含む）との相互作用の流れを、主・代替・例外シナリオで確認。同値分割の入力値を各ステップに使う組合せも可能。\n                </li>\n                <li>\n                    <b>ランダムテスト</b>：入力分布に従い無作為に入力を選ぶ。認識されたカバレッジアイテムはなく、期待結果の判定（オラクル）が課題。\n                </li>\n                <li>\n                    <b>メタモルフィックテスト</b>：「入力をこう変えれば出力はこう変わる」という関係で既存テストから新テストを作る。例：検索語に絞り込みを足すと件数は増えない。AI・MLのテストで注目されます。\n                </li>\n                <li>\n                    <b>要件ベーステスト</b>：要件をこれ以上分割できない原子的要件に分解し、それぞれにテストを作る。\n                </li>\n            </ul>",
+        "<ul>\n                <li>全技法を使う必要はない（例：境界値分析だけで適合を主張してもよい）。</li>\n                <li>組織は完全適合か調整適合かを明示しなければならない。</li>\n            </ul>",
+        "<ul>\n                <li>\n                    29119-4は<b>技法の辞書</b>であり、「必ずこの方法で」と命じるものではありません。技法集は網羅的でないと明記されています。\n                </li>\n                <li>\n                    2014年ごろ、James Bach、Cem Kaner、Association for Software Testing\n                    などから29119の撤回を求める声がありました（専門家間の合意不足、文書化偏重、コンテキスト駆動テストの排除、規定が細かすぎる、など）。Stuart\n                    Reid\n                    らは反論を公表しています。この批判は主に<b>シリーズ全体</b>（プロセスや文書化）に向けたもので、Part\n                    4の技法そのものへのものではありません。Wikipedia経由の要約で、各原文は未読です。\n                </li>\n                <li>\n                    初学者への助言：規格を「守るべき規則」ではなく「<b>共通語彙とチェックリスト</b>」として使う。\n                </li>\n            </ul>"
+      ]
+    },
+    "references": {
+      "selector": "main a[href^=\"http\"]",
+      "items": [
+        "<a href=\"https://www.iso.org/standard/79430.html\">ISO規格ページ</a>",
+        "<a href=\"https://www.iso.org/standard/79430.html\">https://www.iso.org/standard/79430.html</a>",
+        "<a href=\"https://www.iso.org/standard/60245.html\">https://www.iso.org/standard/60245.html</a>",
+        "<a href=\"https://webstore.iec.ch/publication/71836\">https://webstore.iec.ch/publication/71836</a>",
+        "<a href=\"https://standards.iteh.ai/catalog/standards/iso/20536fd0-e74a-4b3c-8285-af54a8441204/iso-iec-ieee-29119-4-2021\">https://standards.iteh.ai/catalog/standards/iso/20536fd0-e74a-4b3c-8285-af54a8441204/iso-iec-ieee-29119-4-2021</a>",
+        "<a href=\"https://webstore.ansi.org/preview-pages/BSI/preview_30421243.pdf\">https://webstore.ansi.org/preview-pages/BSI/preview_30421243.pdf</a>",
+        "<a href=\"https://scc-ccn.ca/standardsdb/standards/2048855\">https://scc-ccn.ca/standardsdb/standards/2048855</a>",
+        "<a href=\"https://en.wikipedia.org/wiki/ISO/IEC_29119\">https://en.wikipedia.org/wiki/ISO/IEC_29119</a>",
+        "<a href=\"http://www.satisfice.com/blog/archives/1464\">http://www.satisfice.com/blog/archives/1464</a>",
+        "<a href=\"http://context-driven-testing.com/?p=91\">http://context-driven-testing.com/?p=91</a>",
+        "<a href=\"https://www.associationforsoftwaretesting.org/2014/09/05/the-iso29119-debate/\">https://www.associationforsoftwaretesting.org/2014/09/05/the-iso29119-debate/</a>",
+        "<a href=\"https://web.archive.org/web/20200216150848/http://www.softwaretestingstandard.org/29119petitionresponse.php\">https://web.archive.org/web/20200216150848/http://www.softwaretestingstandard.org/29119petitionresponse.php</a>",
+        "<a href=\"https://martinfowler.com/bliki/TestCoverage.html\">https://martinfowler.com/bliki/TestCoverage.html</a>",
+        "<a href=\"https://www.thoughtworks.com/insights/blog/are-test-coverage-metrics-overrated\">https://www.thoughtworks.com/insights/blog/are-test-coverage-metrics-overrated</a>",
+        "<a href=\"https://shemesh.larc.nasa.gov/fm/papers/Hayhurst-2001-tm210876-MCDC.pdf\">https://shemesh.larc.nasa.gov/fm/papers/Hayhurst-2001-tm210876-MCDC.pdf</a>",
+        "<a href=\"https://ntrs.nasa.gov/citations/20010057789\">https://ntrs.nasa.gov/citations/20010057789</a>",
+        "<a href=\"https://en.wikipedia.org/wiki/Modified_condition/decision_coverage\">https://en.wikipedia.org/wiki/Modified_condition/decision_coverage</a>",
+        "<a href=\"https://www.accu.org/conf-docs/PDFs_2023/XModifiedconditiondecisioncoverageingcc.pdf\">https://www.accu.org/conf-docs/PDFs_2023/XModifiedconditiondecisioncoverageingcc.pdf</a>"
+      ]
+    }
+  }
+}

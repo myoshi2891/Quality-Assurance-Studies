@@ -11,6 +11,8 @@ description: >
 
 # QA_Studies HTML → Next.js Migration Workflow
 
+(最終更新日: 2026-12-27)
+
 ## Goal
 
 Provide the complete, ordered workflow for converting a standalone HTML page (with embedded `<style>`) into a fully integrated Next.js App Router page within the QA_Studies project. This skill extends the global `html-to-nextjs-migration` skill (JSX pitfalls) with project-specific CSS token mapping, file organization, and integration steps.
@@ -173,7 +175,7 @@ export default function PageName() {
 
 #### 5a. Update Header Navigation (Single Source of Truth)
 
-`components/Header.tsx` is driven by `lib/navigation.ts`. Add your new page entry to the `NAV_ITEMS` array in `lib/navigation.ts`:
+`components/Header.tsx` is driven by `lib/navigation.ts`. Add your new page entry to the `ALL_NAV_ITEMS` array in `lib/navigation.ts`:
 
 ```typescript
   { href: '/<page-slug>', label: 'ページ表示名', category: '<category>' },
@@ -205,6 +207,11 @@ To prevent CI/CD and test suite breakages, you must update the page count expect
      ] as const;
      export const EXPECTED_PAGE_COUNT = 25;
      ```
+
+3. **`tests/lib/navigation-e2e-sync.test.ts`**:
+   - Always update the total in `expect(EXPECTED_PAGE_COUNT).toBe(N)`.
+   - For a public page (`page.tsx`), also increment `PUBLISHED_ROUTE_COUNT`.
+   - For a development-only page (`page.dev.tsx`), leave `PUBLISHED_ROUTE_COUNT` unchanged. Register the path in `DEV_ONLY_HREFS` (`lib/guide-visibility.ts`) and increment the expected `DEV_ONLY_HREFS` length instead.
 
 #### 5c. Create Route Directory
 
