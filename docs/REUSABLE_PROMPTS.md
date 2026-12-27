@@ -224,6 +224,7 @@
 > 2. `e2e/pages.ts` の `PAGES` に同じ path と h1 の RegExp を追加し、`EXPECTED_PAGE_COUNT` を +1 する
 > 3. `tests/lib/navigation.test.ts` の件数アサーションとカテゴリ件数を更新する
 >    - `tests/lib/navigation-e2e-sync.test.ts` の総ルート数も更新し、公開ガイドなら `PUBLISHED_ROUTE_COUNT`、開発環境専用なら `DEV_ONLY_HREFS` の件数を +1 する
+>    - `books-practices` で最初の公開ガイドになる場合は、`tests/lib/navigation.test.ts` の公開カテゴリの期待値（`books-practices` を除外している `selectVisible` のテスト）も、同カテゴリを含む形へ更新する
 > 4. `bun test` で `tests/lib/navigation-e2e-sync.test.ts` がパスすることを確認する
 >
 > `components/Header.tsx` と `app/GuideIndex.tsx` は `NAV_ITEMS` から描画するため、直接編集は不要です。
