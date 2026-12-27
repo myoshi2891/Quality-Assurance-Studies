@@ -393,7 +393,7 @@
 .iso29119-4-page td,
 .iso29119-4-page tbody td {
     color: var(--text) !important;
-    font-size: 14px !important;
+    font-size: 1rem !important;
 }
 .iso29119-4-page td b,
 .iso29119-4-page td strong {
