@@ -1288,7 +1288,9 @@ HTML から移行した `<nav>` がページ内アンカーリンク + `Intersec
   テストの参照先と `tests/lib/navigation-e2e-sync.test.ts` の件数を合わせる
 - ISTQB シラバスを土台にするガイドは `lib/istqb-credits.ts` に出典を登録する。資格ガイドは slug の接頭辞で決まる。
   `tests/components/SourceCredit.test.tsx` が登録漏れを検知するのは `foundation` と `istqb-*` のカテゴリだけで、
-  他のカテゴリは出典がないことを期待する。他のカテゴリのガイドに出典を付けるときは、テストの対象（`SYLLABUS_BASED`）も広げる
+  他のカテゴリは出典がないことを期待する。他のカテゴリのガイドに出典を付けるときは、テストの対象（`SYLLABUS_BASED`）も広げる。
+  `foundation` か `istqb-*` にガイドを追加したら（`page.dev.tsx` も含む）、同テストの `SYLLABUS_BASED` の期待件数を増やす。
+  本文の左に目次の列があるガイドなら、`source credit offset` の `guides` の期待件数も増やす
 
 **ドロワーの構造（項目数に対してスケールする設計）:**
 

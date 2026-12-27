@@ -823,7 +823,9 @@ CT-GenAI学習ガイドの横スクロールは外側`.mermaid-container`に集�
   公開へ戻すときは一覧から 1 行削除して `page.tsx` へ改名し、テストの参照先と件数を合わせる
 - ISTQB シラバスを土台にするガイドは `lib/istqb-credits.ts` に出典を登録する。
   `tests/components/SourceCredit.test.tsx` が登録漏れを検知するのは `foundation` と `istqb-*` のカテゴリだけで、
-  他のカテゴリは出典がないことを期待する。他のカテゴリのガイドに出典を付けるときは、テストの対象（`SYLLABUS_BASED`）も広げる
+  他のカテゴリは出典がないことを期待する。他のカテゴリのガイドに出典を付けるときは、テストの対象（`SYLLABUS_BASED`）も広げる。
+  `foundation` か `istqb-*` にガイドを追加したら（`page.dev.tsx` も含む）、同テストの `SYLLABUS_BASED` の期待件数を増やす。
+  本文の左に目次の列があるガイドなら、`source credit offset` の `guides` の期待件数も増やす
 - ドロワーはガイド数に対してスケールするよう、検索ボックス + `<details>` アコーディオン方式。
   既定では現在ページのカテゴリのみ展開し、検索中は残ったカテゴリを全展開する
 - index（`/`）は ISTQB の認定レベルの階梯を情報構造として使う。ヒーローは階段で、段の縦位置が
