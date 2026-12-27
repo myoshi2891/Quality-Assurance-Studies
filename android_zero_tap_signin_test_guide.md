@@ -359,8 +359,9 @@ suspend fun clearOnSignOut(manager: CredentialManager, syncMarker: File) {
         Log.w("RestoreKey", markerError.javaClass.simpleName)
     }
 
-    // 1つでも失敗していたら呼び出し元へ伝え、必要に応じて再試行する。復元キーの削除失敗を最優先にする
-    val errors = listOfNotNull(restoreError, markerError, firstError)
+    // 1つでも失敗していたら呼び出し元へ伝える。復元キーの削除失敗を最優先にする
+    // IOExceptionになるのは、認証状態と復元キーは消せて、目印だけが残った場合に限る
+    val errors = listOfNotNull(restoreError, firstError, markerError)
     errors.firstOrNull()?.let { primary ->
         errors.drop(1).forEach { primary.addSuppressed(it) }
         throw primary
@@ -369,6 +370,17 @@ suspend fun clearOnSignOut(manager: CredentialManager, syncMarker: File) {
 ```
 
 `syncMarker` は `context.noBackupFilesDir`（＝バックアップされない保存場所）に置きます【公式】。
+
+失敗した後の再試行は、例外の型で分けます【提案】。
+
+- **`IOException`**: 認証状態と復元キーは削除済みで、残っているのは目印だけです。`clearOnSignOut()` は呼び直さず、目印のファイルだけを削除し直します
+- **`ClearCredentialException`**: 認証状態か復元キーが残っている可能性があります。次のログインを始める前に限り、`clearOnSignOut()` を呼び直します
+
+`clearCredentialState()` には、対象のアカウントやログアウトを指定できません。次のログインの後に再試行すると、新しいログインの認証状態と復元キーまで消えてしまいます。次の3点で防ぎます【提案】。
+
+1. ログアウトとログインの処理が同時に動かないようにします（同じ `Mutex` で囲むなど）
+2. 再試行が必要なことを `noBackupFilesDir` に記録し、次のログイン処理の最初に再試行します。記録がバックアップされると、新端末で復元した鍵を消すおそれがあるためです
+3. 再試行にまた失敗してもログインへ進む場合は、記録を破棄し、以後は再試行しません。ログイン後は、目印が残っていても復元キーを作成します。新しい復元キーが、端末に残った古い復元キーを上書きするためです【公式】
 
 ### 4.6 設定ファイル
 

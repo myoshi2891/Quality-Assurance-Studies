@@ -6047,8 +6047,9 @@
 <span class="w">        </span><span class="n">Log</span><span class="p">.</span><span class="na">w</span><span class="p">(</span><span class="s">"RestoreKey"</span><span class="p">,</span><span class="w"> </span><span class="n">markerError</span><span class="p">.</span><span class="na">javaClass</span><span class="p">.</span><span class="na">simpleName</span><span class="p">)</span>
 <span class="w">    </span><span class="p">}</span>
 
-<span class="w">    </span><span class="c1">// 1つでも失敗していたら呼び出し元へ伝え、必要に応じて再試行する。復元キーの削除失敗を最優先にする</span>
-<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">errors</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">listOfNotNull</span><span class="p">(</span><span class="n">restoreError</span><span class="p">,</span><span class="w"> </span><span class="n">markerError</span><span class="p">,</span><span class="w"> </span><span class="n">firstError</span><span class="p">)</span>
+<span class="w">    </span><span class="c1">// 1つでも失敗していたら呼び出し元へ伝える。復元キーの削除失敗を最優先にする</span>
+<span class="w">    </span><span class="c1">// IOExceptionになるのは、認証状態と復元キーは消せて、目印だけが残った場合に限る</span>
+<span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">errors</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">listOfNotNull</span><span class="p">(</span><span class="n">restoreError</span><span class="p">,</span><span class="w"> </span><span class="n">firstError</span><span class="p">,</span><span class="w"> </span><span class="n">markerError</span><span class="p">)</span>
 <span class="w">    </span><span class="n">errors</span><span class="p">.</span><span class="na">firstOrNull</span><span class="p">()</span><span class="o">?.</span><span class="na">let</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">primary</span><span class="w"> </span><span class="o">-&gt;</span>
 <span class="w">        </span><span class="n">errors</span><span class="p">.</span><span class="na">drop</span><span class="p">(</span><span class="m">1</span><span class="p">)</span><span class="p">.</span><span class="na">forEach</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">primary</span><span class="p">.</span><span class="na">addSuppressed</span><span class="p">(</span><span class="nb">it</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
 <span class="w">        </span><span class="k">throw</span><span class="w"> </span><span class="n">primary</span>
@@ -6062,6 +6063,17 @@
                             >公式</span
                         >。
                     </p>
+                    <p>失敗した後の再試行は、例外の型で分けます<span class="tag tag-proposal">提案</span>。</p>
+                    <ul>
+                        <li><strong><code>IOException</code></strong>: 認証状態と復元キーは削除済みで、残っているのは目印だけです。<code>clearOnSignOut()</code> は呼び直さず、目印のファイルだけを削除し直します</li>
+                        <li><strong><code>ClearCredentialException</code></strong>: 認証状態か復元キーが残っている可能性があります。次のログインを始める前に限り、<code>clearOnSignOut()</code> を呼び直します</li>
+                    </ul>
+                    <p><code>clearCredentialState()</code> には、対象のアカウントやログアウトを指定できません。次のログインの後に再試行すると、新しいログインの認証状態と復元キーまで消えてしまいます。次の3点で防ぎます<span class="tag tag-proposal">提案</span>。</p>
+                    <ol type="1">
+                        <li>ログアウトとログインの処理が同時に動かないようにします（同じ <code>Mutex</code> で囲むなど）</li>
+                        <li>再試行が必要なことを <code>noBackupFilesDir</code> に記録し、次のログイン処理の最初に再試行します。記録がバックアップされると、新端末で復元した鍵を消すおそれがあるためです</li>
+                        <li>再試行にまた失敗してもログインへ進む場合は、記録を破棄し、以後は再試行しません。ログイン後は、目印が残っていても復元キーを作成します。新しい復元キーが、端末に残った古い復元キーを上書きするためです<span class="tag tag-official">公式</span></li>
+                    </ol>
                     <h3 id="s4-6">4.6 設定ファイル</h3>
                     <p>
                         Tier 1を使う場合の例です。既存の独自
