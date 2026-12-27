@@ -1,6 +1,6 @@
 # Migration Progress
 
-Updated 2026-12-26
+Updated 2026-12-27
 
 HTML → Next.js App Router 移行の進行状況。セッション終了前に必ず更新すること。
 更新手順は `.claude/rules/migration-progress-sync.md` を参照。
@@ -684,11 +684,11 @@ HTML → Next.js App Router 移行の進行状況。セッション終了前に�
 
 | フィールド | 値 |
 |---|---|
-| 更新日 | Updated 2026-12-26 |
-| 最新 HEAD | `d0cda4e2` |
-| 最新コミット内容 | `fix(build): refuse malformed route manifests on public starts` |
+| 更新日 | Updated 2026-12-27 |
+| 最新 HEAD | `048fb210` |
+| 最新コミット内容 | `docs(prompts): cover the public category check for the first public book guide` |
 | 次の作業 | `dev` の push、PR の CI（ビルドと公開ルートの検査）の確認、マージ後の本番デプロイで公開 106 ルートになったことの確認（ユーザー担当）。`/iso-29119-4-test-techniques-guide` の目視確認（ユーザー担当）。 |
-| ビルド状態 | 全体 15,528 件（258 ファイル）中 15,526 件が成功（残 2 件は `tests/font-display-optional.test.ts` の既存 `@fontsource/source-serif-4` 差分）。全体 ESLint、Markdown lint、PII スキャンが成功。本番ビルドは未実施で、CI の Build と `scripts/verify-public-build.mjs` で確認する。 |
+| ビルド状態 | 全体 15,562 件（258 ファイル）中 15,559 件が成功（残 3 件は `tests/font-display-optional.test.ts` の既存 `@fontsource/source-serif-4` 差分 2 件と、5 秒の制限時間を超えた `tests/rules/no-absolute-paths.test.ts` の 1 件。後者は制限を 30 秒にすると成功）。全体 ESLint、Markdown lint、PII スキャンが成功。本番ビルドは未実施で、CI の Build と `scripts/verify-public-build.mjs` で確認する。 |
 
 ## 2026-10-25: Testing Computer Software入門ガイドの移行
 
