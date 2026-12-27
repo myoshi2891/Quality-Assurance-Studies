@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Updated 2026-12-26
+Updated 2026-12-27
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
@@ -1157,6 +1157,7 @@ Next.js App Router 構成:
 - `tests/iso-19770-1-guide/` — 原本照合・操作・hydration・登録・アーカイブ283件
 - `e2e/iso-19770-1-layout.e2e.ts` — 原本CSS・実SVG・回答・アンカー34件（`--project=iso-19770-1`）
 - `app/iso-19770-5-guide/page.tsx` / `iso-19770-5-guide.css` — ITAM用語ガイドの構成と原本スタイル。`Hero.tsx`・`Section0.tsx`〜`Section12.tsx`・`Footer.tsx`で本文を分割し、`NavBar.tsx`で目次と背景操作、`Checklist.tsx`で8項目の進捗、`diagrams.ts`で9図を管理。
+- `app/iso-29119-4-test-techniques-guide/page.tsx` / `guide.css` — ISO/IEC/IEEE 29119-4:2021 テスト技法ガイドの構成と原本スタイル。`Section00.tsx`〜`Section13.tsx`で本文を分割し、`NavBar.tsx`・`toc.ts`で目次13リンク、`Diagram.tsx`・`diagrams.ts`で4図、`PythonCodeBlock.tsx`でPythonコード3例を管理。
 - `app/iso-29119-1-2022-guide/iso-29119-1-2022-guide.css` — 元CSSルール、レスポンシブ条件、共有CSS干渉リセット
 - `app/iso-29119-1-2022-guide/NavBar.tsx` — 階層目次69リンク、`scroll` イベント + `getBoundingClientRect()` によるアクティブ節追従、モバイルトグル対応のスティッキー目次
 - `app/iso-29119-1-2022-guide/diagrams.ts` — 元19図のソースとMermaid構文設定
