@@ -6068,12 +6068,14 @@
                         <li><strong><code>IOException</code></strong>: 認証状態と復元キーは削除済みで、残っているのは目印だけです。<code>clearOnSignOut()</code> は呼び直さず、目印のファイルだけを削除し直します</li>
                         <li><strong><code>ClearCredentialException</code></strong>: 認証状態か復元キーが残っている可能性があります。次のログインを始める前に限り、<code>clearOnSignOut()</code> を呼び直します</li>
                     </ul>
-                    <p><code>clearCredentialState()</code> には、対象のアカウントやログアウトを指定できません。次のログインの後に再試行すると、新しいログインの認証状態と復元キーまで消えてしまいます。次の3点で防ぎます<span class="tag tag-proposal">提案</span>。</p>
+                    <p><code>clearCredentialState()</code> には、対象のアカウントやログアウトを指定できません。次のログインの後に再試行すると、新しいログインの認証状態と復元キーまで消えてしまいます。これを防ぎながら、古い復元キーも残さないように、次の4点を守ります<span class="tag tag-proposal">提案</span>。</p>
                     <ol type="1">
                         <li>ログアウトとログインの処理が同時に動かないようにします（同じ <code>Mutex</code> で囲むなど）</li>
-                        <li>再試行が必要なことを <code>noBackupFilesDir</code> に記録し、次のログイン処理の最初に再試行します。記録がバックアップされると、新端末で復元した鍵を消すおそれがあるためです</li>
-                        <li>再試行にまた失敗してもログインへ進む場合は、記録を破棄し、以後は再試行しません。ログイン後は、目印が残っていても復元キーを作成します。新しい復元キーが、端末に残った古い復元キーを上書きするためです<span class="tag tag-official">公式</span></li>
+                        <li>再試行が必要なことを <code>noBackupFilesDir</code> に記録し、次のログインや起動時の復元（Tier 2）より先に再試行します。削除できるまでは、Tier 2で復元しません。古い復元キーで、ログアウト前の状態に戻るためです。記録をバックアップしないのは、新端末で復元した鍵を消さないためです</li>
+                        <li>再試行にまた失敗してもログインへ進む場合は、記録を残します。ログイン後は <code>clearOnSignOut()</code> を呼ばず、目印が残っていても復元キーを作成します。成功すれば、端末の古い復元キーは上書きされます<span class="tag tag-official">公式</span>。失敗すると古い復元キーが残るため<span class="tag tag-official">公式</span>、次の起動で作成をやり直します</li>
+                        <li>記録を破棄するのは、削除の再試行に成功したとき、新しい復元キーの作成に成功したとき、サーバーで古い <code>credId</code> を無効にしたときのいずれかです</li>
                     </ol>
+                    <p>記録は新端末へ移りません。また、上書きしても、クラウド側の更新は次の定期同期まで遅れます<span class="tag tag-official">公式</span>。古い復元キーのまま移行された場合に復元を止められるのは、サーバー側だけです。古い <code>credId</code> を無効にする時期は、7.4節の猶予期間とあわせて決めてください<span class="tag tag-proposal">提案</span>。</p>
                     <h3 id="s4-6">4.6 設定ファイル</h3>
                     <p>
                         Tier 1を使う場合の例です。既存の独自
