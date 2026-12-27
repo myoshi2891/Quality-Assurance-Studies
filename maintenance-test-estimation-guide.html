@@ -572,7 +572,7 @@
                 width: 26px;
                 height: 26px;
                 margin-top: 3px;
-                border: 2px solid var(--color-border-primary);
+                border: 2px solid var(--accent);
                 border-radius: 7px;
                 display: inline-flex;
                 align-items: center;
@@ -5256,6 +5256,7 @@ D --> E["Lv5 回帰テスト選択の最適化と AI 活用の係数化"]`,
                 function activateSection(id) {
                     groups.forEach(function (g) {
                         var on = g.getAttribute('data-target') === id;
+                        if (g.classList.contains('active') === on) return;
                         g.classList.toggle('active', on);
                         if (on) {
                             var l = g.querySelector('.nav-link');
@@ -5268,24 +5269,49 @@ D --> E["Lv5 回帰テスト選択の最適化と AI 活用の係数化"]`,
                         a.classList.toggle('active', a.getAttribute('data-target') === id);
                     });
                 }
+                var sections = Array.prototype.slice.call(document.querySelectorAll('section[id]'));
+                var subheads = Array.prototype.slice.call(
+                    document.querySelectorAll('section h3[id]'),
+                );
+                var observers = [];
+                // 見出しは上端から scroll-margin-top（24px）の位置へ着地するため、低い画面でも着地点を含む高さにする
+                function readingLine() {
+                    return Math.round(Math.min(Math.max(window.innerHeight * 0.15, 64), 120));
+                }
+                function lastAbove(items, line) {
+                    return items
+                        .filter(function (el) {
+                            return el.getBoundingClientRect().top <= line;
+                        })
+                        .pop();
+                }
+                function updateActive() {
+                    var line = readingLine();
+                    var section = lastAbove(sections, line) || sections[0];
+                    var sub = lastAbove(subheads, line);
+                    activateSection(section.id);
+                    activateSub(sub && section.contains(sub) ? sub.id : null);
+                }
+                function observeHeadings() {
+                    observers.forEach(function (io) {
+                        io.disconnect();
+                    });
+                    // 上側は文書全体まで広げる。帯を飛び越えるジャンプでも、境界の通過が必ず通知される
+                    var opts = {
+                        rootMargin:
+                            '1000000px 0px ' + (readingLine() - window.innerHeight) + 'px 0px',
+                    };
+                    observers = [sections, subheads].map(function (items) {
+                        var io = new IntersectionObserver(updateActive, opts);
+                        items.forEach(function (el) {
+                            io.observe(el);
+                        });
+                        return io;
+                    });
+                }
                 if ('IntersectionObserver' in window) {
-                    var opts = { rootMargin: '-20% 0px -70% 0px' };
-                    var ioSec = new IntersectionObserver(function (entries) {
-                        entries.forEach(function (en) {
-                            if (en.isIntersecting) activateSection(en.target.id);
-                        });
-                    }, opts);
-                    document.querySelectorAll('section[id]').forEach(function (s) {
-                        ioSec.observe(s);
-                    });
-                    var ioSub = new IntersectionObserver(function (entries) {
-                        entries.forEach(function (en) {
-                            if (en.isIntersecting) activateSub(en.target.id);
-                        });
-                    }, opts);
-                    document.querySelectorAll('section h3[id]').forEach(function (h) {
-                        ioSub.observe(h);
-                    });
+                    observeHeadings();
+                    window.addEventListener('resize', observeHeadings);
                 }
                 if (groups.length) activateSection(groups[0].getAttribute('data-target'));
 
