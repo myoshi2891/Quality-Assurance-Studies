@@ -72,7 +72,8 @@ describe('Playwright config registry', () => {
 
   // CI 以外では起動済みのサーバーを再利用し、上の GUIDE_SCOPE が適用されないため、開始前に公開範囲を確かめる
   describe('scope check for a reused server', () => {
-    const runGlobalSetup = async (status: number): Promise<void> => {
+    // status は開発環境専用のガイドへの応答、scope はテスト側の公開範囲（lib/navigation.ts の件数を決める）
+    const runGlobalSetup = async (status: number, scope?: 'public'): Promise<void> => {
       if (typeof serverConfig.globalSetup !== 'string') throw new Error('globalSetup は 1 件のパスで定義する');
       const loaded: { default: (config: unknown) => Promise<void> } = await import(join(ROOT, serverConfig.globalSetup));
       // happy-dom は Response と fetch を置き換えるため、node:http と Bun.fetch で実際に通信する
@@ -83,11 +84,16 @@ describe('Playwright config registry', () => {
       const address = server.address();
       if (address === null || typeof address === 'string') throw new Error('スタブのポートを取得できません');
       const original = globalThis.fetch;
+      const originalScope = process.env.NEXT_PUBLIC_GUIDE_SCOPE;
       globalThis.fetch = Bun.fetch;
+      if (scope === undefined) delete process.env.NEXT_PUBLIC_GUIDE_SCOPE;
+      else process.env.NEXT_PUBLIC_GUIDE_SCOPE = scope;
       try {
         await loaded.default({ projects: [{ use: { baseURL: `http://127.0.0.1:${address.port}` } }] });
       } finally {
         globalThis.fetch = original;
+        if (originalScope === undefined) delete process.env.NEXT_PUBLIC_GUIDE_SCOPE;
+        else process.env.NEXT_PUBLIC_GUIDE_SCOPE = originalScope;
         server.closeAllConnections();
         server.close();
       }
@@ -101,6 +107,17 @@ describe('Playwright config registry', () => {
       const failure = await runGlobalSetup(404).then(() => '', String);
       expect(failure).toContain('GUIDE_SCOPE=all');
       expect(failure).toContain('404');
+    });
+
+    // library は件数を公開範囲から求めるため、テスト側も public なら公開用の成果物をそのまま検証できる
+    it('accepts a public-scope server when the tests also use the public scope', async () => {
+      await runGlobalSetup(404, 'public');
+    });
+
+    it('rejects an all-guide server when the tests use the public scope', async () => {
+      const failure = await runGlobalSetup(200, 'public').then(() => '', String);
+      expect(failure).toContain('NEXT_PUBLIC_GUIDE_SCOPE=public');
+      expect(failure).toContain('200');
     });
   });
 
