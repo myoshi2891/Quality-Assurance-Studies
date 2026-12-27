@@ -60,7 +60,8 @@ export default function nextConfig(phase: string): NextConfig {
   // 全画面のビルドを公開用の成果物と分け、後の next start が開発環境専用のガイドを配信しないようにする。
   // build と start の両方がこの設定を読むため、同じ GUIDE_SCOPE なら同じ出力先になる。
   const isFullBuild = scope === "all" && phase !== PHASE_DEVELOPMENT_SERVER;
-  const distDir = isFullBuild ? ".next/all" : ".next";
+  // next build は自分の出力先を消してから書き出すため、.next の中には置かず、互いの成果物を消さないようにする。
+  const distDir = isFullBuild ? ".next-all" : ".next";
   // ビルドでは検査しない。古い成果物が残っていても、再ビルドで置き換えられるようにする。
   if (scope === "public" && phase === PHASE_PRODUCTION_SERVER) assertPublicArtifact(distDir);
   return {
