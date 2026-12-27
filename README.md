@@ -1,6 +1,6 @@
 # ソフトウェアテスト実施概要
 
-最終更新日: 2026-11-15
+最終更新日: 2026-12-28
 
 本プロジェクトにおいて、システムの品質（正しく動くか・快適に使えるか）を担保するために実施するテスト項目の概要と目的を以下に定義します。
 
@@ -311,4 +311,6 @@ Mermaidの左右スクロールは、`bunx playwright test --config=playwright.l
 
 ## ホームとグローバルメニューの検証
 
-`bunx playwright test --project=library` は320・390・768・1440pxの検索・カテゴリ絞り込み・メニュー操作とアクセシビリティを検証します。`playwright.config.ts`の本番サーバー（127.0.0.1:3000）を再利用し、未起動ならビルドして起動します。設計・ガイド追加時の反映範囲は [ホーム・メニュー設計](docs/LIBRARY_DESIGN.md) を参照してください。
+`bunx playwright test --project=library` は320・390・768・1440pxの検索・カテゴリ絞り込み・メニュー操作とアクセシビリティを検証します。`playwright.config.ts`の本番サーバー（127.0.0.1:3000）を再利用し、未起動なら全ガイドをビルドして起動します。設計・ガイド追加時の反映範囲は [ホーム・メニュー設計](docs/LIBRARY_DESIGN.md) を参照してください。
+
+公開用の成果物を検証する場合は、`bun run build && bun run start` で起動してから `NEXT_PUBLIC_GUIDE_SCOPE=public bunx playwright test --project=library` を実行します。公開範囲で実行できるのは `library` だけです。接続先とテスト側の公開範囲が異なる場合は、開始前に理由を示して中止します。
