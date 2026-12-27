@@ -471,6 +471,7 @@
     display: none;
 }
 .iso29119-4-page .tw:focus-visible,
+.iso29119-4-page pre:focus-visible,
 .iso29119-4-page .diagram:focus-visible,
 .iso29119-4-page a:focus-visible,
 .iso29119-4-page button:focus-visible,

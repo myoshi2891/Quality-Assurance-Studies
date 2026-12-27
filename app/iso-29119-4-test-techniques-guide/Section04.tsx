@@ -138,7 +138,7 @@ export default function Section04() {
                     </tbody>
                 </table>
             </div>
-            <PythonCodeBlock code={FARE_CODE} />
+            <PythonCodeBlock code={FARE_CODE} label="年齢別運賃のテストコード例" />
             <p>3値流儀（境界とその両隣）を使う場合は、どの流儀にするかを組織で決めておきます。</p>
 
             <h3>3-5. 組合せテスト（P-Vペア）</h3>
