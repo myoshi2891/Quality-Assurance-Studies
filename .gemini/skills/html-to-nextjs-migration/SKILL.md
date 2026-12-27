@@ -11,7 +11,7 @@ description: >
 
 # QA_Studies HTML → Next.js Migration Workflow
 
-(最終更新日: 2026-12-26)
+(最終更新日: 2026-12-27)
 
 ## Goal
 
@@ -207,6 +207,11 @@ To prevent CI/CD and test suite breakages, you must update the page count expect
      ] as const;
      export const EXPECTED_PAGE_COUNT = 25;
      ```
+
+3. **`tests/lib/navigation-e2e-sync.test.ts`**:
+   - Always update the total in `expect(EXPECTED_PAGE_COUNT).toBe(N)`.
+   - For a public page (`page.tsx`), also increment `PUBLISHED_ROUTE_COUNT`.
+   - For a development-only page (`page.dev.tsx`), leave `PUBLISHED_ROUTE_COUNT` unchanged. Register the path in `DEV_ONLY_HREFS` (`lib/guide-visibility.ts`) and increment the expected `DEV_ONLY_HREFS` length instead.
 
 #### 5c. Create Route Directory
 
