@@ -613,7 +613,7 @@ GUIDE_SCOPE=public bun run dev # 本番と同じ公開範囲（106 ルート）�
 bun run build        # 本番ビルド（.next/ へ出力）
 bun start            # ビルド成果物をプロダクションモードで起動（開発環境専用のガイドを含む成果物は拒否）
 bun run lint         # ESLint 実行
-bun test             # ユニットテスト (2026-12-26: 258 ファイル・15528 tests)
+bun test             # ユニットテスト (2026-12-27: 258 ファイル・15562 tests)
 ```
 
 ### E2E テスト (Playwright)
