@@ -957,6 +957,7 @@ GoogleのNiharika Arora氏と、UberのThomás Oliveira Horta氏による[Androi
 | 9 | [Restore Credentials API, Explained From Zero](https://medium.com/@lucf15/androids-restore-credentials-api-explained-from-zero-549fbbee35ae) | Luca Fioravanti氏、個人開発者 | 補足の解説 |
 | 10 | [RestoreCredentialsDemo](https://github.com/lucf15/RestoreCredentialsDemo) | Luca Fioravanti氏 | 学習用デモ。本番利用前に内容の確認が必要 |
 | 11 | [bmgr](https://developer.android.com/tools/bmgr) | Android Developers | コマンドの制約 |
+| 12 | [Auto Backup](https://developer.android.com/identity/data/autobackup) | Android Developers | 端末間転送とクラウドから除外する設定 |
 
 ### 情報の更新に関する注意
 
