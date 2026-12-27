@@ -1,7 +1,8 @@
 /*
   シラバスの出典表示（SourceCredit）。
   ガイドの多くは左端に固定目次（最大 320px）を持つため、固定目次が出る幅では左に余白をとり、
-  文字が目次の下に隠れないようにする。
+  文字が目次の下に隠れないようにする。目次が並ぶ幅は多くのガイドで 901px 以上のため、これを既定とし、
+  境界が違うガイドは末尾で個別に合わせる（tests/components/SourceCredit.test.tsx が各ガイドの CSS と照合する）。
 */
 .source-credit {
     padding: 1.5rem 1.25rem 2rem;
@@ -47,5 +48,51 @@
     .source-credit {
         padding-left: 352px;
         padding-right: 2rem;
+    }
+}
+
+/* 900px 以下でも目次が左に並ぶガイド */
+@media (min-width: 861px) and (max-width: 900px) {
+    .ctal-tae-ch5-page ~ .source-credit {
+        padding-left: 352px;
+        padding-right: 2rem;
+    }
+}
+@media (min-width: 881px) and (max-width: 900px) {
+    .ct-genai-study-page ~ .source-credit {
+        padding-left: 352px;
+        padding-right: 2rem;
+    }
+}
+
+/* 901px 以上でも、目次が隠れるか本文の上に積まれるガイド */
+@media (max-width: 960px) {
+    .ctal-tm-ch1-page ~ .source-credit {
+        padding-left: 1.25rem;
+        padding-right: 1.25rem;
+    }
+}
+@media (max-width: 980px) {
+    .ctfl-v4-ch6-page ~ .source-credit,
+    .ctal-tae-ch3-page ~ .source-credit,
+    .ctal-tae-ch4-page ~ .source-credit,
+    .ctal-ta-ch3-page ~ .source-credit,
+    .ctal-tm-ch3-page ~ .source-credit,
+    .ct-genai-chapter4-page ~ .source-credit {
+        padding-left: 1.25rem;
+        padding-right: 1.25rem;
+    }
+}
+@media (max-width: 1023px) {
+    .ctal-ta-ch5-page ~ .source-credit {
+        padding-left: 1.25rem;
+        padding-right: 1.25rem;
+    }
+}
+@media (max-width: 1024px) {
+    .istqb-ctfl-v4-chapter2-page ~ .source-credit,
+    .ctfl-at-ch2-page ~ .source-credit {
+        padding-left: 1.25rem;
+        padding-right: 1.25rem;
     }
 }
