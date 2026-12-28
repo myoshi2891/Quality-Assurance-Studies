@@ -264,7 +264,7 @@ interface RestoreServer {
 interface SyncMarker {
     fun exists(): Boolean
     fun set()
-    fun delete()
+    fun delete()  // 消せずに残った場合は例外を投げる
 }
 
 enum class RestoreOutcome { SIGNED_IN, NO_KEY, REJECTED, TRANSIENT_FAILURE }
@@ -279,7 +279,8 @@ class RestoreKeyRepository(
         // 削除に失敗した古い鍵を先に片付け、ログアウト済みの鍵が残るのを防ぐ
         if (pendingClear.exists()) retryClear()
         // 毎回の起動で作り直さない。無駄な通信と鍵の上書きを避けるため
-        if (synced.exists()) return
+        // 削除が未完了なら synced は古い鍵のものなので、信用せずに作り直す
+        if (synced.exists() && !pendingClear.exists()) return
 
         val options = server.creationOptions()
         val response = try {
@@ -304,6 +305,7 @@ class RestoreKeyRepository(
             when (server.verify(assertion)) {
                 VerifyResult.SIGNED_IN -> RestoreOutcome.SIGNED_IN
                 VerifyResult.REJECTED -> {
+                    synced.delete()  // 残すと、次の手動ログインで新しい鍵が作られない
                     gateway.clearRestoreKey()  // 失効済みの鍵で再試行し続けない
                     RestoreOutcome.REJECTED
                 }
@@ -317,7 +319,6 @@ class RestoreKeyRepository(
 
     suspend fun signOut() {
         pendingClear.set()  // 処理中にプロセスが終了しても再開できるよう先に記録する
-        synced.delete()
         try {
             gateway.clearProviderState()
         } catch (e: CancellationException) {
@@ -331,7 +332,8 @@ class RestoreKeyRepository(
     suspend fun retryClear() {
         try {
             gateway.clearRestoreKey()
-            pendingClear.delete()  // 成功を確認できた場合だけ目印を消す
+            synced.delete()        // 残すと、次のログインで新しい鍵が作られない
+            pendingClear.delete()  // すべて削除できた場合だけ、未完了の目印を消す
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -397,13 +399,17 @@ class AndroidCredentialGateway(private val context: Context) : CredentialGateway
 ```kotlin
 import android.content.Context
 import java.io.File
+import java.io.IOException
 
 class NoBackupMarker(context: Context, name: String) : SyncMarker {
     // このディレクトリは Auto Backup の対象外
     private val file = File(context.noBackupFilesDir, name)
     override fun exists() = file.exists()
     override fun set() { file.createNewFile() }  // 中身は不要。存在だけが意味を持つ
-    override fun delete() { file.delete() }
+    override fun delete() {
+        // File.delete() は失敗しても false を返すだけ。最初から無い場合は成功とみなす
+        if (!file.delete() && file.exists()) throw IOException("Failed to delete marker: ${file.name}")
+    }
 }
 ```
 
@@ -460,6 +466,7 @@ enum class LaunchState { LOADING, HOME, SIGN_IN }
 class LauncherViewModel(
     private val repository: RestoreKeyRepository,
     private val hasSession: () -> Boolean,
+    private val registerPush: suspend () -> Unit,  // 4.6 の registerPushToken を呼ぶ処理を渡す
 ) : ViewModel() {
     // 判定前は LOADING にして、ログイン画面のちらつきを防ぐ
     val state = MutableStateFlow(LaunchState.LOADING)
@@ -468,13 +475,20 @@ class LauncherViewModel(
         // 有効なセッションがあれば復元しない。新しいログインを上書きしないため
         val signedIn = hasSession() || repository.restore() == RestoreOutcome.SIGNED_IN
         state.value = if (signedIn) LaunchState.HOME else LaunchState.SIGN_IN
-        // 復元後も新端末用の鍵を作り直す。失敗しても画面操作は妨げない
-        if (signedIn) runCatching { repository.ensureKey() }
+        if (signedIn) {
+            // 第2段で復元した場合も、通知の登録先は自動では復元されない。
+            // ログイン済みの起動ごとに登録し、前回の失敗（第1段を含む）もここで再試行する
+            runCatching { registerPush() }
+            // 復元後も新端末用の鍵を作り直す。失敗しても画面操作は妨げない
+            runCatching { repository.ensureKey() }
+        }
     }
 }
 ```
 
 実運用では、`runCatching` が中断例外も捕捉する点に注意し、共通のエラー記録処理に置き換えてください。
+
+通知の登録は起動ごとに呼ばれるため、同じ登録先を何度送っても結果が変わらないようにサーバーを作ります。次の起動を待たずに再試行したい場合は、WorkManager でネットワーク接続を条件に予約してください（筆者の推奨）。
 
 ### 4.8 マニフェストと除外ルール
 
@@ -696,9 +710,13 @@ class FakeServer(
 }
 
 class FakeMarker(private var present: Boolean = false) : SyncMarker {
+    var deleteFails = false  // 目印のファイルを消せない状況を再現する
     override fun exists() = present
     override fun set() { present = true }
-    override fun delete() { present = false }
+    override fun delete() {
+        if (deleteFails) throw IOException("delete failed")
+        present = false
+    }
 }
 
 class RestoreKeyRepositoryTest {
@@ -726,10 +744,25 @@ class RestoreKeyRepositoryTest {
         assertEquals(0, gateway.clearCalls)  // 消すと再試行できない
     }
 
-    @Test fun `恒久的な拒否では鍵を消す`() = runTest {
+    @Test fun `恒久的な拒否では鍵を消し次のログインで作り直す`() = runTest {
+        synced.set()  // この端末で鍵を登録済みの状態にする
         val gateway = FakeGateway()
-        repo(gateway, FakeServer(result = VerifyResult.REJECTED)).restore()
+        val repository = repo(gateway, FakeServer(result = VerifyResult.REJECTED))
+        repository.restore()
         assertEquals(1, gateway.clearCalls)
+        repository.ensureKey()  // 手動ログインの直後を再現する
+        assertEquals(1, gateway.createCalls.size)  // synced が残っていると作られない
+    }
+
+    @Test fun `目印を消せなければ次の起動で削除をやり直す`() = runTest {
+        synced.set()
+        synced.deleteFails = true
+        val repository = repo()
+        repository.signOut()
+        assertTrue(pending.exists())  // 未完了の記録が残り、再試行できる
+        synced.deleteFails = false
+        assertEquals(RestoreOutcome.NO_KEY, repository.restore())
+        assertFalse(synced.exists() || pending.exists())
     }
 
     @Test fun `ログアウトの削除が失敗しても再ログインしない`() = runTest {
