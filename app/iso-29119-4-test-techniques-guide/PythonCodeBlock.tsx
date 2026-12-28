@@ -85,10 +85,10 @@ function tokenizeLine(line: string, lineIndex: number, isLast: boolean): React.R
 }
 
 /** Render a Python code block with the exact syntax token classes from the source HTML. */
-export default function PythonCodeBlock({ code }: { code: string }) {
+export default function PythonCodeBlock({ code, label }: { code: string; label: string }) {
     const lines = code.split('\n');
     return (
-        <pre>
+        <pre tabIndex={0} role="region" aria-label={label}>
             <code className="language-python">
                 {lines.map((line, i) => (
                     <div key={i} className="code-line">

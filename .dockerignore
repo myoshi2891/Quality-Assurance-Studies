@@ -6,6 +6,7 @@
 
 # Next.js ビルド成果物（Docker 内で再ビルドする）
 .next
+.next-all
 
 # 依存関係（Docker 内で bun install する）
 node_modules

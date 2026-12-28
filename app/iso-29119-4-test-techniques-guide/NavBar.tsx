@@ -187,7 +187,7 @@ export default function NavBar() {
                 aria-label="目次"
                 aria-expanded={open}
                 aria-controls="sb"
-                onClick={() => setOpen((v) => !v)}
+                onClick={() => (open ? close() : setOpen(true))}
             >
                 目次
             </button>

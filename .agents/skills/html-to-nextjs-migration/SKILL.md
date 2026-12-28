@@ -8,7 +8,7 @@ description: >
 
 # QA_Studies HTML → Next.js Migration Workflow
 
-(最終更新日: 2026-12-27)
+(最終更新日: 2026-12-28)
 
 静的 HTML を Next.js App Router ページへ完全に移行するための標準ワークフローです。
 
@@ -18,6 +18,15 @@ description: >
 2. `.claude/rules/tdd-mandatory-cycle.md`（TDD 必須サイクル & 分割コミット）
 
 ## 移行ワークフロー（TDD サイクル準拠）
+
+### Phase 0: 公開範囲とページファイル名の決定
+
+Phase 1 のテストがページファイルを参照するため、最初に次のどちらか 1 つを選びます。両方は作りません。
+
+- 公開するガイド: `app/<page-slug>/page.tsx`
+- 開発環境だけで表示するガイド: `app/<page-slug>/page.dev.tsx`（Phase 5 で `DEV_ONLY_HREFS` へ登録）
+
+以降の手順の `page.tsx` は、ここで選んだファイル名に読み替えます。CSS の import などの内容はどちらも同じです。
 
 ### Phase 1: 構成要素インベントリ & Red テストスイート（必須 Gate Condition）
 
@@ -40,7 +49,7 @@ description: >
 ### Phase 3: ページ固有 CSS & globals.css 干渉リセット（最重要）
 
 `app/<page-slug>/<page-slug>.css` を作成し、ページ固有クラス（例: `.my-page`）でスコープします。
-作成した CSS は同じディレクトリの `app/<page-slug>/page.tsx` 先頭で `import './<page-slug>.css';` として読み込みます（import しないとスコープ済みスタイルと下記リセットが適用されません）。Phase 4〜6 で作成・検証するページにも同じ import を必ず含め、ルート要素にはページ固有クラスを付けてスコープを維持します。
+作成した CSS は同じディレクトリの `app/<page-slug>/page.tsx`（開発環境専用なら `page.dev.tsx`）先頭で `import './<page-slug>.css';` として読み込みます（import しないとスコープ済みスタイルと下記リセットが適用されません）。Phase 4〜6 で作成・検証するページにも同じ import を必ず含め、ルート要素にはページ固有クラスを付けてスコープを維持します。
 `globals.css` の汎用セレクタ干渉を必ずリセットします。
 
 - [references/globals-css-reset-template.md](references/globals-css-reset-template.md): サイドバー付き 2 カラムレイアウトや、紙背景・インク文字などの独自テーマを持つページでは、下記の最小リセットに加えてこのテンプレートの干渉一覧とリセットを適用します。

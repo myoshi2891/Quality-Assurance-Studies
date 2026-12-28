@@ -34,7 +34,7 @@ it('mobile drawer handles toggle, backdrop, Escape, focus, modified links, inert
         expect(nav.hasAttribute('inert')).toBe(true);
         expect(button.getAttribute('aria-controls')).toBe(nav.id);
 
-        for (const dismiss of ['escape', 'link', 'scrim']) {
+        for (const dismiss of ['escape', 'link', 'scrim', 'toggle']) {
             fireEvent.click(button);
             expect(button.getAttribute('aria-expanded')).toBe('true');
             expect(main.hasAttribute('inert')).toBe(true);
@@ -51,10 +51,13 @@ it('mobile drawer handles toggle, backdrop, Escape, focus, modified links, inert
             }
             if (dismiss === 'escape') fireEvent.keyDown(document, { key: 'Escape' });
             else if (dismiss === 'link') fireEvent.click(a);
+            // ボタンをクリックしてもフォーカスが移らないブラウザーがあるため、focus() は呼ばない
+            else if (dismiss === 'toggle') fireEvent.click(button);
             else fireEvent.click(r.container.querySelector('.scrim')!);
             expect(button.getAttribute('aria-expanded')).toBe('false');
             expect(main.hasAttribute('inert')).toBe(false);
-            expect(document.activeElement).toBe(button);
+            // 要素同士を toBe で比べると、失敗時の差分表示が終わらないため真偽値で比べる
+            expect(document.activeElement === button, `${dismiss} で閉じた後のフォーカス`).toBe(true);
         }
 
         const header = document.createElement('header');

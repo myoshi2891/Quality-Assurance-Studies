@@ -20,7 +20,7 @@ export default function Section05() {
                 Step 4: 構造ベース技法（7種類）
             </h2>
             <p>共通の題材として次の関数を使います。</p>
-            <PythonCodeBlock code={GRANT_ACCESS_CODE} />
+            <PythonCodeBlock code={GRANT_ACCESS_CODE} label="構造ベース技法の題材となる関数のコード例" />
             <div className="tw" tabIndex={0} role="region" aria-label="条件と判定の定義">
                 <table>
                     <thead>
@@ -54,7 +54,10 @@ export default function Section05() {
             </p>
             <div className="callout warn">
                 <b className="t">文カバレッジの限界</b>
-                <PythonCodeBlock code={STATEMENT_COVERAGE_LIMIT_CODE} />
+                <PythonCodeBlock
+                    code={STATEMENT_COVERAGE_LIMIT_CODE}
+                    label="文カバレッジの限界を示すコード例"
+                />
                 この関数を <code>f(1)</code> だけで試すと文カバレッジは100%ですが、if
                 が偽になる経路は未実施で分岐カバレッジは50%です。
             </div>

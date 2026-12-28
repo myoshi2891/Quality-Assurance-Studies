@@ -11,7 +11,7 @@ description: >
 
 # QA_Studies HTML → Next.js Migration Workflow
 
-(最終更新日: 2026-12-27)
+(最終更新日: 2026-12-28)
 
 ## Goal
 
@@ -37,6 +37,15 @@ Provide the complete, ordered workflow for converting a standalone HTML page (wi
    - 移行先のコード（`page.tsx` や `NavBar.tsx` 等）を実装する前に、必ず失敗するユニットテストを作成してコミットしてください。
 3. **一括コミットの厳禁**:
    - テスト、実装、カバレッジ更新、ドキュメント更新を一つのコミットにまとめず、フェーズごとに分割コミットを行ってください。
+
+### Phase 0: Choose the Page Filename
+
+The Red tests import the page file, so choose exactly one filename before writing them. Never create both.
+
+- Public guide: `app/<page-slug>/page.tsx`
+- Development-only guide: `app/<page-slug>/page.dev.tsx` (registered in `DEV_ONLY_HREFS` in Phase 5)
+
+Wherever a later step says `page.tsx`, use the filename chosen here. The contents, including the CSS import, are the same for both.
 
 ### Phase 1: Analysis — Audit the Source HTML
 
@@ -215,11 +224,11 @@ To prevent CI/CD and test suite breakages, you must update the page count expect
 
 #### 5c. Create Route Directory
 
-Create `app/<page-slug>/page.tsx` following Next.js App Router conventions.
+Create the file chosen in Phase 0 (`app/<page-slug>/page.tsx`, or `page.dev.tsx` for a development-only guide) following Next.js App Router conventions.
 
 #### 5d. Update CLAUDE.md and GEMINI.md
 
-Add the new page to the Architecture section of **both** `CLAUDE.md` and `GEMINI.md`:
+Add the new page, with its actual filename, to the Architecture section of **both** `CLAUDE.md` and `GEMINI.md`:
 
 ```markdown
 - `app/<page-slug>/page.tsx` — ページの説明
