@@ -278,10 +278,11 @@ struct EditorView: View {
 import CoreGraphics
 
 enum Displacement {
-    /// frame が region に重なるとき、bounds 内に収まる最小の移動量を返す
+    /// frame が region に重なるとき、bounds 内に収まる最小の移動量を返す。
+    /// どこへずらしても避けられない場合は nil を返し、別の置き方が必要だと呼び出し側へ伝える
     static func offset(for frame: CGRect,
                        avoiding region: CGRect,
-                       in bounds: CGRect) -> CGSize {
+                       in bounds: CGRect) -> CGSize? {
         // 重なりがなければ動かさない。不要な移動は利用者を迷わせるため
         guard frame.intersects(region) else { return .zero }
 
@@ -299,7 +300,6 @@ enum Displacement {
             .filter { bounds.contains(frame.offsetBy(dx: $0.width, dy: $0.height)) }
             // 移動距離が最小の候補を選ぶ。大きく動く操作部品は見失われやすいため
             .min { abs($0.width) + abs($0.height) < abs($1.width) + abs($1.height) }
-            ?? .zero
     }
 }
 ```
@@ -314,6 +314,8 @@ enum Displacement {
 | 右へ | x = +40 | はい | **採用** |
 | 上へ | y = -544 | いいえ | 除外 |
 | 下へ | y = +100 | いいえ | 除外 |
+
+4候補がすべて除外された場合は、`nil` を返します。`.zero` を返すと、折り目に重なったままなのに「動かす必要がない」と区別できないためです。
 
 ### 5-4. SwiftUIへの接続
 
@@ -333,22 +335,36 @@ struct FloatingActionLayer: View {
             let fold = proxy.reservedRegions(kind: .division)
                 .first { $0.isActive }
 
-            let shift = fold.map {
+            // 折り目がなければ動かさない。折り目があるのに nil なら、避けられる場所がない
+            let shift: CGSize? = fold.map {
                 Displacement.offset(
                     for: base,
                     avoiding: $0.frame,
                     in: CGRect(origin: .zero, size: proxy.size))
             } ?? .zero
 
-            Button("追加", systemImage: "plus") { }
-                .labelStyle(.iconOnly)
-                .frame(width: size.width, height: size.height)
-                .position(x: base.midX + shift.width,
-                          y: base.midY + shift.height)
+            if let shift {
+                addButton
+                    .labelStyle(.iconOnly)
+                    .frame(width: size.width, height: size.height)
+                    .position(x: base.midX + shift.width,
+                              y: base.midY + shift.height)
+            } else {
+                // 折り目に重ねたまま残さず、システムが予約領域を避けるツールバーへ移す
+                Color.clear.toolbar {
+                    ToolbarItem(placement: .primaryAction) { addButton }
+                }
+            }
         }
+    }
+
+    private var addButton: some View {
+        Button("追加", systemImage: "plus") { }
     }
 }
 ```
+
+ツールバーへ移せるように、この画面は `NavigationStack` の内側に置きます。
 
 ### 5-5. UIKitの場合
 
@@ -549,6 +565,14 @@ struct DisplacementTests {
         let fold = CGRect(x: 430, y: 0, width: 40, height: 600)
         let button = CGRect(x: 10, y: 10, width: 60, height: 44)
         #expect(Displacement.offset(for: button, avoiding: fold, in: bounds) == .zero)
+    }
+
+    @Test("避けられる場所がなければ nil を返す")
+    func noRoom() {
+        // 上下左右のどこにもボタンが入らない大きさにする
+        let region = CGRect(x: 20, y: 20, width: 860, height: 560)
+        let button = CGRect(x: 420, y: 278, width: 60, height: 44)
+        #expect(Displacement.offset(for: button, avoiding: region, in: bounds) == nil)
     }
 }
 ```
