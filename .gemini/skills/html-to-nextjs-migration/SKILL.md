@@ -258,6 +258,12 @@ Also recalculate the overall coverage percentage (`--coverage` CSS variable and 
 rm -rf .next && bun run build
 ```
 
+This public build leaves out `page.dev.tsx` routes. For a development-only guide, also run the full build, which writes to `.next-all`:
+
+```bash
+rm -rf .next-all && GUIDE_SCOPE=all bun run build
+```
+
 Common build failures:
 
 - Unclosed JSX tags
