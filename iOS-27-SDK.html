@@ -2032,7 +2032,7 @@ Observer）が Apple の提出ページを引用したものです。いずれ�
 </rect>
 <g class="label" style="" transform="translate(-92.0703125, -12)">
 <rect>
-</rect><foreignObject width="184.140625" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 260px; text-align: center;"><span class="nodeLabel "><p>iOS 27 NEWSDK の新機能</p></span></div></foreignObject></g>
+</rect><foreignObject width="184.140625" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 260px; text-align: center;"><span class="nodeLabel "><p>iOS 27 SDK の新機能</p></span></div></foreignObject></g>
 </g>
 <g class="node default  " id="flowchart-NUI-1" transform="translate(419.125, 110)">
 <rect class="basic label-container" style="" x="-84.0078125" y="-26" width="168.015625" height="52">
@@ -2046,7 +2046,7 @@ Observer）が Apple の提出ページを引用したものです。いずれ�
 </rect>
 <g class="label" style="" transform="translate(-54.640625, -12)">
 <rect>
-</rect><foreignObject width="109.28125" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 260px; text-align: center;"><span class="nodeLabel "><p>NAI と Siri 連携</p></span></div></foreignObject></g>
+</rect><foreignObject width="109.28125" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 260px; text-align: center;"><span class="nodeLabel "><p>AI と Siri 連携</p></span></div></foreignObject></g>
 </g>
 <g class="node default  " id="flowchart-NSW-5" transform="translate(419.125, 720)">
 <rect class="basic label-container" style="" x="-110.984375" y="-26" width="221.96875" height="52">
@@ -2095,7 +2095,7 @@ Observer）が Apple の提出ページを引用したものです。いずれ�
 </rect>
 <g class="label" style="" transform="translate(-32.1875, -12)">
 <rect>
-</rect><foreignObject width="64.375" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 260px; text-align: center;"><span class="nodeLabel "><p>Core NAI</p></span></div></foreignObject></g>
+</rect><foreignObject width="64.375" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 260px; text-align: center;"><span class="nodeLabel "><p>Core AI</p></span></div></foreignObject></g>
 </g>
 <g class="node default  " id="flowchart-NAI3-19" transform="translate(733.9453125, 537)">
 <rect class="basic label-container" style="" x="-70.6875" y="-26" width="141.375" height="52">
@@ -4256,8 +4256,12 @@ new in SwiftUI」</span>。</p><p><strong>手順6：利用可否の分岐を追�
       var opening=!(sb&&sb.classList.contains('open'));
       setOpen(opening);
       if(opening&&mq.matches&&sb){
-        var first=sb.querySelector('a');
-        if(first)first.focus({preventScroll:true});
+        var link=sb.querySelector('.nav-list a.active')||sb.querySelector('a');
+        if(link){
+          link.focus({preventScroll:true});
+          var r=link.getBoundingClientRect(),sr=sb.getBoundingClientRect();
+          if(r.top<sr.top+40||r.bottom>sr.bottom-40)sb.scrollTop+=r.top-sr.top-sr.height/3;
+        }
       }
     });
     if(bd)bd.addEventListener('click',function(){close(true);});
