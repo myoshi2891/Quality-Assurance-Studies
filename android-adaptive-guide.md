@@ -437,6 +437,8 @@ dependencies {
     androidTestImplementation(platform(libs.androidx.compose.bom)) // 版の食い違いを防ぐため
     androidTestImplementation("androidx.compose.ui:ui-test-junit4") // Compose の画面操作のため
     debugImplementation("androidx.compose.ui:ui-test-manifest") // テスト用の空の Activity が必要なため
+    // 発展の「折り目を注入するテスト」のため。window の版を固定するので、adaptive 1.3.0 が使う 1.5.0 に合わせる
+    androidTestImplementation("androidx.window:window-testing:1.5.0")
 }
 ```
 
