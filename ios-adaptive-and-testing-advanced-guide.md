@@ -1,0 +1,864 @@
+# iOSアダプティブ対応とテスト 実践ガイド（中級〜上級者向け）
+
+> 情報の基準日: **2026年12月27日**
+> 対象: SwiftUIまたはUIKitでの開発経験があるエンジニアとQAエンジニア
+> 主な環境: iOS 27.1以降のSDK、Xcode 27.3（UIテストで折りたたみを操作する場合）
+
+## 目次
+
+| Step | 章 | 主な読者 |
+|---|---|---|
+| 0 | [全体像](#step-0-全体像) | 全員 |
+| 1 | [前提条件と期限](#step-1-前提条件と期限を確認する) | リード、QA |
+| 2 | [負債の棚卸し](#step-2-固定前提のコードを棚卸しする) | 開発 |
+| 3 | [レイアウト判断の設計](#step-3-レイアウト判断の設計) | 開発 |
+| 4 | [ナビゲーションとバー](#step-4-ナビゲーションとバーを適応させる) | 開発、デザイン |
+| 5 | [折り目とカメラ](#step-5-折り目とカメラを避ける) | 開発 |
+| 6 | [状態の保持](#step-6-状態を保持する) | 開発 |
+| 7 | [テスト戦略](#step-7-テスト戦略を設計する) | QA、開発 |
+| 8 | [自動テスト実装](#step-8-自動テストを実装する) | QA、開発 |
+| 9 | [手動テストと実機](#step-9-手動テストと実機確認) | QA |
+| 10 | [CI](#step-10-ciに組み込む) | DevOps、QA |
+| 付録 | [完了条件と参考資料](#付録a-完了の定義) | 全員 |
+
+---
+
+## Step 0. 全体像
+
+💡 この章では、作業の順番と考え方の軸を示します。
+
+アダプティブ対応（＝画面の大きさや形の変化に合わせて、同じアプリが自然に形を変えること）は、「iPhone Duo専用画面を作る作業」ではありません。**利用できる空間に従うUIへ直す作業**です。AppleのHIG（＝Appleのデザイン指針）も、ポーズ（＝端末の開き方や置き方）ごとに専用レイアウトを作らず、サイズクラスを基本にするよう示しています。[S1]
+
+例えるなら、家具の寸法を部屋ごとに作り直すのではなく、部屋の広さに合わせて並べ替えられる家具を選ぶ考え方です。
+
+次の図は作業全体の流れです。上から下へ読んでください。
+
+```mermaid
+flowchart TD
+    A[ビルド要件を満たす] --> B[固定前提を除去する]
+    B --> C[標準コンテナで適応する]
+    C --> D[バーを整理する]
+    D --> E[折り目とカメラに対応する]
+    E --> F[状態保持を保証する]
+    F --> G[自動テストと手動テスト]
+    G --> H{完了条件を満たすか}
+    H -->|いいえ| B
+    H -->|はい| I[リリース]
+```
+
+図の要点は次のとおりです。
+
+- 「ビルド要件を満たす」から「状態保持を保証する」までが実装です。
+- ひし形は品質ゲート（＝次へ進んでよいかの判定点）です。
+- 不合格の場合は、まず固定前提の残りを疑います。
+
+### iPhone Duoの要点
+
+| 項目 | 内容 | 根拠 |
+|---|---|---|
+| 画面 | 外側と内側の2画面 | [S1] |
+| 基本の考え方 | 外側はコンパクト幅、内側はレギュラー幅 | [S1] |
+| 内側のサイズクラス | 水平、垂直ともregular | [S3] |
+| 縦並びバー | 外側と、内側の横向きが中心。内側の縦向きは横並び | [S1] |
+| 分割表示 | 内側でSplit Viewによる2アプリ併用が可能 | [S1] |
+| 予約領域 | 外側カメラ、内側カメラ、折り目 | [S1] |
+
+📖 このセクションで登場した用語
+
+- サイズクラス: 表示領域を compact（狭い）と regular（広い）に大別する値
+- 予約領域: ハードウェアなどが使っていて、UIが避けるべき場所
+
+---
+
+## Step 1. 前提条件と期限を確認する
+
+💡 この章では、レイアウトを直す前に満たすべきビルド条件を確認します。
+
+理由は、条件を満たさないとアプリが起動しない場合があり、テスト自体を始められないからです。
+
+### 1-1. SDKごとの見え方
+
+SDK（＝アプリを作るための部品一式）の版によって、Duoでの表示が変わります。[S2][S9]
+
+| ビルドに使うSDK | Duoでの挙動 |
+|---|---|
+| iOS 26以前 | 動作はするが、全レイアウトには適応しない |
+| iOS 27.0 | 内側画面の大部分まで広がる |
+| iOS 27.1以降 | Duo向けに最適化。ステータスバーとカメラの下まで全面を使える |
+
+### 1-2. 必須確認項目
+
+| 項目 | 内容 | 根拠 |
+|---|---|---|
+| UIScene | 最新SDKでビルドするUIKitアプリは必須。未対応だと起動しない | [S4] |
+| `UIRequiresFullScreen` | iOS 27 SDKではリサイズを拒否できない。非推奨 | [S5] |
+| 起動画面 | iOS 27以降、App Store提出に必須 | [S5][S6] |
+| Duo用スクリーンショット | iOS 27.1 SDK以降のアプリは2027年4月から必須 | [S9] |
+
+`UIRequiresFullScreen`が残っていると、リサイズは操作の途中ではなく区切りのタイミングで行われます。[S5] 「キーがあるから固定サイズのまま」という前提は置けません。
+
+📖 このセクションで登場した用語
+
+- UIScene: 画面（ウィンドウ）単位でアプリの状態を管理する仕組み
+- 非推奨: 今は使えても、将来の廃止が予定されている状態
+
+---
+
+## Step 2. 固定前提のコードを棚卸しする
+
+💡 この章では、リサイズで壊れやすい書き方を機械的に洗い出します。
+
+先に一覧化する理由は、不具合を画面ごとに追うより、原因を一括で除去するほうが漏れが少ないためです。
+
+```bash
+# 画面全体の寸法に依存する箇所を探す。Duoには画面が2つあり「メイン画面」が曖昧になるため
+grep -rnE "UIScreen\.main" --include='*.swift' --include='*.m' .
+
+# 端末種別で分岐する箇所を探す。iPhoneのまま広い画面になるため判定が外れる
+grep -rnE "userInterfaceIdiom" --include='*.swift' --include='*.m' .
+
+# 向きで分岐する箇所を探す。内側画面はアプリの対応向き指定に従わないため
+grep -rnE "interfaceOrientation|UIDevice\.current\.orientation|statusBarOrientation" \
+  --include='*.swift' --include='*.m' .
+
+# 固定サイズとの比較を探す。新しい寸法では一致しなくなるため
+grep -rnE "(width|height) *(==|>=|<=|<|>) *[0-9]{3,4}" --include='*.swift' .
+```
+
+| 見つかった書き方 | 置き換え先 | 理由 |
+|---|---|---|
+| `UIScreen.main.bounds` | `view.bounds`、SwiftUIの`onGeometryChange` | 実際に使える領域を基準にするため [S2] |
+| `userInterfaceIdiom` | サイズクラス | 「regular幅ならiPad」は成立しないため [S2] |
+| 向きによる分岐 | サイズクラスとコンテナの寸法 | 内側画面は対応向き指定に従わないため [S3] |
+| `UIScreen.main.scale` | `traitCollection.displayScale` | 表示中の画面の値を使うため |
+| 左右対称の余白という仮定 | 辺ごとのセーフエリア | 縦並びバーで左右が非対称になるため [S1] |
+
+📖 このセクションで登場した用語
+
+- セーフエリア: システムのUIや画面の角に隠れない安全な領域
+- トレイト: 表示環境の特徴（サイズクラス、表示倍率など）をまとめた値
+
+---
+
+## Step 3. レイアウト判断の設計
+
+💡 この章では、「何を根拠に分岐するか」の優先順位を決めます。
+
+順位を決める理由は、根拠が混在すると、あるポーズで直すと別のポーズが壊れる状態になりやすいためです。
+
+次の図は判断の順番です。上の質問から順に答えてください。
+
+```mermaid
+flowchart TD
+    Q1{標準コンテナで実現できるか} -->|はい| R1[NavigationSplitViewやTabViewを使う]
+    Q1 -->|いいえ| Q2{収まるかどうかだけが問題か}
+    Q2 -->|はい| R2[ViewThatFitsを使う]
+    Q2 -->|いいえ| Q3{主と副の2領域構成か}
+    Q3 -->|はい| R3[ArrangementViewを使う]
+    Q3 -->|いいえ| Q4{独自描画や手動配置か}
+    Q4 -->|はい| R4[予約領域を参照して配置する]
+    Q4 -->|いいえ| R5[サイズクラスとコンテナ寸法で分岐する]
+```
+
+各ノードの意味は次のとおりです。
+
+- 「標準コンテナ」はシステムが予約領域まで面倒を見るため、最優先です。
+- 「ViewThatFits」は、候補を順に試して収まるものを選ぶビューです。
+- 「ArrangementView」はiOS 27.1で追加された2画面構成用のコンテナです。[S2]
+- 「予約領域を参照」は自由度が高い反面、テスト対象が増える手段です。
+
+**ヒンジ角度はレイアウトの分岐に使いません。** ヒンジ（＝開閉する軸）のAPIは演出や操作向けです。レイアウトはサイズクラス、ArrangementView、予約領域で決めます。[S10]
+
+### 3-1. SwiftUIの基本形
+
+一覧と詳細の構成は`NavigationSplitView`に任せます。外側では1列、内側では2列へ自動で移ります。[S1]
+
+```swift
+struct LibraryView: View {
+    // 選択状態を親が保持する理由:
+    // 列数が変わるとビューの構造が組み替わり、子の状態は失われる可能性があるため
+    @State private var selection: Book.ID?
+    let books: [Book]
+
+    var body: some View {
+        NavigationSplitView {
+            List(books, selection: $selection) { book in
+                Text(book.title)
+            }
+        } detail: {
+            // 端末種別ではなく「何が選択されているか」だけで描画する。
+            // こうすると折りたたみ前後で同じ内容を再現できる
+            BookDetailView(bookID: selection)
+        }
+    }
+}
+```
+
+📖 このセクションで登場した用語
+
+- コンテナ: 子ビューの並べ方を担当するビュー
+- ヒンジ: 端末を開閉させる中央の軸
+
+---
+
+## Step 4. ナビゲーションとバーを適応させる
+
+💡 この章では、側面に縦並びになるバーへの対応を扱います。
+
+重要な理由は、表示できる項目が減ると、主要な操作がオーバーフロー（＝「その他」メニュー）に隠れるためです。
+
+| 原則 | 内容 | 根拠 |
+|---|---|---|
+| 標準のバーを使う | `NavigationStack`などの`toolbar`に置けば縦並びに自動対応 | [S2] |
+| タイトルと記号の両方 | 縦では記号、オーバーフローでは両方が使われる | [S2] |
+| 文字だけ、独自ビュー | 縦並びには表示されない | [S2] |
+| 上部の順序 | 戻る、閉じるの次に完了などの主要操作 | [S1] |
+| 溢れる順番 | `visibilityPriority`で指定 | [S1][S2] |
+| Arrangementの中にナビを入れない | ナビゲーションは外側で包む | [S1] |
+
+```swift
+struct EditorView: View {
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        CanvasView()
+            .toolbar {
+                // 「左上」などの物理位置でなく意味で指定する。
+                // バーが側面へ移っても、システムが正しい順序に並べ直せるため
+                ToolbarItem(placement: .cancellationAction) {
+                    // 記号だけに見えてもタイトルを渡す。
+                    // VoiceOverの読み上げとオーバーフロー表示で使われるため
+                    Button("閉じる", systemImage: "xmark") { dismiss() }
+                }
+                ToolbarItem(placement: .topBarPinnedTrailing) {
+                    Button("書き出す", systemImage: "square.and.arrow.up") {
+                        export()
+                    }
+                }
+            }
+    }
+
+    private func export() { /* 書き出し処理 */ }
+}
+```
+
+独自ビューがバーの向きを知る必要がある場合は、SwiftUIの`toolbarVerticalEdge`、UIKitの`verticalBarEdge`を参照します。[S2]
+
+📖 このセクションで登場した用語
+
+- オーバーフロー: 入りきらない項目をまとめるメニュー
+- セマンティック配置: 座標ではなく役割で置き場所を指定する方法
+
+---
+
+## Step 5. 折り目とカメラを避ける
+
+💡 この章では、独自レイアウトで予約領域を扱う方法を説明します。
+
+標準部品（アラート、シート、分割ビューなど）は自動で避けます。[S1] ここで扱うのは、自分で座標を決めているUIだけです。
+
+### 5-1. 予約領域の性質
+
+| 種類 | 対象 | 有効になる条件 |
+|---|---|---|
+| `.occlusion`（覆う） | 外側カメラ | 常に |
+| `.occlusion`（覆う） | 内側カメラ | カメラ使用中 |
+| `.division`（分ける） | 折り目 | 半開き。全開では無効 |
+
+根拠は[S1][S2]です。実装時の注意点が2つあります。
+
+1. `frame`は**余白（margins）を含んだ矩形**です。余白をさらに足すと避けすぎになります。[S7]
+2. 既定で無効な領域が返るかは、公式ページ間で記述に揺れがあります。[S7][S8] そのため**必ず`isActive`を確認**してください。
+
+### 5-2. 判定ロジックを純粋関数に切り出す
+
+切り出す理由は、シミュレータを起動せずに単体テストできるからです。
+
+```swift
+import CoreGraphics
+
+enum Displacement {
+    /// frame が region に重なるとき、bounds 内に収まる最小の移動量を返す
+    static func offset(for frame: CGRect,
+                       avoiding region: CGRect,
+                       in bounds: CGRect) -> CGSize {
+        // 重なりがなければ動かさない。不要な移動は利用者を迷わせるため
+        guard frame.intersects(region) else { return .zero }
+
+        // 左右上下の4候補を作る。
+        // 本のように開くと折り目は縦、ノートPCのように置くと横になるため
+        let candidates = [
+            CGSize(width: region.minX - frame.maxX, height: 0),
+            CGSize(width: region.maxX - frame.minX, height: 0),
+            CGSize(width: 0, height: region.minY - frame.maxY),
+            CGSize(width: 0, height: region.maxY - frame.minY)
+        ]
+
+        return candidates
+            // 画面外へ出る候補を捨てる。押せないボタンを作らないため
+            .filter { bounds.contains(frame.offsetBy(dx: $0.width, dy: $0.height)) }
+            // 移動距離が最小の候補を選ぶ。大きく動く操作部品は見失われやすいため
+            .min { abs($0.width) + abs($0.height) < abs($1.width) + abs($1.height) }
+            ?? .zero
+    }
+}
+```
+
+### 5-3. 動作トレース
+
+画面が900×600、折り目が`x=430, 幅40, 高さ600`、ボタンが`x=430, y=500, 60×44`の場合です。
+
+| 候補 | 移動量 | 画面内に収まるか | 採否 |
+|---|---|---|---|
+| 左へ | x = -60 | はい | 距離60で不採用 |
+| 右へ | x = +40 | はい | **採用** |
+| 上へ | y = -544 | いいえ | 除外 |
+| 下へ | y = +100 | いいえ | 除外 |
+
+### 5-4. SwiftUIへの接続
+
+```swift
+@available(iOS 27.1, *)
+struct FloatingActionLayer: View {
+    var body: some View {
+        GeometryReader { proxy in
+            let size = CGSize(width: 60, height: 44)
+            // 本来の置き場所。下端中央は折り目と重なりやすい代表例
+            let base = CGRect(
+                x: (proxy.size.width - size.width) / 2,
+                y: proxy.size.height - size.height - 16,
+                width: size.width, height: size.height)
+
+            // 無効な領域で動かないように isActive で絞る
+            let fold = proxy.reservedRegions(kind: .division)
+                .first { $0.isActive }
+
+            let shift = fold.map {
+                Displacement.offset(
+                    for: base,
+                    avoiding: $0.frame,
+                    in: CGRect(origin: .zero, size: proxy.size))
+            } ?? .zero
+
+            Button("追加", systemImage: "plus") { }
+                .labelStyle(.iconOnly)
+                .frame(width: size.width, height: size.height)
+                .position(x: base.midX + shift.width,
+                          y: base.midY + shift.height)
+        }
+    }
+}
+```
+
+### 5-5. UIKitの場合
+
+UIKitは、`updateConstraints()`内で読んだ予約領域を追跡し、変化すると再実行します。[S8] そのため独自の監視処理は不要です。
+
+```swift
+@available(iOS 27.1, *)
+final class ActionContainerView: UIView {
+    let button = UIButton(type: .system)
+    // 生成側で centerXAnchor に結び付けて渡す制約
+    var centerX: NSLayoutConstraint?
+
+    override func updateConstraints() {
+        // ここで読むことで、領域の変化がこのメソッドの再実行につながる
+        let fold = reservedRegions(kind: .division).first { $0.isActive }
+
+        // 折り目が縦向きのときだけ右側の領域の中央へ寄せる。
+        // 横向きの折り目では水平位置を変える必要がないため
+        if let fold, fold.frame.height > fold.frame.width {
+            let trailingMid = (fold.frame.maxX + bounds.maxX) / 2
+            centerX?.constant = trailingMid - bounds.midX
+        } else {
+            centerX?.constant = 0
+        }
+        // 親クラスの呼び出しは最後に行う。UIKitが定める順序のため
+        super.updateConstraints()
+    }
+}
+```
+
+📖 このセクションで登場した用語
+
+- 純粋関数: 同じ入力に同じ結果を返し、外部を変更しない関数
+- ディスプレースメント: 全体を作り替えず、重なる要素だけをずらす方法
+
+---
+
+## Step 6. 状態を保持する
+
+💡 この章では、開閉の前後で利用者の作業が失われない設計を扱います。
+
+HIGは、両画面で機能と要素の状態を同じに保つよう求めています。[S1]
+
+次の図は、端末の状態と画面の移り変わりです。
+
+```mermaid
+stateDiagram-v2
+    state "閉じた状態 外側画面" as Closed
+    state "半開き 内側画面" as Half
+    state "全開 内側画面" as Open
+    [*] --> Closed
+    Closed --> Half: 開き始める
+    Half --> Open: 開ききる
+    Open --> Half: 曲げる
+    Half --> Closed: 閉じる
+```
+
+各状態の確認観点は次のとおりです。
+
+- 「閉じた状態」では、詳細画面を開いたまま維持できるかを見ます。
+- 「半開き」では、折り目に操作部品が重ならないかを見ます。
+- 「全開」では、選択中の項目が一覧側でも分かるかを見ます。
+
+| 保持すべき状態 | 置き場所の例 | 失われやすい原因 |
+|---|---|---|
+| 選択中の項目 | 親ビューの`@State`、`@Observable`モデル | `if`分岐でビューを作り直す |
+| 入力途中の文字 | 画面より長寿命のモデル | 子ビューの`@State`に保持 |
+| 画面遷移の履歴 | `NavigationPath` | compact用とregular用で別のスタック |
+| スクロール位置 | `scrollPosition(id:)` | ピクセル位置で保存 |
+| 再生位置、通信中の処理 | ビューに依存しないサービス | `onAppear`で再開始 |
+
+```swift
+// 悪い例: 分岐のたびに別のビューになり、内部の @State が失われやすい
+// if sizeClass == .regular { WideForm() } else { NarrowForm() }
+
+struct ProfileForm: View {
+    // 状態を引数で受ける理由: ビューが作り直されても値が残るため
+    @Bindable var draft: ProfileDraft
+
+    var body: some View {
+        // AnyLayout は子ビューの同一性を保ったまま並べ方だけを切り替える
+        AdaptiveStack {
+            TextField("氏名", text: $draft.name)
+            TextField("自己紹介", text: $draft.bio)
+        }
+    }
+}
+
+private struct AdaptiveStack<Content: View>: View {
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        let layout = sizeClass == .regular
+            ? AnyLayout(HStackLayout(alignment: .top))
+            : AnyLayout(VStackLayout())
+        layout { content }
+    }
+}
+
+@Observable final class ProfileDraft {
+    var name = ""
+    var bio = ""
+}
+```
+
+`ViewThatFits`は候補を切り替えるため、入力欄を含む画面では、上のように`AnyLayout`で並べ方だけを変える方法を検討してください。
+
+📖 このセクションで登場した用語
+
+- ビューの同一性: SwiftUIが「同じビュー」とみなす条件。変わると状態が初期化される
+- AnyLayout: レイアウトの種類を後から差し替えられる入れ物
+
+---
+
+## Step 7. テスト戦略を設計する
+
+💡 この章では、何をどの層で確かめるかを決めます。
+
+すべてをUIテストにすると遅く不安定になります。層を分けると、失敗の原因も絞れます。
+
+| 層 | 対象 | 道具 | 実行頻度 |
+|---|---|---|---|
+| L1 単体 | 配置計算、状態モデル | Swift Testing | 毎コミット |
+| L2 スナップショット | 代表サイズでの見た目 | swift-snapshot-testing | 毎PR |
+| L3 UI | 開閉をまたぐ操作と状態 | XCUITestと`XCUIHinge` | 毎PR（対象を限定） |
+| L4 監査 | アクセシビリティ | `performAccessibilityAudit` | 毎PRまたは夜間 |
+| L5 手動 | ポーズ、Split View、違和感 | Device Hub | リリース前 |
+| L6 実機 | カメラ、到達性、性能、熱 | 実機 | リリース前 |
+
+### 7-1. テスト条件の組み合わせ
+
+全組み合わせは数が膨らみます。まず次の軸を定義し、ペアワイズ法（＝2軸の組を一通り網羅する削減手法）で絞ります。
+
+| 軸 | 値 |
+|---|---|
+| ポーズ | 閉、半開き、全開 |
+| 向き | 縦、横 |
+| マルチタスク | 全画面、Split View左、Split View右、PiP併用 |
+| 文字サイズ | 標準、アクセシビリティ最大 |
+| 言語方向 | 左から右、右から左 |
+| 入力 | キーボードなし、あり |
+
+### 7-2. 優先して固定する高リスクケース
+
+| ID | 前提 | 操作 | 期待結果 |
+|---|---|---|---|
+| T01 | 閉じて詳細画面を表示 | 開く | 同じ項目の詳細が表示される |
+| T02 | 全開でフォームに入力中 | 閉じる | 入力内容が残る |
+| T03 | シートを表示中 | 半開きにする | シートの操作部品が押せる |
+| T04 | 全開で下部に独自ボタン | 半開きにする | ボタンが折り目に重ならない |
+| T05 | Split Viewの左側 | バーを操作する | 左端のバーに本文が隠れない |
+| T06 | 通信の読み込み中 | 開閉を繰り返す | リクエストが重複しない |
+| T07 | 右から左の言語 | 閉じた状態で表示 | 本文がバーやカメラに重ならない |
+
+📖 このセクションで登場した用語
+
+- スナップショットテスト: 画面を画像として保存し、次回の結果と比較するテスト
+- PiP: 動画などを小窓で重ねて表示する機能
+
+---
+
+## Step 8. 自動テストを実装する
+
+💡 この章では、L1からL4の実装例を示します。
+
+### 8-1. L1 単体テスト
+
+シミュレータの状態に左右されず、境界値を高速に確認できます。
+
+```swift
+import Testing
+import CoreGraphics
+@testable import MyApp
+
+struct DisplacementTests {
+    let bounds = CGRect(x: 0, y: 0, width: 900, height: 600)
+
+    @Test("縦の折り目では近い側へ横移動する")
+    func verticalFold() {
+        let fold = CGRect(x: 430, y: 0, width: 40, height: 600)
+        // 左右の距離が異なる位置にする。同距離だと採用理由を検証できないため
+        let button = CGRect(x: 430, y: 500, width: 60, height: 44)
+        let shift = Displacement.offset(for: button, avoiding: fold, in: bounds)
+        #expect(shift == CGSize(width: 40, height: 0))
+    }
+
+    @Test("横の折り目では縦移動する")
+    func horizontalFold() {
+        let fold = CGRect(x: 0, y: 280, width: 900, height: 40)
+        let button = CGRect(x: 100, y: 300, width: 60, height: 44)
+        let shift = Displacement.offset(for: button, avoiding: fold, in: bounds)
+        #expect(shift == CGSize(width: 0, height: 20))
+    }
+
+    @Test("重ならなければ動かさない")
+    func noOverlap() {
+        let fold = CGRect(x: 430, y: 0, width: 40, height: 600)
+        let button = CGRect(x: 10, y: 10, width: 60, height: 44)
+        #expect(Displacement.offset(for: button, avoiding: fold, in: bounds) == .zero)
+    }
+}
+```
+
+### 8-2. L2 スナップショットテスト
+
+Point-Freeのswift-snapshot-testingは、サイズとトレイトを指定して画像を比較できます。[S14]
+
+```swift
+import XCTest
+import SwiftUI
+import SnapshotTesting
+@testable import MyApp
+
+@MainActor
+final class LibrarySnapshotTests: XCTestCase {
+    func test_代表サイズ() {
+        // ポイント寸法はコミュニティ報告値 [S13]。
+        // テストの入力にだけ使い、製品コードの分岐には使わない
+        let cases: [(name: String, size: CGSize, h: UIUserInterfaceSizeClass)] = [
+            ("outer", CGSize(width: 466, height: 678), .compact),
+            ("inner", CGSize(width: 951, height: 669), .regular)
+        ]
+
+        for c in cases {
+            // 寸法だけでは compact と regular が切り替わらないためトレイトも指定する
+            let traits = UITraitCollection { t in
+                t.horizontalSizeClass = c.h
+                t.verticalSizeClass = .regular
+            }
+            assertSnapshot(
+                of: LibraryView(books: Book.fixtures),
+                as: .image(layout: .fixed(width: c.size.width, height: c.size.height),
+                           traits: traits),
+                named: c.name)
+        }
+    }
+}
+```
+
+**限界:** この方法は、実際の予約領域、縦並びバー、非対称のセーフエリアを再現しません。これらはL3とL5で確認します。
+
+### 8-3. L3 UIテストで開閉を操作する
+
+Xcode 27.3で、ヒンジ角度を設定できる`XCUIHinge`が追加されました。[S11][S12] ポイントは次のとおりです。
+
+| 仕様 | 内容 |
+|---|---|
+| `XCUIDevice.shared.hinge` | ヒンジがない端末では`nil` |
+| `angle` | 単位はラジアン。取得と設定が可能 |
+| 画面切り替え | 角度の設定で表示画面が切り替わることがある |
+| 実機の制約 | 閉じた状態からプログラムで開く操作は未対応で、テストが失敗する |
+
+次のコードの「0が閉、πが全開、π/2が半開き」という対応は、**公式に値の定義を確認できていない仮定**です。手元の環境で確かめてください。
+
+```swift
+import XCTest
+
+final class DuoPoseUITests: XCTestCase {
+    @MainActor
+    func test_T01_T02_開閉しても詳細と入力が残る() throws {
+        // Duo以外の実行先では失敗ではなくスキップにする。
+        // 同じテストターゲットを全端末で使えるようにするため
+        guard let hinge = XCUIDevice.shared.hinge else {
+            throw XCTSkip("ヒンジのない端末")
+        }
+        continueAfterFailure = false
+
+        let app = XCUIApplication()
+        // 通信結果に左右されないよう固定データで起動する
+        app.launchArguments = ["-uiTestFixtures"]
+        app.launch()
+
+        hinge.angle = 0
+        app.staticTexts["book.1"].tap()
+        let field = app.textFields["memoField"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.tap()
+        field.typeText("draft")
+        let closedWidth = app.windows.firstMatch.frame.width
+
+        hinge.angle = .pi
+        // 実際に広い画面へ移ったことを先に確認する。
+        // 切り替わらないまま合格する偽陽性を防ぐため
+        let widened = NSPredicate { _, _ in
+            app.windows.firstMatch.frame.width > closedWidth
+        }
+        wait(for: [XCTNSPredicateExpectation(predicate: widened, object: nil)],
+             timeout: 15)
+
+        XCTAssertEqual(field.value as? String, "draft")
+
+        hinge.angle = .pi / 2
+        // 存在するだけでは不十分。折り目や画面外で押せない不具合を検出する
+        XCTAssertTrue(app.buttons["saveButton"].isHittable)
+        XCTAssertEqual(field.value as? String, "draft")
+
+        // 失敗調査とレビューのため、画像を結果バンドルに残す
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "half-open"
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+}
+```
+
+Xcode 27.3では、Swift TestingでもUIテストを書けるようになりました。[S12] 既存資産との整合を優先して選んでください。
+
+Appiumを使う場合は、XCUITestドライバ12.17.0以降とXcode 27.1以降で、シミュレータのヒンジ角度を操作できます。実機の角度変更は未対応です。[S15]
+
+### 8-4. L4 アクセシビリティ監査
+
+リサイズで起きやすい、文字の切れや小さすぎる操作領域を自動検出します。[S16]
+
+```swift
+@MainActor
+func test_各ポーズの監査() throws {
+    guard let hinge = XCUIDevice.shared.hinge else {
+        throw XCTSkip("ヒンジのない端末")
+    }
+    let app = XCUIApplication()
+    app.launch()
+
+    for (name, angle) in [("closed", 0.0), ("half", .pi / 2), ("open", .pi)] {
+        hinge.angle = angle
+        // どのポーズで失敗したかをレポートで判別できるようにする
+        try XCTContext.runActivity(named: name) { _ in
+            try app.performAccessibilityAudit()
+        }
+    }
+}
+```
+
+Xcode 27.2には、Device HubのDuoでVoiceOverなどが画面内容を伝えられない既知の問題が報告されています。[S13] 読み上げ順の確認は、使用する版の制限事項を確認し、実機も併用してください。
+
+📖 このセクションで登場した用語
+
+- 偽陽性: 本当は確認できていないのに合格になること
+- 結果バンドル: ログや画像をまとめた`.xcresult`ファイル
+
+---
+
+## Step 9. 手動テストと実機確認
+
+💡 この章では、自動化で拾いにくい体験の確認方法を扱います。
+
+Device Hub（＝Xcodeのシミュレータ、実機管理画面）でポーズを切り替えます。Optionキーを押しながらスライダーを操作すると、任意の角度にできます。[S10][S13]
+
+### 9-1. 探索的テストの手順
+
+1. 外側画面で起動し、数階層先まで進みます。
+2. シート、キーボード、メニューを順に表示します。
+3. **起動したまま**開き、選択、入力、スクロール位置を確認します。
+4. 途中の角度で止め、折り目との重なりを見ます。
+5. 閉じた状態と開いた状態で回転します。
+6. Split Viewで左右それぞれに配置します。
+7. 素早く開閉を繰り返し、ちらつきや二重通信を確認します。
+
+静止画の確認だけでは、状態の消失や切り替え中の位置の飛びを見逃します。[S10]
+
+### 9-2. シミュレータと実機の分担
+
+| 確認項目 | シミュレータ | 実機 |
+|---|---|---|
+| レイアウト、画面切り替え | 可 | 推奨 |
+| セーフエリア、縦並びバー | 可 | 推奨 |
+| カメラの切り替えと向き | 不可 | 必須 |
+| 片手や半開きでの指の届きやすさ | 不可 | 必須 |
+| 触覚フィードバック | 不可 | 必須 |
+| 性能、メモリ、発熱 | 参考程度 | 必須 |
+
+根拠は[S10]です。
+
+### 9-3. Duoシミュレータがない場合
+
+Device HubのiOSリサイズ可能シミュレータと、macOS 27のiPhoneミラーリングで、compactとregularの切り替えは確認できます。ただしヒンジと折り目は確認できません。[S13]
+
+📖 このセクションで登場した用語
+
+- 探索的テスト: 手順を固定せず、学びながら不具合を探すテスト
+
+---
+
+## Step 10. CIに組み込む
+
+💡 この章では、PRごとの回帰確認の流れを作ります。
+
+CI（＝変更のたびに自動で検証する仕組み）では、速いテストを先に実行し、失敗を早く返します。
+
+```mermaid
+flowchart TD
+    A[PRを作成] --> B[L1 単体テスト]
+    B --> C[L2 スナップショット]
+    C --> D[Duoシミュレータを起動]
+    D --> E[L3 開閉テストとL4 監査]
+    E --> F[結果バンドルを保存]
+    F --> G{すべて成功か}
+    G -->|はい| H[マージ可能]
+    G -->|いいえ| I[画像とログを調査]
+    I --> A
+```
+
+各段階の意味は次のとおりです。
+
+- L1とL2は短時間で終わるため、先に置きます。
+- Duoの起動は時間がかかるため、専用ジョブに分けます。
+- 結果の保存は、失敗した場合にも必ず実行します。
+
+```yaml
+name: adaptive-tests
+on: pull_request
+jobs:
+  duo-ui:
+    # XCUIHinge には Xcode 27.3 が必要。ラベルは自社ランナーに合わせる
+    runs-on: [self-hosted, macOS, xcode-27-3]
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run pose tests
+        # Duo固有のテストだけを指定する。遅いランタイムの利用を最小にするため
+        run: |
+          xcodebuild test \
+            -scheme MyApp \
+            -destination 'platform=iOS Simulator,name=iPhone Duo' \
+            -only-testing:MyAppUITests/DuoPoseUITests \
+            -resultBundlePath Duo.xcresult
+      - uses: actions/upload-artifact@v4
+        # 失敗時こそ画像が必要なため常に保存する
+        if: always()
+        with:
+          name: duo-results
+          path: Duo.xcresult
+```
+
+| 不安定さの原因 | 対策 | 根拠 |
+|---|---|---|
+| 初回起動に数分かかる | 事前に起動するステップを分ける | [S13] |
+| 起動直後の画像が黒い | 表示の準備を待ってから検証する | [S13] |
+| Duo用ランタイムがない | ランナーに事前導入する | [S13] |
+| `sleep`に依存した待機 | 条件を指定した待機に置き換える | 一般的な実践 |
+| コマンドで開閉できない | `simctl`ではなくUIテストから操作する | [S13] |
+
+📖 このセクションで登場した用語
+
+- ランナー: CIの処理を実行するマシン
+- フレーキー: コードが同じでも成功と失敗が揺れるテストの状態
+
+---
+
+## 付録A. 完了の定義
+
+| 分類 | 完了条件 |
+|---|---|
+| ビルド | iOS 27.1以降のSDKでビルドし、UISceneに対応している |
+| 依存の除去 | レイアウト目的の端末、向き、画面寸法の判定がない |
+| 表示 | 全ポーズとSplit Viewの左右で、主要操作に到達できる |
+| 状態 | 開閉の前後で選択、入力、履歴が保たれる |
+| 折り目 | 独自の操作部品が有効な予約領域に重ならない |
+| 後方互換 | 27.1未満でも`#available`の代替表示で全機能を使える |
+| 自動化 | L1からL4がCIで成功する |
+| 実機 | カメラ、到達性、性能を確認済み |
+| ストア | Duo用スクリーンショットを用意している |
+
+## 付録B. よくある失敗
+
+| 症状 | 主な原因 | 対処 |
+|---|---|---|
+| 開くと中央に余白付きで表示 | 古いSDKでビルド | SDKを更新 |
+| 開閉後にレイアウトが古い | 寸法を一度だけ取得 | レイアウト処理内で再取得 |
+| 内側でiPad専用機能が出る | regular幅をiPadと判定 | 必要な能力を直接確認 |
+| ツールバー項目が消える | 記号がない、独自ビュー | タイトルと記号を指定 |
+| 全開でもボタンがずれる | `isActive`未確認 | 有効な領域だけ参照 |
+| 避ける距離が大きすぎる | 余白の二重加算 | `frame`に余白が含まれる |
+| 入力が消える | 分岐でビューを再生成 | 状態を上位へ移動 |
+
+---
+
+## 付録C. 参考資料
+
+2026年12月27日までに参照した情報です。APIと制限事項は更新されるため、実装時は最新版を確認してください。
+
+### Apple公式
+
+| ID | 資料 | URL |
+|---|---|---|
+| S1 | HIG: Designing for iPhone Duo | https://developer.apple.com/design/human-interface-guidelines/designing-for-iphone-duo |
+| S1 日本語 | iPhone Duo向けのデザイン | https://developer.apple.com/jp/design/human-interface-guidelines/designing-for-iphone-duo |
+| S2 | Preparing your app for iPhone Duo | https://developer.apple.com/documentation/technologyoverviews/preparing-your-app-for-iphone-duo |
+| S3 | Developer Forums: iPhone Duo Group Labまとめ | https://developer.apple.com/forums/thread/847644 |
+| S4 | WWDC26: Modernize your UIKit app | https://developer.apple.com/videos/play/wwdc2026/278/ |
+| S5 | TN3192: UIRequiresFullScreenからの移行 | https://developer.apple.com/documentation/technotes/tn3192-migrating-your-app-from-the-deprecated-uirequiresfullscreen-key |
+| S6 | TN3208: 起動画面の要件 | https://developer.apple.com/documentation/technotes/tn3208-preparing-your-apps-launch-screen-to-meet-app-store-requirements |
+| S7 | UIViewReservedRegion | https://developer.apple.com/documentation/uikit/uiviewreservedregion |
+| S8 | reservedRegionsOfKind:options: | https://developer.apple.com/documentation/uikit/uiview/reservedregionsofkind:options: |
+| S9 | スクリーンショット仕様 | https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications |
+| S11 | XCUIHinge | https://developer.apple.com/documentation/xcuiautomation/xcuihinge |
+| S16 | WWDC23: アクセシビリティ監査 | https://developer.apple.com/videos/play/wwdc2023/10035/ |
+
+補足: S6はS5とコミュニティ記事内の参照から、S9はS13などの記事の引用から確認しており、本文ページは直接開いていません。S16は基準日の調査で再取得しておらず、既知の情報に基づきます。
+
+### 国際的な開発者、コミュニティ
+
+| ID | 著者、提供元 | 資料 | URL |
+|---|---|---|---|
+| S10 | Antoine van der Lee（SwiftLee） | iPhone Duo Simulator: Testing and optimizing your SwiftUI app | https://www.avanderlee.com/swiftui/iphone-duo-simulator/ |
+| S12 | Sanniv Khare | Xcode 27.3のXCUIHingeとUIテスト | https://www.ideaxecution.com/xcode-27-3-beta-aea-xcuihinge-ui-tests/ |
+| S13 | Autosana | iPhone Duo Simulator: Testing both Postures on Every PR（テスト製品の提供元） | https://autosana.ai/blogs/iphone-duo-simulator |
+| S14 | Point-Free | swift-snapshot-testing | https://github.com/pointfreeco/swift-snapshot-testing |
+| S15 | Appiumプロジェクト | iPhone Duo Automation | https://appium.github.io/appium-xcuitest-driver/12.22/guides/duo/ |
+| 参考 | Khoa Pham（onmyway133） | How to adapt layout for iPhone Duo | https://onmyway133.com/posts/how-to-adapt-layout-for-iphone-duo/ |
+| 参考 | d-date | iphone-duo-skill | https://github.com/d-date/iphone-duo-skill |
+
+掲載コードは説明用の例で、この文書の作成時にXcodeでのビルドと実行はしていません。
