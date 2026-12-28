@@ -1,0 +1,1083 @@
+# Android Zero-Tap Sign-In 対応とテスト 完全ガイド（中級者〜上級者向け）
+
+| 項目 | 内容 |
+|------|------|
+| 情報の基準日 | 2026年12月27日 |
+| 対象読者 | Android / バックエンド / QA エンジニア（中級〜上級） |
+| 主な技術 | Credential Manager の Restore Credentials API、WebAuthn、Backup / Restore |
+| 適用開始 | 2027年4月（公式には日付まで公表されていません） |
+
+本文中の `[S1]` などは、末尾の「参考ソース」の番号です。「筆者の推奨」と書いた項目は、公式要件ではなく QA 設計上の提案です。
+
+## 目次
+
+1. 要件と適用範囲
+2. 仕組みの全体像
+3. 設計判断
+4. クライアント実装
+5. サーバー実装
+6. テスト戦略
+7. テスト実行手順
+8. テストケースと端末マトリクス
+9. リリースと運用
+10. 参考ソース
+
+---
+
+## Step 1. 要件と適用範囲
+
+💡 この章では、Google Play が何を求めているのか、自分のアプリが対象なのかを説明します。
+
+### 1.1 一言でいうと
+
+**旧端末でログインしていたユーザーが、新端末でアプリを初めて開いたとき、何もタップせずにログイン済みになること**です。
+
+日常の例えでは、引っ越し先の部屋の鍵が、荷物と一緒に自動で届くようなものです。ユーザーは鍵屋（ログイン画面）に行く必要がありません。
+
+Google は2026年8月26日にこの要件を発表しました [S1][S2]。ログインが任意でも必須でも、ログイン機能があるアプリは対象です。端末間の直接転送（D2D）と、クラウドバックアップからの復元の両方が範囲に含まれます [S3]。
+
+### 1.2 対象・対象外
+
+| 区分 | 扱い | 補足 |
+|------|------|------|
+| ログイン機能のあるモバイル / タブレットアプリ | 対象 | Flutter、React Native、外部認証 SDK を使うアプリも含む [S3] |
+| ログイン機能のないアプリ | 対象外 | [S3] |
+| ゲーム | 現時点は対象外 | 単一アカウント型は対応を強く推奨。専用ガイダンスは2027年予定 [S1][S3] |
+| 恒久的な非公開アプリ、企業向けデバイス管理アプリ | 対象外 | [S3] |
+| 金融・医療など厳格な規制があるアプリ | 免除の可能性あり | 多くは Play が自動で適用すると説明されています。自己判断で免除と決めないでください [S3] |
+| 2026年9月30日以前に本番導入した Block Store 連携 | 準拠とみなされる | ログイン状態を実際に復元できることが条件 [S3] |
+| Wear OS、TV、Auto、XR、ChromeOS | 要件の範囲外 | API も未対応 [S3][S4] |
+
+**よくある誤解**: Sign in with Google、その他のフェデレーション（＝外部 ID 連携）ログイン、パスキーだけでは要件を満たしません。いずれもユーザーの操作が必要だからです [S3]。
+
+### 1.3 対象判定フロー
+
+対応工数を見積もる前に、対象かどうかを確定します。次の図は判定の流れです。上から下へ読んでください。
+
+```mermaid
+flowchart TD
+    A["Google Play で配信するアプリ"] --> B{"モバイルまたはタブレット向けか"}
+    B -->|いいえ| X["要件の範囲外"]
+    B -->|はい| C{"ユーザーログイン機能があるか"}
+    C -->|いいえ| X
+    C -->|はい| D{"ゲームや企業管理などの対象外区分か"}
+    D -->|はい| X
+    D -->|いいえ| E{"期限内の Block Store 連携が本番稼働中か"}
+    E -->|はい| F["準拠扱い。復元できることを継続テスト"]
+    E -->|いいえ| G["Restore Credentials を実装する"]
+```
+
+各ノードの意味は次のとおりです。
+
+- ひし形 `B` `C` `D`: フォームファクタ、ログイン有無、対象外区分を順に確認します。
+- `E`: 期限は2026年9月30日です。これから Block Store で作っても準拠扱いになりません。
+- `G`: 本ガイドの Step 2 以降に進みます。
+
+規制業種の免除は Play 側の判定が関わるため、図に含めていません。Play Console の通知を確認してください。
+
+📖 このセクションで登場した用語
+
+- **Restore Credentials**: 新端末で無操作ログインを実現する Credential Manager の機能
+- **D2D（Device-to-Device）**: 端末同士をケーブルや Wi-Fi でつないでデータを移す方式
+- **Block Store**: 少量の認証関連データを端末間で引き継ぐ従来の API
+- **フォームファクタ**: スマートフォン、タブレット、時計などの端末の形態
+
+---
+
+## Step 2. 仕組みの全体像
+
+💡 この章では、鍵がいつ作られ、どう運ばれ、いつ使われるのかを説明します。
+
+### 2.1 なぜトークンのコピーでは不十分なのか
+
+アクセストークンをバックアップするだけの方法は、設計が単純に見えます。しかし、盗まれた文字列がそのまま使える（ベアラートークン）うえ、端末ごとの失効が難しくなります。
+
+| 方式 | 操作 | 安全性の根拠 | 要件を満たすか |
+|------|------|--------------|----------------|
+| Sign in with Google / パスキー | 必要 | 強い | 単独では満たさない |
+| トークンを Auto Backup でコピー | 不要の場合あり | 文字列を持つ者が使える | 公式の推奨経路ではない |
+| Restore Credentials（WebAuthn 検証） | 不要 | 公開鍵と一回限りのチャレンジ | 満たす（推奨） |
+| Restore Credentials（`largeBlob` にトークン保存） | 不要 | トークン失効の設計に依存 | 代替。WebAuthn 検証できる場合は非推奨 |
+
+`largeBlob`（＝復元キーに最大16 KiB のデータを添付する WebAuthn 拡張）は、Google Play 開発者サービス 26.43 以上が必要です [S5]。
+
+### 2.2 復元キーの正体
+
+復元キー（restore key）は、WebAuthn（＝公開鍵でログインする Web 標準）の鍵ペアです。
+
+- **秘密鍵**: 端末の Google Play 開発者サービスが管理します。アプリは中身を読めません [S4]。
+- **公開鍵**: 自社サーバーに登録します。
+- **束縛**: パッケージ名と署名証明書の SHA-256 に結び付きます [S4]。
+- **パスキーとの違い**: パスワードマネージャーには表示されず、同期もされません [S4]。
+
+### 2.3 エンドツーエンドの流れ
+
+旧端末で「準備」し、新端末で「受け取って使う」という2段階です。
+
+```mermaid
+flowchart TD
+    subgraph old["旧端末"]
+        A["ユーザーがログイン"] --> B["サーバーから登録オプションを取得"]
+        B --> C["復元キーを作成"]
+        C --> D["公開鍵をサーバーへ登録"]
+    end
+    D --> E{"ユーザーの移行方法"}
+    E -->|クラウド復元| F["暗号化バックアップから鍵が届く"]
+    E -->|端末間転送| G["ケーブルや Wi-Fi で鍵が届く"]
+    F --> H["新端末にアプリが復元される"]
+    G --> H
+    H --> I{"第1段: バックグラウンド復元は成功したか"}
+    I -->|はい| J["起動した瞬間にログイン済み"]
+    I -->|いいえ| K["第2段: 初回起動時に復元"]
+    K --> L{"成功したか"}
+    L -->|はい| J
+    L -->|いいえ| M["通常のログイン画面"]
+```
+
+各ノードの意味は次のとおりです。
+
+- `C` `D`: ログイン直後と、ログイン済みユーザーの次回起動時の両方で実行します [S3][S5]。
+- `I`: `BackupAgent.onRestoreFinished()` で行う、画面を表示しない復元です。
+- `K`: 起動 Activity で行う代替経路です。
+- `M`: 失敗してもユーザーが操作不能にならないことが必須です。
+
+### 2.4 クラウド復元の前提条件
+
+クラウド経由で鍵を運ぶには、次の3つが揃う必要があります [S4]。
+
+| 条件 | 欠けた場合 |
+|------|------------|
+| バックアップ用 Google アカウントでログイン | `E2eeUnavailableException` |
+| Android バックアップが有効（暗号化登録済み） | 同上 |
+| PIN、パターン、パスワードの画面ロック | 同上 |
+
+この例外が出たら、`isCloudBackupEnabled = false` で作り直します。D2D 転送だけは使える状態を保つためです。
+
+📖 このセクションで登場した用語
+
+- **WebAuthn**: パスワードの代わりに公開鍵暗号で認証する Web 標準
+- **チャレンジ**: サーバーが毎回発行する使い捨ての乱数。再送攻撃を防ぐ
+- **E2EE（エンドツーエンド暗号化）**: 途中のサーバーが中身を読めない暗号化
+- **RP（Relying Party）**: 認証を受け付ける側。ここでは自社サーバー
+
+---
+
+## Step 3. 設計判断
+
+💡 この章では、実装前にチームで決める項目を説明します。ここが曖昧だと、テストの期待値も決まりません。
+
+| 決める項目 | 推奨 | 理由 |
+|------------|------|------|
+| 認証経路 | WebAuthn サーバー検証 | 端末単位で失効できる [S5] |
+| `android:allowBackup` | `true`（ポリシーが許す場合） | 第1段の復元と、Studio のクラウド復元テストに必要 [S5][S6] |
+| 複数アカウント | 最後に使った有効アカウント | 1端末1パッケージにつき鍵は1つ。再作成すると上書き [S4] |
+| 法人アカウント | 鍵を作らない | IT 管理の再認証が必要なため [S4] |
+| ゲストユーザー | 新端末でもゲストのまま | 要件はログイン済み状態の維持が目的 [S3] |
+| MFA（多要素認証） | 認可の直前に要求 | API は MFA を扱わない。D2D 復元に追加 MFA は不要という見解 [S3] |
+| ログアウト時のサーバー鍵 | TTL（有効期限）を設けるか即時失効 | 旧端末のログアウトと新端末の復元が前後するため [S5][S7] |
+
+`allowBackup` が `false` でも、復元キー自体は転送されます [S3][S5]。ただし、第1段の復元と、アプリデータの引き継ぎには影響します。
+
+📖 このセクションで登場した用語
+
+- **MFA**: パスワードに加えて別の要素でも本人確認する方式
+- **TTL（Time To Live）**: データや鍵が有効な期間
+- **認可（Authorization）**: 認証後に「何をしてよいか」を決めること
+
+---
+
+## Step 4. クライアント実装
+
+💡 この章では、テストしやすい構造で実装する方法を説明します。
+
+### 4.1 前提と依存関係
+
+| 項目 | 最低条件 |
+|------|----------|
+| Android | 9（API 28）以上 [S5] |
+| Google Play 開発者サービス | `242200000`（v24.22）以上 [S5] |
+| `androidx.credentials` | 1.5.0 以上。安定版は 1.6.0 [S5][S8] |
+
+古い記事には GMS の最低値を `24220000` と書くものがあります。現行の公式ドキュメントは `242200000` です。
+
+依存関係は安定版を固定し、ビルドの再現性を保ちます。
+
+```kotlin
+dependencies {
+    // Restore Credentials 本体。alpha版ではなく安定版を使い、挙動の変化を避ける
+    implementation("androidx.credentials:credentials:1.6.0")
+    // Google Play 開発者サービス側の実装。これが無いと復元キーを扱えない
+    implementation("androidx.credentials:credentials-play-services-auth:1.6.0")
+}
+```
+
+### 4.2 層の分け方
+
+Credential Manager を直接呼ぶコードと、判断ロジックを分けます。判断ロジックを JVM だけで高速にテストできるようにするためです。
+
+```mermaid
+flowchart TD
+    UI["起動画面の ViewModel"] --> REPO["RestoreKeyRepository"]
+    BA["BackupAgent"] --> REPO
+    REPO --> GW["CredentialGateway"]
+    REPO --> SV["RestoreServer"]
+    REPO --> MK["SyncMarker"]
+    GW --> CM["Credential Manager"]
+```
+
+各ノードの意味は次のとおりです。
+
+- `REPO`: 作成、復元、削除の判断を持ちます。Android に依存しません。
+- `GW`: Credential Manager の呼び出しと例外の変換を担当します。
+- `SV`: 自社サーバーとの通信です。
+- `MK`: 鍵を作成済みか、削除が未完了かを記録します。
+
+### 4.3 判断ロジック（純 Kotlin）
+
+分岐をここに集めることで、例外やオフラインの条件をテストから自由に作れます。
+
+```kotlin
+import kotlinx.coroutines.CancellationException
+
+// クラウド暗号化が使えないことを表す自前の例外。Android 型への依存を避けるため
+class CloudKeyUnavailableException(cause: Throwable? = null) : Exception(cause)
+
+// Credential Manager の抽象。テストでは偽物に差し替える
+interface CredentialGateway {
+    suspend fun create(requestJson: String, cloudBackup: Boolean): String
+    suspend fun get(requestJson: String): String?   // 鍵が無いのは正常系なので null
+    suspend fun clearProviderState()
+    suspend fun clearRestoreKey()
+}
+
+enum class VerifyResult { SIGNED_IN, REJECTED }
+
+// サーバー通信の抽象。通信失敗は例外、恒久的な拒否は REJECTED で区別する
+interface RestoreServer {
+    suspend fun creationOptions(): String
+    suspend fun register(responseJson: String)
+    suspend fun requestOptions(): String
+    suspend fun verify(responseJson: String): VerifyResult  // 成功時はセッション保存まで行う
+}
+
+// 端末に残す目印。バックアップされない場所に置くことが必須
+interface SyncMarker {
+    fun exists(): Boolean
+    fun set()
+    fun delete()
+}
+
+enum class RestoreOutcome { SIGNED_IN, NO_KEY, REJECTED, TRANSIENT_FAILURE }
+
+class RestoreKeyRepository(
+    private val gateway: CredentialGateway,
+    private val server: RestoreServer,
+    private val synced: SyncMarker,        // 鍵の登録が完了した目印
+    private val pendingClear: SyncMarker,  // 鍵の削除が終わっていない目印
+) {
+    suspend fun ensureKey() {
+        // 削除に失敗した古い鍵を先に片付け、ログアウト済みの鍵が残るのを防ぐ
+        if (pendingClear.exists()) retryClear()
+        // 毎回の起動で作り直さない。無駄な通信と鍵の上書きを避けるため
+        if (synced.exists()) return
+
+        val options = server.creationOptions()
+        val response = try {
+            gateway.create(options, cloudBackup = true)   // クラウド復元にも対応させる
+        } catch (e: CloudKeyUnavailableException) {
+            gateway.create(options, cloudBackup = false)  // D2D だけでも使えるようにする
+        }
+        server.register(response)
+        synced.set()  // サーバー登録の成功後にのみ立てる。失敗時は次回やり直すため
+        pendingClear.delete()  // 古い鍵は上書き済み。残すと次回に新しい鍵を消してしまう
+    }
+
+    suspend fun restore(): RestoreOutcome {
+        // ログアウト直後の鍵で勝手に再ログインしないようにする
+        if (pendingClear.exists()) {
+            retryClear()  // ログアウト状態の起動でも削除を再試行する
+            return RestoreOutcome.NO_KEY
+        }
+        return try {
+            val assertion = gateway.get(server.requestOptions())
+                ?: return RestoreOutcome.NO_KEY
+            when (server.verify(assertion)) {
+                VerifyResult.SIGNED_IN -> RestoreOutcome.SIGNED_IN
+                VerifyResult.REJECTED -> {
+                    gateway.clearRestoreKey()  // 失効済みの鍵で再試行し続けない
+                    RestoreOutcome.REJECTED
+                }
+            }
+        } catch (e: CancellationException) {
+            throw e  // コルーチンの中断は握りつぶさない
+        } catch (e: Exception) {
+            RestoreOutcome.TRANSIENT_FAILURE  // 鍵は残し、次の経路で再試行する
+        }
+    }
+
+    suspend fun signOut() {
+        pendingClear.set()  // 処理中にプロセスが終了しても再開できるよう先に記録する
+        synced.delete()
+        try {
+            gateway.clearProviderState()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // プロバイダが無くても、復元キーの削除は続ける必要がある
+        }
+        retryClear()
+    }
+
+    suspend fun retryClear() {
+        try {
+            gateway.clearRestoreKey()
+            pendingClear.delete()  // 成功を確認できた場合だけ目印を消す
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // 目印を残し、次の起動で再試行する
+        }
+    }
+}
+```
+
+`signOut()` は、画面遷移でキャンセルされないアプリ全体のスコープから呼びます [S5]。
+
+### 4.4 Android 側のアダプター
+
+例外の型変換をここに閉じ込めます。
+
+```kotlin
+import android.content.Context
+import androidx.credentials.*
+import androidx.credentials.exceptions.NoCredentialException
+import androidx.credentials.exceptions.restorecredential.E2eeUnavailableException
+
+class AndroidCredentialGateway(private val context: Context) : CredentialGateway {
+    // UIを出さないので applicationContext でよく、BackupAgent からも使える
+    private val manager = CredentialManager.create(context)
+
+    override suspend fun create(requestJson: String, cloudBackup: Boolean): String = try {
+        val request = CreateRestoreCredentialRequest(requestJson, isCloudBackupEnabled = cloudBackup)
+        // 戻り値は汎用型なので、登録用 JSON を持つ型へ変換する
+        (manager.createCredential(context, request) as CreateRestoreCredentialResponse).responseJson
+    } catch (e: E2eeUnavailableException) {
+        throw CloudKeyUnavailableException(e)  // 判断ロジックが扱える型にする
+    }
+
+    override suspend fun get(requestJson: String): String? = try {
+        // 復元用オプションは単独で渡す。他の種類と混ぜると IllegalArgumentException
+        val request = GetCredentialRequest(listOf(GetRestoreCredentialOption(requestJson)))
+        // RestoreCredential は PublicKeyCredential のサブクラスではないので個別に判定する
+        (manager.getCredential(context, request).credential as? RestoreCredential)
+            ?.authenticationResponseJson
+    } catch (e: NoCredentialException) {
+        null  // 初めての端末では普通に起きる
+    }
+
+    override suspend fun clearProviderState() {
+        manager.clearCredentialState(ClearCredentialStateRequest())
+    }
+
+    override suspend fun clearRestoreKey() {
+        // 引数なしの呼び出しでは復元キーが消えないため、型を明示する
+        manager.clearCredentialState(
+            ClearCredentialStateRequest(ClearCredentialStateRequest.TYPE_CLEAR_RESTORE_CREDENTIAL)
+        )
+    }
+}
+```
+
+端末に GMS が無い、または古い場合は、プロバイダ設定の例外が出ます。`ensureKey()` の呼び出し元で捕捉し、通常ログインを継続させてください [S5]。
+
+### 4.5 目印の保存先
+
+目印が新端末へコピーされると、新端末用の鍵が作られなくなります。そのため `noBackupFilesDir` を使います [S5]。
+
+```kotlin
+import android.content.Context
+import java.io.File
+
+class NoBackupMarker(context: Context, name: String) : SyncMarker {
+    // このディレクトリは Auto Backup の対象外
+    private val file = File(context.noBackupFilesDir, name)
+    override fun exists() = file.exists()
+    override fun set() { file.createNewFile() }  // 中身は不要。存在だけが意味を持つ
+    override fun delete() { file.delete() }
+}
+```
+
+### 4.6 第1段: BackupAgent
+
+ユーザーがアプリを開く前にログインを終え、通知を再開できるようにするためです。
+
+```kotlin
+import android.app.backup.BackupAgent
+import android.app.backup.BackupDataInput
+import android.app.backup.BackupDataOutput
+import android.os.ParcelFileDescriptor
+import kotlinx.coroutines.*
+
+class RestoreBackupAgent : BackupAgent() {
+    // ファイル単位の Auto Backup を使うため、key-value 用の2つは空にする
+    override fun onBackup(o: ParcelFileDescriptor?, d: BackupDataOutput?, n: ParcelFileDescriptor?) = Unit
+    override fun onRestore(d: BackupDataInput?, v: Int, n: ParcelFileDescriptor?) = Unit
+
+    override fun onRestoreFinished() {
+        super.onRestoreFinished()
+        // 戻るとプロセスが終了し得るため、非同期に投げっぱなしにしない
+        runBlocking(Dispatchers.IO) {
+            // システムの30秒制限より十分短くし、復元データが破棄される事態を避ける
+            withTimeoutOrNull(15_000L) {
+                // 制限モードでは独自 Application が使えないため、依存を手で組み立てる
+                val repository = buildRestoreRepository(this@RestoreBackupAgent)
+                if (repository.restore() == RestoreOutcome.SIGNED_IN) {
+                    // 通知の登録先は自動では復元されない。失敗しても復元処理は落とさない
+                    runCatching { registerPushToken(this@RestoreBackupAgent) }
+                }
+            }
+        }
+    }
+}
+```
+
+`buildRestoreRepository` と `registerPushToken` は、アプリ側で実装する関数です。HTTP クライアントのタイムアウトも15秒以下にします [S5]。
+
+Android 15 以下の Auto Backup は、常に制限モードで動きます。独自の `Application` サブクラスへのキャストや、`ContentProvider` の自動初期化（Firebase、App Startup など）に依存しないでください [S5]。Hilt を使うアプリは特に確認が必要です。
+
+### 4.7 第2段: 起動画面
+
+第1段が失敗しても救済し、ログイン画面が一瞬だけ見える現象を防ぎます。
+
+```kotlin
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+
+enum class LaunchState { LOADING, HOME, SIGN_IN }
+
+class LauncherViewModel(
+    private val repository: RestoreKeyRepository,
+    private val hasSession: () -> Boolean,
+) : ViewModel() {
+    // 判定前は LOADING にして、ログイン画面のちらつきを防ぐ
+    val state = MutableStateFlow(LaunchState.LOADING)
+
+    fun start() = viewModelScope.launch {
+        // 有効なセッションがあれば復元しない。新しいログインを上書きしないため
+        val signedIn = hasSession() || repository.restore() == RestoreOutcome.SIGNED_IN
+        state.value = if (signedIn) LaunchState.HOME else LaunchState.SIGN_IN
+        // 復元後も新端末用の鍵を作り直す。失敗しても画面操作は妨げない
+        if (signedIn) runCatching { repository.ensureKey() }
+    }
+}
+```
+
+実運用では、`runCatching` が中断例外も捕捉する点に注意し、共通のエラー記録処理に置き換えてください。
+
+### 4.8 マニフェストと除外ルール
+
+生のトークンや、端末固有の鍵で暗号化したデータがコピーされないようにします。
+
+```xml
+<application
+    android:allowBackup="true"
+    android:backupAgent=".RestoreBackupAgent"
+    android:fullBackupOnly="true"
+    android:dataExtractionRules="@xml/data_extraction_rules"
+    android:fullBackupContent="@xml/backup_rules">
+    <!-- Android 16 以上で制限モードから外す。meta-data ではなく property で書く -->
+    <property
+        android:name="android.app.backup.PROPERTY_USE_RESTRICTED_BACKUP_MODE"
+        android:value="false" />
+</application>
+```
+
+`data_extraction_rules.xml` は Android 12 以上向けです。
+
+```xml
+<data-extraction-rules>
+    <!-- クラウドと端末間の両方に書く。片方だけだと経路によって漏れる -->
+    <cloud-backup>
+        <exclude domain="sharedpref" path="auth_session.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="auth_session.xml" />
+    </device-transfer>
+</data-extraction-rules>
+```
+
+`backup_rules.xml` は Android 11 以下向けです。
+
+```xml
+<full-backup-content>
+    <!-- 古いOSでも認証情報をコピーさせない -->
+    <exclude domain="sharedpref" path="auth_session.xml" />
+</full-backup-content>
+```
+
+**注意**: 既存の key-value 型 `BackupAgent` があるアプリは、`fullBackupOnly="true"` を追加しないでください。既存の `onBackup()` と `onRestore()` が呼ばれなくなります [S5]。
+
+### 4.9 WebView と Custom Tabs
+
+復元キーは、ブラウザの Cookie を運びません。WebView を使う場合は、サーバー検証後に新しい Cookie を発行し、`loadUrl()` の前に `CookieManager` へ設定します。`onRestoreFinished()` の中で WebView を初期化しないでください [S5]。
+
+📖 このセクションで登場した用語
+
+- **BackupAgent**: バックアップと復元のタイミングで OS から呼ばれるコンポーネント
+- **Auto Backup**: アプリのファイルを自動でバックアップする Android の機能
+- **制限モード**: 復元時に、アプリの通常の初期化を省いてプロセスを起動する状態
+- **アダプター**: 外部の API を、自分のコードが扱いやすい形に変換する層
+
+---
+
+## Step 5. サーバー実装
+
+💡 この章では、パスキー用サーバーを流用するときの差分を説明します。
+
+パスキーと同じ WebAuthn の基盤を使えますが、扱いを分ける必要があります。Uber も、ユーザー検証が常に必須という前提と、全認証情報を設定画面に表示するという前提の両方を見直しました [S7]。
+
+| 項目 | 復元キーでの扱い [S5] |
+|------|----------------------|
+| 認証情報の種別 | DB に専用の種別を持たせ、パスキー管理画面に出さない |
+| `userVerification` | `discouraged`。サーバーは `uv = false` を受け入れる |
+| `signCount` | 0 が返る。増加を前提にした検証をしない |
+| バックアップ状態フラグ | クラウド保存の有無の判定に使わない |
+| 取得リクエスト | 未認証のエンドポイント。`allowCredentials` は空 |
+| ユーザー特定 | `userHandle` と `credId` から行う |
+| 1ユーザーの鍵の数 | 端末ごとに1つ。複数登録を許可する |
+| origin | `android:apk-key-hash:` 形式。本番は Play App Signing の証明書だけを許可 |
+| 孤立した鍵 | アンインストールは通知されないため、期限やローテーションで掃除する |
+| 紛失・盗難、パスワード変更 | サーバー側で `credId` を即時失効し、401 を返す |
+
+**重要**: `uv = false` を受け入れるのは、復元キー専用のエンドポイントだけです。パスキーや追加認証（ステップアップ）の経路では拒否します。種別はクライアントの申告ではなく、DB の値で判断します [S5]。
+
+鍵の状態がどう変わるかを整理します。テストで確認する遷移そのものです。
+
+```mermaid
+flowchart TD
+    N["鍵なし"] -->|ログインして作成| L["端末に鍵あり・サーバー未登録"]
+    L -->|登録成功| R["有効"]
+    L -->|登録失敗| N2["目印を立てず次回やり直す"]
+    N2 --> L
+    R -->|端末移行| T["新旧の端末が同じ credId を保持"]
+    T -->|新端末で鍵を作り直す| R
+    R -->|ログアウト| D["端末の鍵を削除"]
+    D --> P{"即時失効の方針か"}
+    P -->|はい| V["サーバーで失効"]
+    P -->|いいえ| W["TTL の間だけ有効"]
+    W --> V
+    R -->|盗難報告やパスワード変更| V
+```
+
+各ノードの意味は次のとおりです。
+
+- `L`: 端末には鍵があるのに、サーバーが知らない状態です。
+- `T`: 転送された鍵は、新旧で同じ `credId` です。
+- `W`: 旧端末でログアウトしても、移行中の新端末が復元できる猶予です。
+
+📖 このセクションで登場した用語
+
+- **credId**: 認証情報を識別する ID
+- **userHandle**: 登録時にサーバーが指定したユーザー識別子
+- **ステップアップ認証**: 重要な操作の前に追加で本人確認すること
+- **ローテーション**: 古い鍵やトークンを新しいものに入れ替えること
+
+---
+
+## Step 6. テスト戦略
+
+💡 この章では、何をどの層で確認するかを説明します。全部を実機で確認すると、時間が足りず、失敗の原因も切り分けにくくなります。
+
+### 6.1 テストの層
+
+| 層 | 環境 | 見つけられる不具合 | 実行タイミング |
+|----|------|--------------------|----------------|
+| L1 単体 | JVM | 分岐、フォールバック、目印の管理 | PR ごと |
+| L2 サーバー | API テスト | `uv`、origin、失効、複数端末 | PR ごと |
+| L3 手動復元 | Android Studio / `bmgr` | マニフェスト、BackupAgent | 機能開発中 |
+| L4 自動復元 | JUnit 5（実験的） | 鍵と設定データが復元後も残るか | 夜間 |
+| L5 実機移行 | 2台の実端末とセットアップ画面 | OEM、実クラウド、実 D2D の差 | リリース前（筆者の推奨） |
+| L6 本番監視 | ログと指標 | 想定外の端末や条件 | 常時 |
+
+公式には、実機2台や初期化がなくてもテストできると説明されています [S3][S6]。それでも L5 を推奨するのは、シミュレーションのクラウドモードが、同じ Google アカウントや画面ロックを要求せず、`isCloudBackupEnabled = false` の鍵まで復元するためです [S9]。**CI が成功しても、実際のクラウド復元が成功する保証にはなりません。**
+
+次の図は、変更がリリースに至るまでの関門です。上から下へ読んでください。
+
+```mermaid
+flowchart TD
+    A["プルリクエスト"] --> B{"L1 と L2 は成功か"}
+    B -->|いいえ| Z["修正する"]
+    B -->|はい| C["L4 を夜間実行"]
+    C --> D{"復元テストは成功か"}
+    D -->|いいえ| Z
+    D -->|はい| E["L5 でリリース候補を実機移行"]
+    E --> F{"優先度 P0 は全件合格か"}
+    F -->|いいえ| Z
+    F -->|はい| G["段階的公開と L6 監視"]
+```
+
+各ノードの意味は次のとおりです。
+
+- `B`: エミュレータ不要の高速な関門です。
+- `C`: 専用の端末またはエミュレータが必要です。テストはアプリデータを消し、バックアップ設定を変更します [S9]。
+- `F`: P0 は Step 8 のテストケース表で定義します。
+
+### 6.2 デシジョンテーブル（移行経路と期待値）
+
+期待値を先に固定します。条件の組み合わせを漏らさないためです [S3][S4][S5]。
+
+| 規則 | 旧端末の状態 | 鍵のクラウド設定 | 移行方法 | 期待結果 |
+|------|--------------|------------------|----------|----------|
+| R1 | ログイン中 | `true` | クラウド復元 | 自動ログイン |
+| R2 | ログイン中 | `true` | D2D | 自動ログイン |
+| R3 | ログイン中 | `false` | D2D | 自動ログイン |
+| R4 | ログイン中 | `false` | クラウド復元 | 通常ログイン |
+| R5 | ログアウト済み | 鍵は削除済み | 任意 | 未ログインのまま |
+| R6 | ゲスト | 鍵なし | 任意 | ゲストのまま |
+| R7 | ログイン中 | 任意 | データ移行をスキップ | 通常ログイン |
+
+📖 このセクションで登場した用語
+
+- **デシジョンテーブル**: 条件の組み合わせと期待結果を表にするテスト設計技法
+- **回帰テスト**: 変更で既存機能が壊れていないかを確認するテスト
+- **P0**: 失敗したらリリースを止める最優先度
+- **CI（継続的インテグレーション）**: 変更のたびに自動でビルドとテストを行う仕組み
+
+---
+
+## Step 7. テスト実行手順
+
+💡 この章では、層ごとの具体的な実行方法を説明します。
+
+### 7.1 L1: 単体テスト
+
+オフラインや暗号化不可などの条件は、実機で毎回作ると手間がかかります。偽物（Fake）で再現します。依存には `kotlin("test")` と `kotlinx-coroutines-test` を追加します。
+
+```kotlin
+import java.io.IOException
+import kotlin.test.*
+import kotlinx.coroutines.test.runTest
+
+class FakeGateway(
+    private val cloudOk: Boolean = true,      // false で画面ロックなし等を再現する
+    private val clearFails: Boolean = false,  // 削除失敗を再現する
+) : CredentialGateway {
+    val createCalls = mutableListOf<Boolean>()  // 呼び出し順も検証できるようにする
+    var clearCalls = 0
+    override suspend fun create(requestJson: String, cloudBackup: Boolean): String {
+        createCalls += cloudBackup
+        if (cloudBackup && !cloudOk) throw CloudKeyUnavailableException()
+        return "registration"
+    }
+    override suspend fun get(requestJson: String): String? = "assertion"
+    override suspend fun clearProviderState() = Unit
+    override suspend fun clearRestoreKey() {
+        clearCalls++
+        if (clearFails) throw IllegalStateException("clear failed")
+    }
+}
+
+class FakeServer(
+    private val offline: Boolean = false,       // 通信断を再現する
+    private val registerFails: Boolean = false, // 登録だけ失敗する状況を再現する
+    private val result: VerifyResult = VerifyResult.SIGNED_IN,
+) : RestoreServer {
+    override suspend fun creationOptions() = "{}"
+    override suspend fun register(responseJson: String) {
+        if (registerFails) throw IOException("register failed")
+    }
+    override suspend fun requestOptions(): String {
+        if (offline) throw IOException("offline")
+        return "{}"
+    }
+    override suspend fun verify(responseJson: String) = result
+}
+
+class FakeMarker(private var present: Boolean = false) : SyncMarker {
+    override fun exists() = present
+    override fun set() { present = true }
+    override fun delete() { present = false }
+}
+
+class RestoreKeyRepositoryTest {
+    private val synced = FakeMarker()
+    private val pending = FakeMarker()
+
+    private fun repo(g: CredentialGateway = FakeGateway(), s: RestoreServer = FakeServer()) =
+        RestoreKeyRepository(g, s, synced, pending)
+
+    @Test fun `暗号化不可ならD2D専用の鍵を作る`() = runTest {
+        val gateway = FakeGateway(cloudOk = false)
+        repo(gateway).ensureKey()
+        assertEquals(listOf(true, false), gateway.createCalls)  // 必ずクラウドを先に試す
+    }
+
+    @Test fun `サーバー登録に失敗したら目印を立てない`() = runTest {
+        assertFailsWith<IOException> { repo(s = FakeServer(registerFails = true)).ensureKey() }
+        assertFalse(synced.exists())  // 立つと二度と登録されなくなる
+    }
+
+    @Test fun `通信断では鍵を残す`() = runTest {
+        val gateway = FakeGateway()
+        val outcome = repo(gateway, FakeServer(offline = true)).restore()
+        assertEquals(RestoreOutcome.TRANSIENT_FAILURE, outcome)
+        assertEquals(0, gateway.clearCalls)  // 消すと再試行できない
+    }
+
+    @Test fun `恒久的な拒否では鍵を消す`() = runTest {
+        val gateway = FakeGateway()
+        repo(gateway, FakeServer(result = VerifyResult.REJECTED)).restore()
+        assertEquals(1, gateway.clearCalls)
+    }
+
+    @Test fun `ログアウトの削除が失敗しても再ログインしない`() = runTest {
+        val repository = repo(FakeGateway(clearFails = true))
+        repository.signOut()
+        assertTrue(pending.exists())
+        assertEquals(RestoreOutcome.NO_KEY, repository.restore())
+    }
+}
+```
+
+### 7.2 代表例の動作トレース
+
+「A さんが画面ロックのない旧端末を使い、ログアウトせずに D2D 移行する」場合の状態変化です。
+
+| 順 | 出来事 | クラウド設定 | 目印 `synced` | 結果 |
+|----|--------|--------------|---------------|------|
+| 1 | 旧端末でログイン | 未定 | なし | `ensureKey()` を実行 |
+| 2 | 暗号化バックアップ不可 | `true` で失敗 | なし | `false` で再作成 |
+| 3 | サーバー登録成功 | `false` | あり | 準備完了 |
+| 4 | D2D 移行 | `false` | 新端末には無い | 鍵が届く |
+| 5 | `restore()` | 対象外 | なし | `SIGNED_IN` |
+| 6 | 起動画面で `ensureKey()` | 端末の状態で決定 | あり | 新端末用の鍵に置き換え |
+
+復元に使っただけでは、新端末用の鍵は作られません。手順6が必要です [S5]。
+
+### 7.3 L3: Android Studio で手動確認
+
+画面操作だけで、復元の流れを1台で再現できます [S6]。
+
+**準備**
+
+| 項目 | 条件 |
+|------|------|
+| Android Studio | Otter 2025.2.1 以上 |
+| 端末 | Android 9 以上。エミュレータは **Google Play** システムイメージ |
+| アカウント | Google アカウントと画面ロックを設定 |
+| ビルド | debuggable |
+
+GMS のバージョンは、次のコマンドで確認します。古いと原因の分かりにくい失敗になるためです。
+
+```bash
+# 端末のGoogle Play開発者サービスの版を表示する
+adb shell dumpsys package com.google.android.gms | grep -E "versionCode|versionName"
+```
+
+**手順**
+
+1. アプリを起動してログインし、復元キーの作成とサーバー登録をログで確認します。
+2. 実行中デバイスの操作欄から **Backup App Data** を選び、**Cloud** または **Device to Device** を指定します。
+3. アプリをアンインストールし、再インストールします。ローカルのデータと鍵が消えます。
+4. 第1段を検証するときは、事前に Run 構成の **Launch** を **Nothing** にします。先に起動すると、まだ鍵が無いのでログイン画面になります。
+5. **Restore App Data** で、作成したバックアップを選びます。
+6. Logcat で `onRestoreFinished()` の成功を確認してから、アプリを起動します。
+7. ログイン済みであること、生トークンと目印がコピーされていないことを確認します。
+
+第2段は、復元中に機内モードにして第1段を失敗させ、解除してから起動すると確認できます [S6]。
+
+### 7.4 L3: `adb shell bmgr`
+
+同じ手順を繰り返し実行できるようにするためです [S6]。
+
+```bash
+# バックアップ機能を有効にする。無効だと以降が失敗する
+adb shell bmgr enable true
+# 使用中の転送方式を確認する。ローカル方式では復元キーが含まれない可能性がある
+adb shell bmgr list transports
+# 定期実行を待たず、今すぐバックアップする
+adb shell bmgr backupnow com.example.myapp
+# ローカルデータと端末の鍵を消し、新規インストールの状態にする
+adb uninstall com.example.myapp
+adb install app-debug.apk
+# 復元に使うバックアップセットの番号を調べる
+adb shell bmgr list sets
+# <token> は直前の一覧で確認した値に置き換える
+adb shell bmgr restore <token> com.example.myapp
+```
+
+自動テストの `LOCAL` と `CLOUD_UNENCRYPTED` モードは、復元キーを含みません [S9]。`bmgr` でローカル方式になっている場合も、同じ点を疑ってください（筆者の推奨）。
+
+### 7.5 L4: JUnit 5 自動テスト
+
+手動確認の抜けを、夜間の回帰テストで防ぎます。この機能は**実験的**で、API や DSL が変わる可能性があります [S9]。
+
+| 要件 [S9] | 最低値 |
+|-----------|--------|
+| Gradle | 9.6.0 |
+| JDK | 17 |
+| AGP | 9.5.0 推奨 |
+| `androidx.test.backup` | `1.0.0-alpha07` を推奨 |
+| 端末 | Android 12（API 31）以上 |
+
+API 36.1 以上の端末では、GMS 26.33.30 以上も必要です。
+
+```properties
+# 実験的機能を明示的に有効にする
+android.experimental.testSuiteSupport=true
+android.experimental.enableBackupTest=true
+```
+
+```kotlin
+android {
+    testOptions {
+        backupTests {
+            // スイート名がソースセット名とタスク名になる
+            create("backupTest") {
+                // 版を固定して、実験的APIの変化による突然の失敗を防ぐ
+                backupTestLibraryVersion = "1.0.0-alpha07"
+            }
+        }
+    }
+}
+```
+
+ソースの置き場所は次のとおりです。
+
+| 種類 | 置き場所 | 動く場所 |
+|------|----------|----------|
+| ホストテスト | `src/backupTest/test/kotlin/` | 開発 PC |
+| 端末アクション | `src/backupTest/androidTest/kotlin/` | 端末のアプリプロセス |
+
+復元キーが別端末へ届くことを検証する例です。端末アクションの `CreateRestoreKeyAction` と `VerifyRestoreKeyAction` は、作成した `credId` を返し、復元後の値と一致するか確認するように自作します [S9]。
+
+```kotlin
+@ExtendWith(BackupRestoreExtension::class)
+class RestoreKeyTransferTest {
+    @Test
+    fun keyMovesToNewDevice(
+        @Device(role = "source") source: BackupRestoreController,
+        @Device(role = "target") target: BackupRestoreController,
+        @TempDir outputDir: Path,
+    ): Unit = runBlocking {  // 戻り値がUnitでないとJUnit 5は黙って実行しない
+        source.runBackupRestoreFlow(
+            storage = StorageDomain.CustomData(
+                populateAction = "com.example.myapp.CreateRestoreKeyAction",
+                verifyAction = "com.example.myapp.VerifyRestoreKeyAction",
+            ),
+            outputDir = outputDir,
+            mode = BackupTransportMode.DEVICE_TO_DEVICE,
+            restoreOn = target,
+            // API 34以下はデータ消去だけだと鍵が残ることがあるので再インストールする
+            resetMode = AppResetMode.REINSTALL,
+        )
+    }
+}
+```
+
+```bash
+# checkやconnectedCheckでは実行されないため、タスクを明示する
+./gradlew :app:testDebugBackupTestDefaultTestSuite
+```
+
+CI に組み込むときの注意点です [S9]。
+
+- Firebase Test Lab には対応していません。`adb` で接続した端末かエミュレータが必要です。
+- `CLOUD_ENCRYPTED` と `DEVICE_TO_DEVICE` のバックアップファイルは、復元キーを**暗号化せずに**含みます。成果物として共有せず、秘密情報として扱ってください。
+- このテストは鍵の移送を確認します。ログイン画面を飛ばせるかは、`ActivityScenario` を使う端末アクションか、L3 と L5 で別に確認します。
+
+📖 このセクションで登場した用語
+
+- **Fake**: 本物の代わりに使う、簡易な動作を持つテスト用の実装
+- **`bmgr`**: バックアップ機能をコマンドで操作する Android のツール
+- **ソースセット**: ビルドの目的ごとに分けたソースコードの置き場所
+- **AGP**: Android Gradle プラグイン
+
+---
+
+## Step 8. テストケースと端末マトリクス
+
+💡 この章では、そのまま流用できる確認項目を示します。
+
+### 8.1 テストケース
+
+| ID | 優先度 | 条件と操作 | 期待結果 |
+|----|--------|------------|----------|
+| ZT-01 | P0 | 新規ログイン後、クラウド復元 | 無操作でログイン済み |
+| ZT-02 | P0 | 新規ログイン後、D2D 移行 | 同上 |
+| ZT-03 | P0 | ログイン済みのまま対応版へ更新し、1回起動して移行 | 鍵が作成され、自動ログイン |
+| ZT-04 | P0 | ログアウト後に移行 | 未ログイン |
+| ZT-05 | P0 | サーバーでセッションや鍵を失効後に移行 | 拒否し、端末の鍵を削除して通常ログイン |
+| ZT-06 | P0 | 復元中と初回起動がオフライン | 通常画面へ。鍵は保持 |
+| ZT-07 | P0 | A のログアウト後に B でログインして移行 | B だけが復元される |
+| ZT-08 | P0 | 復元機能が使えない端末でログイン | クラッシュせず通常ログイン |
+| ZT-09 | P1 | 画面ロックなしで鍵を作成 | D2D 専用にフォールバック |
+| ZT-10 | P1 | 第1段を失敗させて起動 | 第2段で成功 |
+| ZT-11 | P1 | `allowBackup="false"` の構成で D2D | 第2段で成功 |
+| ZT-12 | P1 | 複数アカウントを切り替えて移行 | 最後の有効アカウント |
+| ZT-13 | P1 | MFA 必須ユーザーで D2D | 本人を認識し、重要操作で追加認証 |
+| ZT-14 | P1 | 移行直後、アプリを開かず通知を送信 | 新端末に届く |
+| ZT-15 | P1 | 移行後に旧端末を操作 | 方針どおりに継続または失効 |
+| ZT-16 | P1 | 新端末をさらに次の端末へ移行 | 再び自動ログイン |
+| ZT-17 | P2 | 新端末に画面ロックなし | 復元後、機密表示の前に方針どおり確認 |
+| ZT-18 | P2 | 復元中に画面回転や起動し直し | 二重ログインやちらつきがない |
+| ZT-19 | P2 | 復元後に WebView を開く | 新しい Cookie で認証済み |
+
+ZT-08 は、GMS が無い、または古い端末の確認です。ZT-17 は、復元が画面ロック無しでも成功し得るためです [S5]。
+
+### 8.2 セキュリティの否定テスト
+
+正しく拒否できることを確認するためです [S4][S5]。
+
+| ID | 攻撃や誤用 | 期待結果 |
+|----|------------|----------|
+| SEC-01 | 復元キーの応答をパスキー用 API に送る | 拒否 |
+| SEC-02 | 使用済みチャレンジで再送する | 拒否 |
+| SEC-03 | デバッグ署名の origin を本番へ送る | 拒否 |
+| SEC-04 | クライアントが種別フラグを偽装する | DB の種別で判断して拒否 |
+| SEC-05 | ログ、解析、クラッシュ報告を検索する | トークンや応答 JSON が無い |
+| SEC-06 | 復元されたファイルを調べる | 生の認証情報が無い |
+
+### 8.3 端末・OS マトリクス
+
+OS の版で、バックアップの挙動とテスト手段が変わります [S5][S9]。
+
+| Android | 重点確認 | 自動テスト |
+|---------|----------|------------|
+| 9〜11（API 28〜30） | `fullBackupContent` の除外ルール | 非対応。L3 と L5 で確認 |
+| 12〜14（API 31〜34） | `dataExtractionRules`、制限モード、データ消去後の鍵の残存 | 対応 |
+| 15（API 35） | 制限モードでの `BackupAgent` | 対応 |
+| 16 以上（API 36+） | 制限モードのオプトアウト property | 対応。36.1 以上は GMS 条件あり |
+| 18 ベータ | 将来の回帰確認（筆者の推奨） | 事前確認 |
+
+次の軸は、筆者の推奨する組み合わせです。全直積ではなく、ペアワイズ（＝2因子の組み合わせを網羅する方法）で減らします。
+
+| 軸 | 値 |
+|----|----|
+| メーカー | Pixel、Samsung、自社ユーザーの利用が多い他社 |
+| 移行の組み合わせ | 同一メーカー、異なるメーカー、旧 OS から新 OS |
+| 形態 | スマートフォン、折りたたみ、タブレット |
+| プロファイル | 個人、仕事用プロファイル |
+| 同一アカウントの端末数 | 1台、スマートフォンとタブレットの2台 |
+| GMS | 24.22 の境界付近、最新、なし |
+
+仕事用プロファイルなど複数のシステムプロファイルがある端末では、復元キーを使えるのは最初にセットアップしたプロファイルだけです [S4]。
+
+📖 このセクションで登場した用語
+
+- **否定テスト**: 不正な入力や操作が拒否されることを確認するテスト
+- **直積**: すべての値を総当たりで組み合わせること
+- **OEM**: 端末メーカー
+
+---
+
+## Step 9. リリースと運用
+
+💡 この章では、期限に間に合わせる進め方と、公開後の監視を説明します。
+
+### 9.1 逆算スケジュール（筆者の推奨）
+
+鍵は、**旧端末で対応版のアプリが動いたときに初めて作られます**。期限直前に公開すると、移行するユーザーの多くがまだ鍵を持っていません。
+
+| 時期 | 作業 |
+|------|------|
+| 2027年1月 | 対象判定、方針決定、サーバー対応 |
+| 2027年1月〜2月 | クライアント実装、L1〜L4 |
+| 2027年2月 | L5、内部テストトラックで確認 |
+| 2027年3月 | 段階的公開、指標の監視 |
+| 2027年4月 | 要件の適用開始 |
+
+別件として、メモリ使用量と DEX 最適化の要件は2027年2月15日から始まります [S3]。計画が重なるので注意してください。
+
+Firebase Authentication を使う場合、SDK の組み込み対応は2027年第1四半期が目標とされています [S3][S5]。期限に近いため、予定が遅れた場合の自前実装も検討してください。
+
+### 9.2 観測する指標
+
+成否を測れないと、実端末の不具合に気付けません。
+
+| イベント | 記録する属性 | 見る指標 |
+|----------|--------------|----------|
+| 鍵の作成 | 成否、クラウド設定、例外の型 | 作成率 |
+| 復元の試行 | 第1段か第2段、OS、GMS、端末 | 復元成功率 |
+| サーバー検証 | 結果コード | 拒否率 |
+| 鍵の削除 | 成否、再試行回数 | 削除漏れ |
+| 復元後の利用 | ホーム到達 | 到達率 |
+
+問題発生時に復元処理を止められる、リモート設定のスイッチも用意してください（筆者の推奨）。ただし無効化している間は要件を満たせません。
+
+参考として、Uber は5週間の A/B テストで、手動ログインが3.4%、SMS 認証の費用が1.2%減ったと報告しています [S7]。同社は実装の複雑さを考慮して、起動時の復元を選びました [S7]。これは2025年の事例で、現行ドキュメントはバックグラウンド復元と起動時の併用を推奨しています [S5]。
+
+### 9.3 トラブルシューティング
+
+| 症状 | 主な原因 | 確認すること |
+|------|----------|--------------|
+| `E2eeUnavailableException` | バックアップ無効、画面ロックなし | `false` で再作成しているか |
+| `CreateRestoreCredentialDomException` | 登録 JSON が不正 | `user.id` はパディングなし Base64URL で1〜64バイトか |
+| `NoCredentialException` | 鍵が無い、未転送 | 旧端末で作成されたか。移行方法は何か |
+| `IllegalArgumentException`（取得時） | 他の認証オプションと混在 | 復元用を単独で渡しているか |
+| 第1段が呼ばれない | 復元対象のアプリデータが空 | 第2段があるか |
+| サーバーが拒否する | `uv`、origin、`rpId` の不一致 | 作成時と同じ `rpId` か |
+| 新端末で次の鍵が作られない | 目印がバックアップされた | `noBackupFilesDir` に置いているか |
+| ログアウト後に再ログインする | 鍵の削除漏れ | 型を指定して削除しているか |
+
+根拠は [S5][S9] です。
+
+### 9.4 リリース判定チェックリスト
+
+- [ ] 対象判定の根拠と、例外区分の扱いを記録した
+- [ ] ログイン直後と、ログイン済みの起動時の両方で鍵を作る
+- [ ] クラウド設定の失敗時に D2D へフォールバックする
+- [ ] ログアウトとサーバー側の失効で鍵を削除する
+- [ ] 第1段と第2段の両方を確認した
+- [ ] P0 と否定テストがすべて合格した
+- [ ] 実機のクラウド復元と D2D 移行を確認した
+- [ ] 生トークンがバックアップ対象から除外されている
+- [ ] プライバシーの開示とアカウント削除の流れを見直した [S4]
+- [ ] 指標のダッシュボードと障害時の手順がある
+
+📖 このセクションで登場した用語
+
+- **段階的公開**: 一部のユーザーから順に配信を広げる方法
+- **A/B テスト**: ユーザーを分けて効果を比較する実験
+- **DEX**: Android アプリの実行コードの形式
+
+---
+
+## 参考ソース
+
+2026年12月に参照しました。要件や API は更新されるため、リリース前に再確認してください。
+
+### 公式（要件と仕様の根拠）
+
+| 番号 | 内容 | URL |
+|------|------|-----|
+| S1 | アプリの品質向上の発表（日本語版） | https://developer.android.com/blog/posts/elevating-app-quality-reducing-memory-usage-and-improving-device-migration?hl=ja |
+| S2 | 同発表（Android Developers Blog） | https://android-developers.googleblog.com/2026/08/app-quality-memory-optimization-secure-onboarding.html |
+| S3 | Play Console の技術品質要件と FAQ | https://support.google.com/googleplay/android-developer/answer/17492799?hl=en |
+| S4 | Restore Credentials の概要 | https://developer.android.com/identity/sign-in/restore-credentials |
+| S5 | 実装ガイド | https://developer.android.com/identity/sign-in/restore-credentials-implementation |
+| S6 | テストガイド | https://developer.android.com/identity/sign-in/test-restore-credentials |
+| S7 | Uber の事例（Google の Niharika Arora 氏と Uber の Thomás Oliveira Horta 氏） | https://android-developers.googleblog.com/2025/11/how-uber-is-reducing-manual-logins-by-4.html |
+| S8 | Jetpack Credentials のリリースノート | https://developer.android.com/jetpack/androidx/releases/credentials |
+| S9 | 自動バックアップ・復元テスト | https://developer.android.com/studio/preview/backup-restore-testing |
+| S10 | Android Dev Summit のセッション紹介 | https://developer.android.com/events/dev-summit/talks/delivering-seamless-sign-in-and-digital-credentials-on-android?hl=ja |
+
+S10 は、セッションの概要文を参照しました（動画の内容は確認していません）。Restore Credentials を要件対応に使うことに加え、パスキーやデジタル認証情報も扱うと紹介されています。デジタル認証情報（＝身分属性などを端末から提示する仕組み）は、本ガイドの要件対応の範囲外です。
+
+### コミュニティ（実装者の視点。要件の根拠にはしない）
+
+| 番号 | 内容 | URL |
+|------|------|-----|
+| C1 | デモ付きの解説記事（Medium） | https://medium.com/@lucf15/androids-restore-credentials-api-explained-from-zero-549fbbee35ae |
+| C2 | Home Assistant の対応議論。複数サーバーと1鍵の制約 | https://github.com/orgs/home-assistant/discussions/4858 |
+| C3 | Supabase への対応要望 | https://github.com/orgs/supabase/discussions/55351 |
+| C4 | FlutterFire の議論 | https://github.com/firebase/flutterfire/discussions/18655 |
+
+### 未確定の事項
+
+- 適用日は「2027年4月」までの公表です。
+- 要件と例外の詳細は、今後追加で公開される予定です [S3]。
+- ゲーム向けガイダンスは2027年の予定です [S1][S3]。
+- 自動復元テストは実験的な機能です [S9]。
