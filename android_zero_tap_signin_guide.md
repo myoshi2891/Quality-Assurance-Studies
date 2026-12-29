@@ -34,7 +34,7 @@
 
 日常の例えでは、引っ越し先の部屋の鍵が、荷物と一緒に自動で届くようなものです。ユーザーは鍵屋（ログイン画面）に行く必要がありません。
 
-Google は2026年8月26日にこの要件を発表しました [S1][S2]。ログインが任意でも必須でも、ログイン機能があるアプリは対象です。端末間の直接転送（D2D）と、クラウドバックアップからの復元の両方が範囲に含まれます [S3]。
+Google は2026年8月26日にこの要件を発表しました [S1] [S2]。ログインが任意でも必須でも、ログイン機能があるアプリは対象です。端末間の直接転送（D2D）と、クラウドバックアップからの復元の両方が範囲に含まれます [S3]。
 
 ### 1.2 対象・対象外
 
@@ -42,11 +42,11 @@ Google は2026年8月26日にこの要件を発表しました [S1][S2]。ログ
 |------|------|------|
 | ログイン機能のあるモバイル / タブレットアプリ | 対象 | Flutter、React Native、外部認証 SDK を使うアプリも含む [S3] |
 | ログイン機能のないアプリ | 対象外 | [S3] |
-| ゲーム | 現時点は対象外 | 単一アカウント型は対応を強く推奨。専用ガイダンスは2027年予定 [S1][S3] |
+| ゲーム | 現時点は対象外 | 単一アカウント型は対応を強く推奨。専用ガイダンスは2027年予定 [S1] [S3] |
 | 恒久的な非公開アプリ、企業向けデバイス管理アプリ | 対象外 | [S3] |
 | 金融・医療など厳格な規制があるアプリ | 免除の可能性あり | 多くは Play が自動で適用すると説明されています。自己判断で免除と決めないでください [S3] |
 | 2026年9月30日以前に本番導入した Block Store 連携 | 準拠とみなされる | ログイン状態を実際に復元できることが条件 [S3] |
-| Wear OS、TV、Auto、XR、ChromeOS | 要件の範囲外 | API も未対応 [S3][S4] |
+| Wear OS、TV、Auto、XR、ChromeOS | 要件の範囲外 | API も未対応 [S3] [S4] |
 
 **よくある誤解**: Sign in with Google、その他のフェデレーション（＝外部 ID 連携）ログイン、パスキーだけでは要件を満たしません。いずれもユーザーの操作が必要だからです [S3]。
 
@@ -136,7 +136,7 @@ flowchart TD
 
 各ノードの意味は次のとおりです。
 
-- `C` `D`: ログイン直後と、ログイン済みユーザーの次回起動時の両方で実行します [S3][S5]。
+- `C` `D`: ログイン直後と、ログイン済みユーザーの次回起動時の両方で実行します [S3] [S5]。
 - `I`: `BackupAgent.onRestoreFinished()` で行う、画面を表示しない復元です。
 - `K`: 起動 Activity で行う代替経路です。
 - `M`: 失敗してもユーザーが操作不能にならないことが必須です。
@@ -169,14 +169,14 @@ flowchart TD
 | 決める項目 | 推奨 | 理由 |
 |------------|------|------|
 | 認証経路 | WebAuthn サーバー検証 | 端末単位で失効できる [S5] |
-| `android:allowBackup` | `true`（ポリシーが許す場合） | 第1段の復元と、Studio のクラウド復元テストに必要 [S5][S6] |
+| `android:allowBackup` | `true`（ポリシーが許す場合） | 第1段の復元と、Studio のクラウド復元テストに必要 [S5] [S6] |
 | 複数アカウント | 最後に使った有効アカウント | 1端末1パッケージにつき鍵は1つ。再作成すると上書き [S4] |
 | 法人アカウント | 鍵を作らない | IT 管理の再認証が必要なため [S4] |
 | ゲストユーザー | 新端末でもゲストのまま | 要件はログイン済み状態の維持が目的 [S3] |
 | MFA（多要素認証） | 認可の直前に要求 | API は MFA を扱わない。D2D 復元に追加 MFA は不要という見解 [S3] |
-| ログアウト時のサーバー鍵 | TTL（有効期限）を設けるか即時失効 | 旧端末のログアウトと新端末の復元が前後するため [S5][S7] |
+| ログアウト時のサーバー鍵 | TTL（有効期限）を設けるか即時失効 | 旧端末のログアウトと新端末の復元が前後するため [S5] [S7] |
 
-`allowBackup` が `false` でも、復元キー自体は転送されます [S3][S5]。ただし、第1段の復元と、アプリデータの引き継ぎには影響します。
+`allowBackup` が `false` でも、復元キー自体は転送されます [S3] [S5]。ただし、第1段の復元と、アプリデータの引き継ぎには影響します。
 
 📖 このセクションで登場した用語
 
@@ -196,7 +196,7 @@ flowchart TD
 |------|----------|
 | Android | 9（API 28）以上 [S5] |
 | Google Play 開発者サービス | `242200000`（v24.22）以上 [S5] |
-| `androidx.credentials` | 1.5.0 以上。安定版は 1.6.0 [S5][S8] |
+| `androidx.credentials` | 1.5.0 以上。安定版は 1.6.0 [S5] [S8] |
 
 古い記事には GMS の最低値を `24220000` と書くものがあります。現行の公式ドキュメントは `242200000` です。
 
@@ -477,8 +477,9 @@ class LauncherViewModel(
         state.value = if (signedIn) LaunchState.HOME else LaunchState.SIGN_IN
         if (signedIn) {
             // 第2段で復元した場合も、通知の登録先は自動では復元されない。
-            // ログイン済みの起動ごとに登録し、前回の失敗（第1段を含む）もここで再試行する
-            runCatching { registerPush() }
+            // ログイン済みの起動ごとに登録し、前回の失敗（第1段を含む）もここで再試行する。
+            // 別のコルーチンで行い、応答が返らなくても下の鍵の作成を止めない
+            launch { runCatching { registerPush() } }
             // 復元後も新端末用の鍵を作り直す。失敗しても画面操作は妨げない
             runCatching { repository.ensureKey() }
         }
@@ -615,7 +616,7 @@ flowchart TD
 | L5 実機移行 | 2台の実端末とセットアップ画面 | OEM、実クラウド、実 D2D の差 | リリース前（筆者の推奨） |
 | L6 本番監視 | ログと指標 | 想定外の端末や条件 | 常時 |
 
-公式には、実機2台や初期化がなくてもテストできると説明されています [S3][S6]。それでも L5 を推奨するのは、シミュレーションのクラウドモードが、同じ Google アカウントや画面ロックを要求せず、`isCloudBackupEnabled = false` の鍵まで復元するためです [S9]。**CI が成功しても、実際のクラウド復元が成功する保証にはなりません。**
+公式には、実機2台や初期化がなくてもテストできると説明されています [S3] [S6]。それでも L5 を推奨するのは、シミュレーションのクラウドモードが、同じ Google アカウントや画面ロックを要求せず、`isCloudBackupEnabled = false` の鍵まで復元するためです [S9]。**CI が成功しても、実際のクラウド復元が成功する保証にはなりません。**
 
 次の図は、変更がリリースに至るまでの関門です。上から下へ読んでください。
 
@@ -640,7 +641,7 @@ flowchart TD
 
 ### 6.2 デシジョンテーブル（移行経路と期待値）
 
-期待値を先に固定します。条件の組み合わせを漏らさないためです [S3][S4][S5]。
+期待値を先に固定します。条件の組み合わせを漏らさないためです [S3] [S4] [S5]。
 
 | 規則 | 旧端末の状態 | 鍵のクラウド設定 | 移行方法 | 期待結果 |
 |------|--------------|------------------|----------|----------|
@@ -962,7 +963,7 @@ ZT-08 は、GMS が無い、または古い端末の確認です。ZT-17 は、�
 
 ### 8.2 セキュリティの否定テスト
 
-正しく拒否できることを確認するためです [S4][S5]。
+正しく拒否できることを確認するためです [S4] [S5]。
 
 | ID | 攻撃や誤用 | 期待結果 |
 |----|------------|----------|
@@ -975,7 +976,7 @@ ZT-08 は、GMS が無い、または古い端末の確認です。ZT-17 は、�
 
 ### 8.3 端末・OS マトリクス
 
-OS の版で、バックアップの挙動とテスト手段が変わります [S5][S9]。
+OS の版で、バックアップの挙動とテスト手段が変わります [S5] [S9]。
 
 | Android | 重点確認 | 自動テスト |
 |---------|----------|------------|
@@ -1024,7 +1025,7 @@ OS の版で、バックアップの挙動とテスト手段が変わります [
 
 別件として、メモリ使用量と DEX 最適化の要件は2027年2月15日から始まります [S3]。計画が重なるので注意してください。
 
-Firebase Authentication を使う場合、SDK の組み込み対応は2027年第1四半期が目標とされています [S3][S5]。期限に近いため、予定が遅れた場合の自前実装も検討してください。
+Firebase Authentication を使う場合、SDK の組み込み対応は2027年第1四半期が目標とされています [S3] [S5]。期限に近いため、予定が遅れた場合の自前実装も検討してください。
 
 ### 9.2 観測する指標
 
@@ -1055,7 +1056,7 @@ Firebase Authentication を使う場合、SDK の組み込み対応は2027年第
 | 新端末で次の鍵が作られない | 目印がバックアップされた | `noBackupFilesDir` に置いているか |
 | ログアウト後に再ログインする | 鍵の削除漏れ | 型を指定して削除しているか |
 
-根拠は [S5][S9] です。
+根拠は [S5] [S9] です。
 
 ### 9.4 リリース判定チェックリスト
 
@@ -1086,16 +1087,16 @@ Firebase Authentication を使う場合、SDK の組み込み対応は2027年第
 
 | 番号 | 内容 | URL |
 |------|------|-----|
-| S1 | アプリの品質向上の発表（日本語版） | https://developer.android.com/blog/posts/elevating-app-quality-reducing-memory-usage-and-improving-device-migration?hl=ja |
-| S2 | 同発表（Android Developers Blog） | https://android-developers.googleblog.com/2026/08/app-quality-memory-optimization-secure-onboarding.html |
-| S3 | Play Console の技術品質要件と FAQ | https://support.google.com/googleplay/android-developer/answer/17492799?hl=en |
-| S4 | Restore Credentials の概要 | https://developer.android.com/identity/sign-in/restore-credentials |
-| S5 | 実装ガイド | https://developer.android.com/identity/sign-in/restore-credentials-implementation |
-| S6 | テストガイド | https://developer.android.com/identity/sign-in/test-restore-credentials |
-| S7 | Uber の事例（Google の Niharika Arora 氏と Uber の Thomás Oliveira Horta 氏） | https://android-developers.googleblog.com/2025/11/how-uber-is-reducing-manual-logins-by-4.html |
-| S8 | Jetpack Credentials のリリースノート | https://developer.android.com/jetpack/androidx/releases/credentials |
-| S9 | 自動バックアップ・復元テスト | https://developer.android.com/studio/preview/backup-restore-testing |
-| S10 | Android Dev Summit のセッション紹介 | https://developer.android.com/events/dev-summit/talks/delivering-seamless-sign-in-and-digital-credentials-on-android?hl=ja |
+| S1 | アプリの品質向上の発表（日本語版） | <https://developer.android.com/blog/posts/elevating-app-quality-reducing-memory-usage-and-improving-device-migration?hl=ja> |
+| S2 | 同発表（Android Developers Blog） | <https://android-developers.googleblog.com/2026/08/app-quality-memory-optimization-secure-onboarding.html> |
+| S3 | Play Console の技術品質要件と FAQ | <https://support.google.com/googleplay/android-developer/answer/17492799?hl=en> |
+| S4 | Restore Credentials の概要 | <https://developer.android.com/identity/sign-in/restore-credentials> |
+| S5 | 実装ガイド | <https://developer.android.com/identity/sign-in/restore-credentials-implementation> |
+| S6 | テストガイド | <https://developer.android.com/identity/sign-in/test-restore-credentials> |
+| S7 | Uber の事例（Google の Niharika Arora 氏と Uber の Thomás Oliveira Horta 氏） | <https://android-developers.googleblog.com/2025/11/how-uber-is-reducing-manual-logins-by-4.html> |
+| S8 | Jetpack Credentials のリリースノート | <https://developer.android.com/jetpack/androidx/releases/credentials> |
+| S9 | 自動バックアップ・復元テスト | <https://developer.android.com/studio/preview/backup-restore-testing> |
+| S10 | Android Dev Summit のセッション紹介 | <https://developer.android.com/events/dev-summit/talks/delivering-seamless-sign-in-and-digital-credentials-on-android?hl=ja> |
 
 S10 は、セッションの概要文を参照しました（動画の内容は確認していません）。Restore Credentials を要件対応に使うことに加え、パスキーやデジタル認証情報も扱うと紹介されています。デジタル認証情報（＝身分属性などを端末から提示する仕組み）は、本ガイドの要件対応の範囲外です。
 
@@ -1103,14 +1104,24 @@ S10 は、セッションの概要文を参照しました（動画の内容は�
 
 | 番号 | 内容 | URL |
 |------|------|-----|
-| C1 | デモ付きの解説記事（Medium） | https://medium.com/@lucf15/androids-restore-credentials-api-explained-from-zero-549fbbee35ae |
-| C2 | Home Assistant の対応議論。複数サーバーと1鍵の制約 | https://github.com/orgs/home-assistant/discussions/4858 |
-| C3 | Supabase への対応要望 | https://github.com/orgs/supabase/discussions/55351 |
-| C4 | FlutterFire の議論 | https://github.com/firebase/flutterfire/discussions/18655 |
+| C1 | デモ付きの解説記事（Medium） | <https://medium.com/@lucf15/androids-restore-credentials-api-explained-from-zero-549fbbee35ae> |
+| C2 | Home Assistant の対応議論。複数サーバーと1鍵の制約 | <https://github.com/orgs/home-assistant/discussions/4858> |
+| C3 | Supabase への対応要望 | <https://github.com/orgs/supabase/discussions/55351> |
+| C4 | FlutterFire の議論 | <https://github.com/firebase/flutterfire/discussions/18655> |
 
 ### 未確定の事項
 
 - 適用日は「2027年4月」までの公表です。
 - 要件と例外の詳細は、今後追加で公開される予定です [S3]。
-- ゲーム向けガイダンスは2027年の予定です [S1][S3]。
+- ゲーム向けガイダンスは2027年の予定です [S1] [S3]。
 - 自動復元テストは実験的な機能です [S9]。
+
+[S1]: https://developer.android.com/blog/posts/elevating-app-quality-reducing-memory-usage-and-improving-device-migration?hl=ja
+[S2]: https://android-developers.googleblog.com/2026/08/app-quality-memory-optimization-secure-onboarding.html
+[S3]: https://support.google.com/googleplay/android-developer/answer/17492799?hl=en
+[S4]: https://developer.android.com/identity/sign-in/restore-credentials
+[S5]: https://developer.android.com/identity/sign-in/restore-credentials-implementation
+[S6]: https://developer.android.com/identity/sign-in/test-restore-credentials
+[S7]: https://android-developers.googleblog.com/2025/11/how-uber-is-reducing-manual-logins-by-4.html
+[S8]: https://developer.android.com/jetpack/androidx/releases/credentials
+[S9]: https://developer.android.com/studio/preview/backup-restore-testing
