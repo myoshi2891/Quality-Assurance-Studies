@@ -306,11 +306,14 @@ fun AppShell() {
 メール一覧と本文のような関係は、広い画面では並べると行き来が減ります。`NavigableListDetailPaneScaffold` は、幅に応じた1ペインと2ペインの切り替えと、戻る操作を扱います [S4]。
 
 ```kotlin
+// id はサーバーなどが発行し、並び順が変わっても同じメールを指す値
+data class Mail(val id: String, val subject: String, val body: String)
+
 @OptIn(ExperimentalMaterial3AdaptiveApi::class) // 一部が試験的APIの場合に備える
 @Composable
-fun MailScreen(mails: List<String>) {
+fun MailScreen(mails: List<Mail>) {
     // どの項目を開いているかをペイン構成の変化後も保つ係
-    val navigator = rememberListDetailPaneScaffoldNavigator<Int>()
+    val navigator = rememberListDetailPaneScaffoldNavigator<String>()
     val scope = rememberCoroutineScope() // navigateTo は中断関数のため
 
     NavigableListDetailPaneScaffold(
@@ -318,13 +321,14 @@ fun MailScreen(mails: List<String>) {
         listPane = {
             AnimatedPane { // 切り替わりを滑らかに見せるため
                 LazyColumn {
-                    items(mails.size) { index ->
+                    items(mails, key = { it.id }) { mail ->
                         ListItem(
-                            headlineContent = { Text(mails[index]) },
+                            headlineContent = { Text(mail.subject) },
                             modifier = Modifier.clickable {
                                 scope.launch {
-                                    // 本文そのものではなく番号を渡す。保存する値を小さくするため
-                                    navigator.navigateTo(ListDetailPaneScaffoldRole.Detail, index)
+                                    // 本文ではなく ID を渡す。保存する値を小さくするため。
+                                    // 一覧の番号だと、新着が前に入ったときに別のメールへ変わってしまう
+                                    navigator.navigateTo(ListDetailPaneScaffoldRole.Detail, mail.id)
                                 }
                             }
                         )
@@ -334,9 +338,10 @@ fun MailScreen(mails: List<String>) {
         },
         detailPane = {
             AnimatedPane {
-                val index = navigator.currentDestination?.contentKey
-                // 2ペインでは未選択でも詳細側が見えるので、空表示を用意する
-                Text(index?.let { mails.getOrNull(it) } ?: "項目を選んでください")
+                val mailId = navigator.currentDestination?.contentKey
+                val mail = mails.firstOrNull { it.id == mailId }
+                // 2ペインでは未選択でも詳細側が見えるので、空表示を用意する。削除されたメールでも使う
+                Text(mail?.body ?: "項目を選んでください")
             }
         }
     )
@@ -583,7 +588,9 @@ fun MemoFieldScreenshot() {
 
 ### 発展：折り目を注入するテスト
 
-実機がなくても、Window Testing ライブラリで半開きのヒンジを作れます [S10]。
+実機がなくても、Window Testing ライブラリで半開きのヒンジを作れます [S10]。操作部品が存在することだけを確かめると、折り目に反応しない画面でも合格します。そのため、折り目の有無で変わる位置を比べます。
+
+次の例の `MediaPlayerScreen` は、縦の折り目で半開きになると、操作部品を折り目の右側へ移す仕様とします。
 
 ```kotlin
 class FoldingTest {
@@ -592,8 +599,10 @@ class FoldingTest {
     @get:Rule(order = 2) val windowRule = WindowLayoutInfoPublisherRule()
 
     @Test
-    fun halfOpenedHinge_showsControls() {
+    fun halfOpenedHinge_movesControlsToRightOfHinge() {
         composeRule.setContent { MediaPlayerScreen() } // 検証したい自作画面
+        fun controlsLeft() =
+            composeRule.onNodeWithTag("MEDIA_CONTROLS").fetchSemanticsNode().boundsInWindow.left
 
         val hinge = FoldingFeature(
             activity = composeRule.activity,
@@ -601,10 +610,16 @@ class FoldingTest {
             orientation = VERTICAL,  // 縦の折り目（本のような開き方）
             size = 2
         )
-        windowRule.overrideWindowLayoutInfo(TestWindowLayoutInfo(listOf(hinge)))
-        composeRule.waitForIdle() // 反映前に確認して不安定になるのを防ぐため
 
-        composeRule.onNodeWithTag("MEDIA_CONTROLS").assertExists()
+        // 折り目がない状態では右側に寄っていないこと。最初から右側にあると、折り目への反応を確認できないため
+        windowRule.overrideWindowLayoutInfo(TestWindowLayoutInfo(emptyList()))
+        composeRule.waitForIdle() // 反映前に確認して不安定になるのを防ぐため
+        assertTrue(controlsLeft() < hinge.bounds.right)
+
+        // 折り目を注入すると、折り目に重ならない右側へ移ること
+        windowRule.overrideWindowLayoutInfo(TestWindowLayoutInfo(listOf(hinge)))
+        composeRule.waitForIdle()
+        assertTrue(controlsLeft() >= hinge.bounds.right)
     }
 }
 ```
