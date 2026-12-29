@@ -230,7 +230,7 @@ flowchart TD
 - `REPO`: 作成、復元、削除の判断を持ちます。Android に依存しません。
 - `GW`: Credential Manager の呼び出しと例外の変換を担当します。
 - `SV`: 自社サーバーとの通信です。
-- `MK`: 鍵を作成済みか、その鍵がクラウド復元に対応しているか、削除が未完了かを記録します。
+- `MK`: 鍵を作成済みか、その鍵がクラウド復元に対応しているか、作成や削除が未完了かを記録します。
 
 ### 4.3 判断ロジック（純 Kotlin）
 
@@ -275,30 +275,35 @@ class RestoreKeyRepository(
     private val synced: SyncMarker,        // 鍵の登録が完了した目印
     private val pendingClear: SyncMarker,  // 鍵の削除が終わっていない目印
     private val cloudBacked: SyncMarker,   // 登録済みの鍵がクラウド復元に対応している目印
+    private val replacing: SyncMarker,     // 鍵の作成からサーバー登録までが終わっていない目印
 ) {
     suspend fun ensureKey() {
         // 削除に失敗した古い鍵を先に片付け、ログアウト済みの鍵が残るのを防ぐ
         if (pendingClear.exists()) retryClear()
-        // 削除が未完了なら synced は古い鍵のものなので、信用せずに作り直す
-        val hasKey = synced.exists() && !pendingClear.exists()
+        // 削除か作り直しが未完了なら、synced は今の鍵のものとは限らないので、信用せずに作り直す
+        val hasKey = synced.exists() && !pendingClear.exists() && !replacing.exists()
         // 毎回の起動で作り直さない。無駄な通信と鍵の上書きを避けるため
         // D2D 専用の鍵なら先へ進み、画面ロックなどの条件が揃ったかを作成の成否で確かめる
         if (hasKey && cloudBacked.exists()) return
 
         val options = server.creationOptions()
+        // 作成は今の鍵を上書きする。登録前に終了しても次の起動で作り直して登録できるよう、先に記録する
+        replacing.set()
         var cloudBackup = true
         val response = try {
             gateway.create(options, cloudBackup = true)   // クラウド復元にも対応させる
         } catch (e: CloudKeyUnavailableException) {
-            if (hasKey) return  // 条件がまだ揃わない。作成に失敗しても今の D2D 専用の鍵は残る
+            if (hasKey) {
+                replacing.delete()  // 条件がまだ揃わず、今の D2D 専用の鍵は上書きされていない
+                return
+            }
             cloudBackup = false
             gateway.create(options, cloudBackup = false)  // D2D だけでも使えるようにする
         }
-        synced.delete()  // 今の鍵は上書き済み。登録に失敗したら次回やり直すため、先に消す
         server.register(response)
-        // synced より先に記録する。逆順だと、途中で終了したときに古い記録を信用してしまう
         if (cloudBackup) cloudBacked.set() else cloudBacked.delete()
         synced.set()  // サーバー登録の成功後にのみ立てる。失敗時は次回やり直すため
+        replacing.delete()  // ほかの目印より後に消す。先に消すと、途中で終了したときに古い記録を信用してしまう
         pendingClear.delete()  // 古い鍵は上書き済み。残すと次回に新しい鍵を消してしまう
     }
 
@@ -314,15 +319,16 @@ class RestoreKeyRepository(
             when (server.verify(assertion)) {
                 VerifyResult.SIGNED_IN -> RestoreOutcome.SIGNED_IN
                 VerifyResult.REJECTED -> {
-                    synced.delete()  // 残すと、次の手動ログインで新しい鍵が作られない
-                    gateway.clearRestoreKey()  // 失効済みの鍵で再試行し続けない
+                    // 削除に失敗しても、拒否された鍵の目印を信用せずにやり直せるよう先に記録する
+                    pendingClear.set()
+                    clearKey()  // 失効済みの鍵で再試行し続けない。失敗は下の catch で扱う
                     RestoreOutcome.REJECTED
                 }
             }
         } catch (e: CancellationException) {
             throw e  // コルーチンの中断は握りつぶさない
         } catch (e: Exception) {
-            RestoreOutcome.TRANSIENT_FAILURE  // 鍵は残し、次の経路で再試行する
+            RestoreOutcome.TRANSIENT_FAILURE  // 鍵か削除未完了の目印が残るので、次の経路で再試行する
         }
     }
 
@@ -340,14 +346,19 @@ class RestoreKeyRepository(
 
     suspend fun retryClear() {
         try {
-            gateway.clearRestoreKey()
-            synced.delete()        // 残すと、次のログインで新しい鍵が作られない
-            pendingClear.delete()  // すべて削除できた場合だけ、未完了の目印を消す
+            clearKey()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             // 目印を残し、次の起動で再試行する
         }
+    }
+
+    // 呼ぶ前に pendingClear を立てておく。途中で失敗したら例外を投げ、目印は残る
+    private suspend fun clearKey() {
+        gateway.clearRestoreKey()
+        synced.delete()        // 残すと、次のログインで新しい鍵が作られない
+        pendingClear.delete()  // すべて削除できた場合だけ、未完了の目印を消す
     }
 }
 ```
@@ -355,6 +366,8 @@ class RestoreKeyRepository(
 `signOut()` は、画面遷移でキャンセルされないアプリ全体のスコープから呼びます [S5]。
 
 公式ページには、クラウドの条件が揃ったかを事前に調べる API の記載がありません。そのため、D2D 専用の鍵を持つ端末では、`ensureKey()` のたびにクラウド対応での作成を試します。作成に失敗しても、既存の鍵は残ります [S5]。通信が気になる場合は、1日1回などに間引いてください（筆者の推奨）。
+
+一方、作成に成功すると、端末の古い鍵は上書きされます。サーバーに登録する前にアプリが終了すると、端末にはサーバーが知らない鍵だけが残ります。作成の応答も失われるため、次の起動で鍵を作り直して登録します。`replacing` は、この作り直しが必要かを見分ける目印です。`replacing` が残っている間は、間引かずに `ensureKey()` を実行してください。
 
 ### 4.4 Android 側のアダプター
 
@@ -695,17 +708,20 @@ flowchart TD
 ```kotlin
 import java.io.IOException
 import kotlin.test.*
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 
 class FakeGateway(
     private val cloudOk: Boolean = true,      // false で画面ロックなし等を再現する
     private val clearFails: Boolean = false,  // 削除失敗を再現する
+    private val diesAfterCreate: Boolean = false,  // 鍵を上書きした直後の終了を再現する
 ) : CredentialGateway {
     val createCalls = mutableListOf<Boolean>()  // 呼び出し順も検証できるようにする
     var clearCalls = 0
     override suspend fun create(requestJson: String, cloudBackup: Boolean): String {
         createCalls += cloudBackup
         if (cloudBackup && !cloudOk) throw CloudKeyUnavailableException()
+        if (diesAfterCreate) throw CancellationException("process died")
         return "registration"
     }
     override suspend fun get(requestJson: String): String? = "assertion"
@@ -746,9 +762,10 @@ class RestoreKeyRepositoryTest {
     private val synced = FakeMarker()
     private val pending = FakeMarker()
     private val cloudBacked = FakeMarker()
+    private val replacing = FakeMarker()
 
     private fun repo(g: CredentialGateway = FakeGateway(), s: RestoreServer = FakeServer()) =
-        RestoreKeyRepository(g, s, synced, pending, cloudBacked)
+        RestoreKeyRepository(g, s, synced, pending, cloudBacked, replacing)
 
     @Test fun `暗号化不可ならD2D専用の鍵を作る`() = runTest {
         val gateway = FakeGateway(cloudOk = false)
@@ -759,11 +776,20 @@ class RestoreKeyRepositoryTest {
     @Test fun `D2D専用の鍵は条件が揃ったらクラウド対応で作り直す`() = runTest {
         repo(FakeGateway(cloudOk = false)).ensureKey()  // D2D 専用の鍵を持つ状態にする
         val notReady = FakeGateway(cloudOk = false)
-        repo(notReady).ensureKey()
-        assertEquals(listOf(true), notReady.createCalls)  // 揃うまでは今の鍵を使い続ける
+        repeat(2) { repo(notReady).ensureKey() }
+        assertEquals(listOf(true, true), notReady.createCalls)  // 揃うまでは今の鍵を使い続ける
         val ready = FakeGateway()
         repeat(2) { repo(ready).ensureKey() }
         assertEquals(listOf(true), ready.createCalls)  // 作り直しは1回だけで済む
+    }
+
+    @Test fun `鍵の上書き後に終了したら次の起動で作り直して登録する`() = runTest {
+        synced.set()  // D2D 専用の鍵を登録済みの状態にする
+        assertFailsWith<CancellationException> { repo(FakeGateway(diesAfterCreate = true)).ensureKey() }
+        val gateway = FakeGateway(cloudOk = false)  // 次の起動では画面ロックが外れている
+        repo(gateway).ensureKey()
+        assertEquals(listOf(true, false), gateway.createCalls)  // synced を信用すると未登録の鍵のまま終わる
+        assertFalse(replacing.exists())
     }
 
     @Test fun `サーバー登録に失敗したら目印を立てない`() = runTest {
@@ -786,6 +812,19 @@ class RestoreKeyRepositoryTest {
         assertEquals(1, gateway.clearCalls)
         repository.ensureKey()  // 手動ログインの直後を再現する
         assertEquals(1, gateway.createCalls.size)  // synced が残っていると作られない
+    }
+
+    @Test fun `拒否された鍵の削除に失敗しても古い目印を信用しない`() = runTest {
+        synced.set()
+        cloudBacked.set()
+        synced.deleteFails = true
+        val gateway = FakeGateway()
+        val repository = repo(gateway, FakeServer(result = VerifyResult.REJECTED))
+        assertEquals(RestoreOutcome.TRANSIENT_FAILURE, repository.restore())
+        assertTrue(pending.exists())  // 削除が未完了だと分かる
+        repository.ensureKey()  // 手動ログインの直後を再現する
+        assertEquals(1, gateway.createCalls.size)  // 目印を信用すると作られない
+        assertEquals(2, gateway.clearCalls)  // 作り直す前に、鍵の削除も再試行する
     }
 
     @Test fun `目印を消せなければ次の起動で削除をやり直す`() = runTest {
