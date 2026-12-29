@@ -534,5 +534,5 @@ B.forEach(b=>b.onclick=()=>set(b.dataset.m));set('all')})();</script>
 </table></div><p class="end">本ガイドは学習支援資料で、規格本文の代わりではありません。</p></main></div>
 <script>if(innerWidth<900)document.querySelector('nav details').open=false;
 const L=[...document.querySelectorAll('nav a')],H=[...document.querySelectorAll('main h2')];
-function spy(){let c=H[0];H.forEach(h=>{if(h.getBoundingClientRect().top<140)c=h});L.forEach(a=>a.classList.toggle('on',a.hash==='#'+c.id))}
+function spy(){let c=H[0];H.forEach(h=>{if(h.getBoundingClientRect().top<140)c=h});L.forEach(a=>{const on=a.hash==='#'+c.id;a.classList.toggle('on',on);if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current')})}
 addEventListener('scroll',spy,{passive:true});spy();</script></body></html>
