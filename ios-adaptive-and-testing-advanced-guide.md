@@ -390,18 +390,21 @@ final class ActionContainerView: UIView {
         let fold = reservedRegions(kind: .division).first { $0.isActive }
         var constant = CGPoint(x: 0, y: baseCenterY)
         var needsToolbar = false
+        // button.frame は前回ずらした後の値なので使わず、本来の位置から計算する
+        let size = button.intrinsicContentSize
+        let base = CGRect(x: bounds.midX - size.width / 2,
+                          y: bounds.midY + baseCenterY - size.height / 2,
+                          width: size.width, height: size.height)
 
         if let fold, fold.frame.height > fold.frame.width {
             // 縦向きの折り目では、右側の領域の中央へ寄せる
             let trailingMid = (fold.frame.maxX + bounds.maxX) / 2
             constant.x = trailingMid - bounds.midX
+            // 右側の領域がボタンより狭いと、折り目に重なるか画面外に出る
+            let placed = base.offsetBy(dx: constant.x, dy: 0)
+            needsToolbar = !bounds.contains(placed) || placed.intersects(fold.frame)
         } else if let fold {
-            // 横向きの折り目では、重なるときだけずらす。
-            // button.frame は前回ずらした後の値なので使わず、本来の位置から計算する
-            let size = button.intrinsicContentSize
-            let base = CGRect(x: bounds.midX - size.width / 2,
-                              y: bounds.midY + baseCenterY - size.height / 2,
-                              width: size.width, height: size.height)
+            // 横向きの折り目では、重なるときだけずらす
             if let shift = Displacement.offset(for: base, avoiding: fold.frame, in: bounds) {
                 constant.x += shift.width
                 constant.y += shift.height
@@ -829,7 +832,51 @@ flowchart TD
 name: adaptive-tests
 on: pull_request
 jobs:
+  unit-snapshot:
+    runs-on: [self-hosted, macOS, xcode-27-3]
+    timeout-minutes: 20
+    env:
+      # 画像は端末とOSで変わるため、基準画像を作ったシミュレータに合わせる
+      DESTINATION: platform=iOS Simulator,name=iPhone 17
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run L1 unit tests
+        run: |
+          xcodebuild test \
+            -scheme MyApp \
+            -destination "$DESTINATION" \
+            -only-testing:MyAppTests/DisplacementTests \
+            -resultBundlePath DisplacementTests.xcresult
+      - name: Run L2 snapshot tests
+        run: |
+          xcodebuild test \
+            -scheme MyApp \
+            -destination "$DESTINATION" \
+            -only-testing:MyAppTests/LibrarySnapshotTests \
+            -resultBundlePath LibrarySnapshotTests.xcresult
+      - name: Require L1 and L2 results
+        # クラス名の誤りで1件も実行されなくても合格にならないよう、結果を確認する
+        run: |
+          for suite in DisplacementTests LibrarySnapshotTests; do
+            xcrun xcresulttool get test-results tests --path "$suite.xcresult" > tests.json
+            jq -e --arg suite "$suite/" '
+              [.. | objects
+                | select(.nodeType? == "Test Case")
+                | select((.nodeIdentifier // "") | contains($suite))]
+              | length > 0 and all(.[]; .result == "Passed")
+            ' tests.json || { echo "$suite did not pass"; exit 1; }
+          done
+      - uses: actions/upload-artifact@v4
+        # 失敗した画像の差分を確認できるよう、常に保存する
+        if: always()
+        with:
+          name: unit-snapshot-results
+          path: |
+            DisplacementTests.xcresult
+            LibrarySnapshotTests.xcresult
   duo-ui:
+    # 速いL1とL2が成功した場合だけ、時間のかかるDuoのテストを始める
+    needs: unit-snapshot
     # XCUIHinge には Xcode 27.3 が必要。ラベルは自社ランナーに合わせる
     runs-on: [self-hosted, macOS, xcode-27-3]
     timeout-minutes: 45
