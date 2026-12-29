@@ -155,7 +155,13 @@ ul.checklist{list-style:none;margin:0;padding:8px 6px}
   h2{font-size:20px}
   .glossary ul{columns:1}
 }
-@media print{.sidebar,.sidebar-toggle,.backdrop{display:none}.main{margin-left:0;padding:0}}
+@media print{
+  .sidebar,.sidebar-toggle,.backdrop{display:none}
+  .main{margin-left:0;padding:0}
+  /* 紙では横スクロールできないため、図全体を1ページに収まる大きさへ縮める */
+  .mermaid-diagram{overflow:visible;break-inside:avoid}
+  .mermaid-diagram svg{max-width:100%;max-height:230mm}
+}
 </style>
 </head>
 <body>
