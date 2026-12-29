@@ -530,7 +530,7 @@ adb shell bmgr list sets
 adb shell bmgr restore <token> com.example.app
 ```
 
-[bmgrの公式解説](https://developer.android.com/tools/bmgr)には、暗号化されたバックアップは `bmgr restore` で復元できないという注意があります。失敗した場合は、すぐにアプリの不具合と決めず、6.2節の手順でも確認してください。
+[bmgrの公式解説](https://developer.android.com/tools/bmgr)には、暗号化されたバックアップは `bmgr restore` で復元できないという注意があります。その場合、この手順ではクラウド復元を確認できないことがあります。失敗した場合は、すぐにアプリの不具合と決めず、6.2節のAndroid Studioの手順でも確認してください。
 
 ### 6.4 合格の確認は3か所で行う【提案】
 

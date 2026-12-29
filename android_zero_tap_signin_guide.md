@@ -842,6 +842,8 @@ adb shell bmgr list sets
 adb shell bmgr restore <token> com.example.myapp
 ```
 
+`bmgr restore` は、暗号化されたバックアップを復元できません [S11]。その場合、この手順ではクラウド復元を確認できないことがあります。失敗したら、すぐにアプリの不具合と決めず、7.3 の Android Studio の手順で確認してください。
+
 自動テストの `LOCAL` と `CLOUD_UNENCRYPTED` モードは、復元キーを含みません [S9]。`bmgr` でローカル方式になっている場合も、同じ点を疑ってください（筆者の推奨）。
 
 ### 7.5 L4: JUnit 5 自動テスト
@@ -1097,6 +1099,7 @@ Firebase Authentication を使う場合、SDK の組み込み対応は2027年第
 | S8 | Jetpack Credentials のリリースノート | <https://developer.android.com/jetpack/androidx/releases/credentials> |
 | S9 | 自動バックアップ・復元テスト | <https://developer.android.com/studio/preview/backup-restore-testing> |
 | S10 | Android Dev Summit のセッション紹介 | <https://developer.android.com/events/dev-summit/talks/delivering-seamless-sign-in-and-digital-credentials-on-android?hl=ja> |
+| S11 | `bmgr` の公式解説 | <https://developer.android.com/tools/bmgr> |
 
 S10 は、セッションの概要文を参照しました（動画の内容は確認していません）。Restore Credentials を要件対応に使うことに加え、パスキーやデジタル認証情報も扱うと紹介されています。デジタル認証情報（＝身分属性などを端末から提示する仕組み）は、本ガイドの要件対応の範囲外です。
 
@@ -1125,3 +1128,4 @@ S10 は、セッションの概要文を参照しました（動画の内容は�
 [S7]: https://android-developers.googleblog.com/2025/11/how-uber-is-reducing-manual-logins-by-4.html
 [S8]: https://developer.android.com/jetpack/androidx/releases/credentials
 [S9]: https://developer.android.com/studio/preview/backup-restore-testing
+[S11]: https://developer.android.com/tools/bmgr
