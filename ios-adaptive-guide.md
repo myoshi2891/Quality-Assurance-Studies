@@ -39,6 +39,7 @@
 覚える原則は1つです。**「どの端末か」ではなく「今どれだけ広いか」で判断します。**
 
 📖 用語
+
 - ウィンドウ：アプリが描画できる領域
 - iPhoneミラーリング：MacからiPhoneを操作する機能
 
@@ -90,6 +91,7 @@ flowchart TD
 | iOS 27.1以降 | 画面の端まで使い、標準のバーは縦に並ぶ `[S2]` |
 
 📖 用語
+
 - SDK：アプリを作るための部品と道具のセット
 - ステータスバー：時刻や電池残量の表示領域
 
@@ -116,6 +118,7 @@ flowchart TD
 Xcodeには **App Resizability** というAI向けスキル（＝対応作業を支援する手順集）もあります `[S2]`。提案は必ず自分で確認してください。
 
 📖 用語
+
 - Device Hub：Xcode 27で導入された、シミュレータと実機をまとめて扱う画面
 - ヒンジ：折り曲げる軸の部分
 
@@ -160,6 +163,7 @@ struct BannerView: View {
 ```
 
 📖 用語
+
 - scene：アプリの画面1枚分を管理する単位
 - idiom：iPhoneかiPadかといった端末の分類
 
@@ -262,6 +266,7 @@ final class ProfileViewController: UIViewController {
 ```
 
 📖 用語
+
 - `@Environment`：システムや親ビューが配る値を受け取る仕組み
 - AnyLayout：中身を保ったまま並べ方だけを差し替える型
 - Trait（トレイト）：サイズクラスや文字サイズなど、表示環境の情報
@@ -318,6 +323,7 @@ Button("書き出す", systemImage: "square.and.arrow.up") { export() }
 ```
 
 📖 用語
+
 - コンテナ：他の部品を入れて配置を管理する部品
 
 ---
@@ -413,6 +419,7 @@ flowchart TD
 `onHingeChange` で角度を取得できますが、**演出にだけ使い、レイアウトの決定には使いません** `[S7]`。
 
 📖 用語
+
 - `#available`：OSのバージョンで処理を分ける書き方
 - ジオメトリ：ビューの位置や大きさの情報
 
@@ -567,6 +574,32 @@ final class ProfileSnapshotTests: XCTestCase {
 
 Xcode 27.3で `XCUIHinge` が追加され、UIテストからヒンジ角度を設定できるようになりました `[S5]`。角度の単位は**ラジアン**（＝πが180度にあたる単位）です `[S8]`。
 
+半開きにしても画面の幅は変わらず、本文は開閉の前から表示されています。そのため、本文の有無だけでは切り替えの完了を確認できません。折り目が有効かどうかを示す目印を、テストのときだけアプリ側に置きます。
+
+```swift
+import SwiftUI
+
+// 使い方：NotesView().background { FoldStateMarker() }
+@available(iOS 27.1, *)
+struct FoldStateMarker: View {
+    var body: some View {
+        // 通常の利用では置かない。VoiceOverに不要な要素を読ませないため
+        if ProcessInfo.processInfo.arguments.contains("-uiTestFoldState") {
+            GeometryReader { proxy in
+                // 折り目は半開きのときだけ有効になる
+                let isFolded = proxy.reservedRegions(kind: .division).contains { $0.isActive }
+                Color.clear
+                    .accessibilityElement()
+                    .accessibilityIdentifier("fold-state")
+                    .accessibilityLabel(isFolded ? "folded" : "flat")
+            }
+        }
+    }
+}
+```
+
+テストでは、角度を変えるたびに画面の変化を待ってから本文を確認します。
+
 ```swift
 import XCTest
 
@@ -577,9 +610,11 @@ final class DuoUITests: XCTestCase {
         guard let hinge = XCUIDevice.shared.hinge else {
             throw XCTSkip("ヒンジのない端末のため対象外")
         }
+        continueAfterFailure = false          // 切り替わらないまま後の確認へ進まない
         hinge.angle = 0                       // 開始状態をそろえる（閉じる）
 
         let app = XCUIApplication()
+        app.launchArguments = ["-uiTestFoldState"]
         app.launch()
 
         let note = app.staticTexts["note-3"]
@@ -588,12 +623,22 @@ final class DuoUITests: XCTestCase {
 
         let detail = app.staticTexts["detail-title"]
         XCTAssertTrue(detail.waitForExistence(timeout: 5))
+        let window = app.windows.firstMatch
+        let closedWidth = window.frame.width
+        let foldState = app.descendants(matching: .any)["fold-state"]
 
         hinge.angle = .pi                     // 全開
+        // 内側画面へ移ると幅が広がる。移る前の本文を見て合格するのを防ぐ
+        let widened = NSPredicate { _, _ in window.frame.width > closedWidth }
+        wait(for: [XCTNSPredicateExpectation(predicate: widened, object: nil)], timeout: 15)
+        XCTAssertTrue(foldState.wait(for: \.label, toEqual: "flat", timeout: 15), "全開にならない")
         XCTAssertTrue(detail.waitForExistence(timeout: 5), "開くと選択が失われた")
         XCTAssertTrue(detail.label.contains("3"))
 
         hinge.angle = .pi / 2                 // 半開き
+        // 幅は変わらないので、折り目が有効になったことを目印で待つ
+        XCTAssertTrue(foldState.wait(for: \.label, toEqual: "folded", timeout: 15), "半開きにならない")
+        XCTAssertTrue(detail.label.contains("3"))
         XCTAssertTrue(detail.isHittable, "半開きで本文が隠れている")
 
         hinge.angle = 0                       // 後のテストに影響しないよう戻す
@@ -682,13 +727,13 @@ App Store向けには、2027年4月から、iOS 27.1 SDK以降を使うアプリ
 
 | 番号 | 資料 | URL |
 |---|---|---|
-| S1 | HIG: Designing for iPhone Duo | https://developer.apple.com/jp/design/human-interface-guidelines/designing-for-iphone-duo |
-| S2 | Tech Talk: Prepare your app for iPhone Duo | https://developer.apple.com/videos/play/tech-talks/111461/ |
-| S3 | WWDC26: Modernize your UIKit app | https://developer.apple.com/videos/play/wwdc2026/278/ |
-| S4 | Preparing your app for iPhone Duo | https://developer.apple.com/documentation/technologyoverviews/preparing-your-app-for-iphone-duo |
-| S5 | Xcode 27.3 Release Notes | https://developer.apple.com/documentation/xcode-release-notes/xcode-27_3-release-notes |
-| S6 | Xcode 27.2 Release Notes | https://developer.apple.com/documentation/xcode-release-notes/xcode-27_2-release-notes |
-| S8 | XCUIHinge | https://developer.apple.com/documentation/xcuiautomation/xcuihinge.md |
+| S1 | HIG: Designing for iPhone Duo | <https://developer.apple.com/jp/design/human-interface-guidelines/designing-for-iphone-duo> |
+| S2 | Tech Talk: Prepare your app for iPhone Duo | <https://developer.apple.com/videos/play/tech-talks/111461/> |
+| S3 | WWDC26: Modernize your UIKit app | <https://developer.apple.com/videos/play/wwdc2026/278/> |
+| S4 | Preparing your app for iPhone Duo | <https://developer.apple.com/documentation/technologyoverviews/preparing-your-app-for-iphone-duo> |
+| S5 | Xcode 27.3 Release Notes | <https://developer.apple.com/documentation/xcode-release-notes/xcode-27_3-release-notes> |
+| S6 | Xcode 27.2 Release Notes | <https://developer.apple.com/documentation/xcode-release-notes/xcode-27_2-release-notes> |
+| S8 | XCUIHinge | <https://developer.apple.com/documentation/xcuiautomation/xcuihinge.md> |
 
 S8はクラスと角度の単位を示す資料です。`XCUIDevice.shared.hinge` の使い方は、次の解説S12も参考にしています。
 
@@ -696,17 +741,17 @@ S8はクラスと角度の単位を示す資料です。`XCUIDevice.shared.hinge
 
 | 番号 | 著者 | URL |
 |---|---|---|
-| S7 | Antoine van der Lee（SwiftLee） | https://www.avanderlee.com/swiftui/iphone-duo-simulator/ |
-| S9 | Point-Free: swift-snapshot-testing | https://github.com/pointfreeco/swift-snapshot-testing |
-| 追加 | Majid Jabrayilov（Swift with Majid） | https://swiftwithmajid.com/2026/10/14/adapting-your-app-for-iPhone-duo/ |
+| S7 | Antoine van der Lee（SwiftLee） | <https://www.avanderlee.com/swiftui/iphone-duo-simulator/> |
+| S9 | Point-Free: swift-snapshot-testing | <https://github.com/pointfreeco/swift-snapshot-testing> |
+| 追加 | Majid Jabrayilov（Swift with Majid） | <https://swiftwithmajid.com/2026/10/14/adapting-your-app-for-iPhone-duo/> |
 
 ### 補足資料（第三者によるまとめ）
 
 | 番号 | 資料 | URL |
 |---|---|---|
-| S10 | app-store-compliance（提出要件の整理） | https://github.com/mjmirza/app-store-compliance/discussions/1413 と https://github.com/mjmirza/app-store-compliance/discussions/1650 |
-| S11 | Apple Developer Forums: Group Labのまとめ投稿 | https://developer.apple.com/forums/thread/847644 |
-| S12 | Autosana: iPhone Duo Simulator | https://autosana.ai/blogs/iphone-duo-simulator |
+| S10 | app-store-compliance（提出要件の整理） | <https://github.com/mjmirza/app-store-compliance/discussions/1413> と <https://github.com/mjmirza/app-store-compliance/discussions/1650> |
+| S11 | Apple Developer Forums: Group Labのまとめ投稿 | <https://developer.apple.com/forums/thread/847644> |
+| S12 | Autosana: iPhone Duo Simulator | <https://autosana.ai/blogs/iphone-duo-simulator> |
 
 ### このガイドの限界
 

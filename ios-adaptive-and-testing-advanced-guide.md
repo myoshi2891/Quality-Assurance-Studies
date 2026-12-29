@@ -78,7 +78,7 @@ flowchart TD
 
 ### 1-1. SDKごとの見え方
 
-SDK（＝アプリを作るための部品一式）の版によって、Duoでの表示が変わります。[S2][S9]
+SDK（＝アプリを作るための部品一式）の版によって、Duoでの表示が変わります。[S2] [S9]
 
 | ビルドに使うSDK | Duoでの挙動 |
 |---|---|
@@ -92,7 +92,7 @@ SDK（＝アプリを作るための部品一式）の版によって、Duoで�
 |---|---|---|
 | UIScene | 最新SDKでビルドするUIKitアプリは必須。未対応だと起動しない | [S4] |
 | `UIRequiresFullScreen` | iOS 27 SDKではリサイズを拒否できない。非推奨 | [S5] |
-| 起動画面 | iOS 27以降、App Store提出に必須 | [S5][S6] |
+| 起動画面 | iOS 27以降、App Store提出に必須 | [S5] [S6] |
 | Duo用スクリーンショット | iOS 27.1 SDK以降のアプリは2027年4月から必須 | [S9] |
 
 `UIRequiresFullScreen`が残っていると、リサイズは操作の途中ではなく区切りのタイミングで行われます。[S5] 「キーがあるから固定サイズのまま」という前提は置けません。
@@ -213,7 +213,7 @@ struct LibraryView: View {
 | タイトルと記号の両方 | 縦では記号、オーバーフローでは両方が使われる | [S2] |
 | 文字だけ、独自ビュー | 縦並びには表示されない | [S2] |
 | 上部の順序 | 戻る、閉じるの次に完了などの主要操作 | [S1] |
-| 溢れる順番 | `visibilityPriority`で指定 | [S1][S2] |
+| 溢れる順番 | `visibilityPriority`で指定 | [S1] [S2] |
 | Arrangementの中にナビを入れない | ナビゲーションは外側で包む | [S1] |
 
 ```swift
@@ -265,10 +265,10 @@ struct EditorView: View {
 | `.occlusion`（覆う） | 内側カメラ | カメラ使用中 |
 | `.division`（分ける） | 折り目 | 半開き。全開では無効 |
 
-根拠は[S1][S2]です。実装時の注意点が2つあります。
+根拠は[S1] [S2]です。実装時の注意点が2つあります。
 
 1. `frame`は**余白（margins）を含んだ矩形**です。余白をさらに足すと避けすぎになります。[S7]
-2. 既定で無効な領域が返るかは、公式ページ間で記述に揺れがあります。[S7][S8] そのため**必ず`isActive`を確認**してください。
+2. 既定で無効な領域が返るかは、公式ページ間で記述に揺れがあります。[S7] [S8] そのため**必ず`isActive`を確認**してください。
 
 ### 5-2. 判定ロジックを純粋関数に切り出す
 
@@ -325,6 +325,7 @@ struct FloatingActionLayer: View {
     var body: some View {
         GeometryReader { proxy in
             let size = CGSize(width: 60, height: 44)
+            let bounds = CGRect(origin: .zero, size: proxy.size)
             // 本来の置き場所。下端中央は折り目と重なりやすい代表例
             let base = CGRect(
                 x: (proxy.size.width - size.width) / 2,
@@ -340,17 +341,19 @@ struct FloatingActionLayer: View {
                 Displacement.offset(
                     for: base,
                     avoiding: $0.frame,
-                    in: CGRect(origin: .zero, size: proxy.size))
+                    in: bounds)
             } ?? .zero
 
-            if let shift {
+            // 折り目がなくても、狭い画面では本来の位置が収まらないことがある。
+            // 動かさない場合（.zero）も含めて、最終的な位置が画面内かを確かめる
+            if let shift, bounds.contains(base.offsetBy(dx: shift.width, dy: shift.height)) {
                 addButton
                     .labelStyle(.iconOnly)
                     .frame(width: size.width, height: size.height)
                     .position(x: base.midX + shift.width,
                               y: base.midY + shift.height)
             } else {
-                // 折り目に重ねたまま残さず、システムが予約領域を避けるツールバーへ移す
+                // 折り目に重ねたり画面外に置いたりせず、システムが予約領域を避けるツールバーへ移す
                 Color.clear.toolbar {
                     ToolbarItem(placement: .primaryAction) { addButton }
                 }
@@ -374,20 +377,45 @@ UIKitは、`updateConstraints()`内で読んだ予約領域を追跡し、変化
 @available(iOS 27.1, *)
 final class ActionContainerView: UIView {
     let button = UIButton(type: .system)
-    // 生成側で centerXAnchor に結び付けて渡す制約
+    // 生成側で centerXAnchor と centerYAnchor に結び付けて渡す制約
     var centerX: NSLayoutConstraint?
+    var centerY: NSLayoutConstraint?
+    // 折り目がないときの centerY の定数。ずらした後に本来の位置へ戻せるよう別に持つ
+    var baseCenterY: CGFloat = 0
+    // 避けられる場所がなくなると true、戻ると false を渡す。生成側は同じ操作をツールバーに出す
+    var onNeedsToolbar: ((Bool) -> Void)?
 
     override func updateConstraints() {
         // ここで読むことで、領域の変化がこのメソッドの再実行につながる
         let fold = reservedRegions(kind: .division).first { $0.isActive }
+        var constant = CGPoint(x: 0, y: baseCenterY)
+        var needsToolbar = false
 
-        // 折り目が縦向きのときだけ右側の領域の中央へ寄せる。
-        // 横向きの折り目では水平位置を変える必要がないため
         if let fold, fold.frame.height > fold.frame.width {
+            // 縦向きの折り目では、右側の領域の中央へ寄せる
             let trailingMid = (fold.frame.maxX + bounds.maxX) / 2
-            centerX?.constant = trailingMid - bounds.midX
-        } else {
-            centerX?.constant = 0
+            constant.x = trailingMid - bounds.midX
+        } else if let fold {
+            // 横向きの折り目では、重なるときだけずらす。
+            // button.frame は前回ずらした後の値なので使わず、本来の位置から計算する
+            let size = button.intrinsicContentSize
+            let base = CGRect(x: bounds.midX - size.width / 2,
+                              y: bounds.midY + baseCenterY - size.height / 2,
+                              width: size.width, height: size.height)
+            if let shift = Displacement.offset(for: base, avoiding: fold.frame, in: bounds) {
+                constant.x += shift.width
+                constant.y += shift.height
+            } else {
+                needsToolbar = true
+            }
+        }
+
+        centerX?.constant = constant.x
+        centerY?.constant = constant.y
+        // 変わったときだけ伝える。毎回ツールバーを作り直さないため
+        if button.isHidden != needsToolbar {
+            button.isHidden = needsToolbar
+            onNeedsToolbar?(needsToolbar)
         }
         // 親クラスの呼び出しは最後に行う。UIKitが定める順序のため
         super.updateConstraints()
@@ -617,7 +645,7 @@ final class LibrarySnapshotTests: XCTestCase {
 
 ### 8-3. L3 UIテストで開閉を操作する
 
-Xcode 27.3で、ヒンジ角度を設定できる`XCUIHinge`が追加されました。[S11][S12] ポイントは次のとおりです。
+Xcode 27.3で、ヒンジ角度を設定できる`XCUIHinge`が追加されました。[S11] [S12] ポイントは次のとおりです。
 
 | 仕様 | 内容 |
 |---|---|
@@ -647,7 +675,15 @@ final class DuoPoseUITests: XCTestCase {
         app.launch()
 
         hinge.angle = 0
-        app.staticTexts["book.1"].tap()
+        let row = app.staticTexts["book.1"]
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        // 開閉後に同じ本かを照合できるよう、一覧で選んだ題名を控える
+        let openedTitle = row.label
+        row.tap()
+        // 詳細側の題名には、一覧の行とは別の識別子を付けておく
+        let detailTitle = app.staticTexts["detailTitle"]
+        XCTAssertTrue(detailTitle.waitForExistence(timeout: 10))
+        XCTAssertEqual(detailTitle.label, openedTitle)
         let field = app.textFields["memoField"]
         XCTAssertTrue(field.waitForExistence(timeout: 10))
         field.tap()
@@ -663,6 +699,9 @@ final class DuoPoseUITests: XCTestCase {
         wait(for: [XCTNSPredicateExpectation(predicate: widened, object: nil)],
              timeout: 15)
 
+        // 入力の確認だけでは、別の本の詳細に替わっても気付けない
+        XCTAssertTrue(detailTitle.waitForExistence(timeout: 5))
+        XCTAssertEqual(detailTitle.label, openedTitle)
         XCTAssertEqual(field.value as? String, "draft")
 
         hinge.angle = .pi / 2
@@ -688,19 +727,24 @@ Appiumを使う場合は、XCUITestドライバ12.17.0以降とXcode 27.1以降�
 リサイズで起きやすい、文字の切れや小さすぎる操作領域を自動検出します。[S16]
 
 ```swift
-@MainActor
-func test_各ポーズの監査() throws {
-    guard let hinge = XCUIDevice.shared.hinge else {
-        throw XCTSkip("ヒンジのない端末")
-    }
-    let app = XCUIApplication()
-    app.launch()
+import XCTest
 
-    for (name, angle) in [("closed", 0.0), ("half", .pi / 2), ("open", .pi)] {
-        hinge.angle = angle
-        // どのポーズで失敗したかをレポートで判別できるようにする
-        try XCTContext.runActivity(named: name) { _ in
-            try app.performAccessibilityAudit()
+// CIから -only-testing で指定できるよう、独立したクラスにする
+final class DuoAuditUITests: XCTestCase {
+    @MainActor
+    func test_各ポーズの監査() throws {
+        guard let hinge = XCUIDevice.shared.hinge else {
+            throw XCTSkip("ヒンジのない端末")
+        }
+        let app = XCUIApplication()
+        app.launch()
+
+        for (name, angle) in [("closed", 0.0), ("half", .pi / 2), ("open", .pi)] {
+            hinge.angle = angle
+            // どのポーズで失敗したかをレポートで判別できるようにする
+            try XCTContext.runActivity(named: name) { _ in
+                try app.performAccessibilityAudit()
+            }
         }
     }
 }
@@ -719,7 +763,7 @@ Xcode 27.2には、Device HubのDuoでVoiceOverなどが画面内容を伝えら
 
 💡 この章では、自動化で拾いにくい体験の確認方法を扱います。
 
-Device Hub（＝Xcodeのシミュレータ、実機管理画面）でポーズを切り替えます。Optionキーを押しながらスライダーを操作すると、任意の角度にできます。[S10][S13]
+Device Hub（＝Xcodeのシミュレータ、実機管理画面）でポーズを切り替えます。Optionキーを押しながらスライダーを操作すると、任意の角度にできます。[S10] [S13]
 
 ### 9-1. 探索的テストの手順
 
@@ -798,7 +842,20 @@ jobs:
             -scheme MyApp \
             -destination 'platform=iOS Simulator,name=iPhone Duo' \
             -only-testing:MyAppUITests/DuoPoseUITests \
+            -only-testing:MyAppUITests/DuoAuditUITests \
             -resultBundlePath Duo.xcresult
+      - name: Require L3 and L4 results
+        # スキップやクラス名の誤りで実行されなくても合格にならないよう、結果を確認する
+        run: |
+          xcrun xcresulttool get test-results tests --path Duo.xcresult > tests.json
+          for suite in DuoPoseUITests DuoAuditUITests; do
+            jq -e --arg suite "$suite/" '
+              [.. | objects
+                | select(.nodeType? == "Test Case")
+                | select((.nodeIdentifier // "") | contains($suite))]
+              | length > 0 and all(.[]; .result == "Passed")
+            ' tests.json || { echo "$suite did not pass"; exit 1; }
+          done
       - uses: actions/upload-artifact@v4
         # 失敗時こそ画像が必要なため常に保存する
         if: always()
@@ -858,18 +915,18 @@ jobs:
 
 | ID | 資料 | URL |
 |---|---|---|
-| S1 | HIG: Designing for iPhone Duo | https://developer.apple.com/design/human-interface-guidelines/designing-for-iphone-duo |
-| S1 日本語 | iPhone Duo向けのデザイン | https://developer.apple.com/jp/design/human-interface-guidelines/designing-for-iphone-duo |
-| S2 | Preparing your app for iPhone Duo | https://developer.apple.com/documentation/technologyoverviews/preparing-your-app-for-iphone-duo |
-| S3 | Developer Forums: iPhone Duo Group Labまとめ | https://developer.apple.com/forums/thread/847644 |
-| S4 | WWDC26: Modernize your UIKit app | https://developer.apple.com/videos/play/wwdc2026/278/ |
-| S5 | TN3192: UIRequiresFullScreenからの移行 | https://developer.apple.com/documentation/technotes/tn3192-migrating-your-app-from-the-deprecated-uirequiresfullscreen-key |
-| S6 | TN3208: 起動画面の要件 | https://developer.apple.com/documentation/technotes/tn3208-preparing-your-apps-launch-screen-to-meet-app-store-requirements |
-| S7 | UIViewReservedRegion | https://developer.apple.com/documentation/uikit/uiviewreservedregion |
-| S8 | reservedRegionsOfKind:options: | https://developer.apple.com/documentation/uikit/uiview/reservedregionsofkind:options: |
-| S9 | スクリーンショット仕様 | https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications |
-| S11 | XCUIHinge | https://developer.apple.com/documentation/xcuiautomation/xcuihinge |
-| S16 | WWDC23: アクセシビリティ監査 | https://developer.apple.com/videos/play/wwdc2023/10035/ |
+| S1 | HIG: Designing for iPhone Duo | <https://developer.apple.com/design/human-interface-guidelines/designing-for-iphone-duo> |
+| S1 日本語 | iPhone Duo向けのデザイン | <https://developer.apple.com/jp/design/human-interface-guidelines/designing-for-iphone-duo> |
+| S2 | Preparing your app for iPhone Duo | <https://developer.apple.com/documentation/technologyoverviews/preparing-your-app-for-iphone-duo> |
+| S3 | Developer Forums: iPhone Duo Group Labまとめ | <https://developer.apple.com/forums/thread/847644> |
+| S4 | WWDC26: Modernize your UIKit app | <https://developer.apple.com/videos/play/wwdc2026/278/> |
+| S5 | TN3192: UIRequiresFullScreenからの移行 | <https://developer.apple.com/documentation/technotes/tn3192-migrating-your-app-from-the-deprecated-uirequiresfullscreen-key> |
+| S6 | TN3208: 起動画面の要件 | <https://developer.apple.com/documentation/technotes/tn3208-preparing-your-apps-launch-screen-to-meet-app-store-requirements> |
+| S7 | UIViewReservedRegion | <https://developer.apple.com/documentation/uikit/uiviewreservedregion> |
+| S8 | reservedRegionsOfKind:options: | <https://developer.apple.com/documentation/uikit/uiview/reservedregionsofkind:options>: |
+| S9 | スクリーンショット仕様 | <https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications> |
+| S11 | XCUIHinge | <https://developer.apple.com/documentation/xcuiautomation/xcuihinge> |
+| S16 | WWDC23: アクセシビリティ監査 | <https://developer.apple.com/videos/play/wwdc2023/10035/> |
 
 補足: S6はS5とコミュニティ記事内の参照から、S9はS13などの記事の引用から確認しており、本文ページは直接開いていません。S16は基準日の調査で再取得しておらず、既知の情報に基づきます。
 
@@ -877,12 +934,12 @@ jobs:
 
 | ID | 著者、提供元 | 資料 | URL |
 |---|---|---|---|
-| S10 | Antoine van der Lee（SwiftLee） | iPhone Duo Simulator: Testing and optimizing your SwiftUI app | https://www.avanderlee.com/swiftui/iphone-duo-simulator/ |
-| S12 | Sanniv Khare | Xcode 27.3のXCUIHingeとUIテスト | https://www.ideaxecution.com/xcode-27-3-beta-aea-xcuihinge-ui-tests/ |
-| S13 | Autosana | iPhone Duo Simulator: Testing both Postures on Every PR（テスト製品の提供元） | https://autosana.ai/blogs/iphone-duo-simulator |
-| S14 | Point-Free | swift-snapshot-testing | https://github.com/pointfreeco/swift-snapshot-testing |
-| S15 | Appiumプロジェクト | iPhone Duo Automation | https://appium.github.io/appium-xcuitest-driver/12.22/guides/duo/ |
-| 参考 | Khoa Pham（onmyway133） | How to adapt layout for iPhone Duo | https://onmyway133.com/posts/how-to-adapt-layout-for-iphone-duo/ |
-| 参考 | d-date | iphone-duo-skill | https://github.com/d-date/iphone-duo-skill |
+| S10 | Antoine van der Lee（SwiftLee） | iPhone Duo Simulator: Testing and optimizing your SwiftUI app | <https://www.avanderlee.com/swiftui/iphone-duo-simulator/> |
+| S12 | Sanniv Khare | Xcode 27.3のXCUIHingeとUIテスト | <https://www.ideaxecution.com/xcode-27-3-beta-aea-xcuihinge-ui-tests/> |
+| S13 | Autosana | iPhone Duo Simulator: Testing both Postures on Every PR（テスト製品の提供元） | <https://autosana.ai/blogs/iphone-duo-simulator> |
+| S14 | Point-Free | swift-snapshot-testing | <https://github.com/pointfreeco/swift-snapshot-testing> |
+| S15 | Appiumプロジェクト | iPhone Duo Automation | <https://appium.github.io/appium-xcuitest-driver/12.22/guides/duo/> |
+| 参考 | Khoa Pham（onmyway133） | How to adapt layout for iPhone Duo | <https://onmyway133.com/posts/how-to-adapt-layout-for-iphone-duo/> |
+| 参考 | d-date | iphone-duo-skill | <https://github.com/d-date/iphone-duo-skill> |
 
 掲載コードは説明用の例で、この文書の作成時にXcodeでのビルドと実行はしていません。
