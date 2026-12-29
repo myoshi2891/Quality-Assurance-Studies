@@ -153,6 +153,8 @@ ul.checklist{list-style:none;margin:0;padding:8px 6px}
   .meta-item{border-right:none;border-bottom:1px solid var(--border);margin-right:0;padding:8px 0;width:100%}
   .meta-item:last-child{border-bottom:none}
   h2{font-size:20px}
+  /* 固定の目次ボタン（下端は約50px）に見出しが隠れないようにする */
+  h2,h3{scroll-margin-top:64px}
   .glossary ul{columns:1}
 }
 @media print{
@@ -4307,7 +4309,8 @@ new in SwiftUI」</span>。</p><p><strong>手順6：利用可否の分岐を追�
     // 画面の上から25%の線までに来た最後の見出しを、表示中の節とみなす。長い節の途中では見出しが画面外にあるため、交差の通知ではなく位置を測る
     function update(){
       queued=false;
-      var line=window.innerHeight*.25,id=heads[0].id;
+      // 低い画面では25%の線が見出しの停止位置（scroll-margin-top）より上になるため、停止位置を下限にする
+      var line=Math.max(window.innerHeight*.25,parseFloat(getComputedStyle(heads[0]).scrollMarginTop)+1),id=heads[0].id;
       heads.forEach(function(h){if(h.getBoundingClientRect().top<=line)id=h.id;});
       if(id!==current){current=id;activate(id);}
     }

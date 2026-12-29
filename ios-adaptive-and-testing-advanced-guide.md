@@ -278,26 +278,33 @@ struct EditorView: View {
 import CoreGraphics
 
 enum Displacement {
-    /// frame が region に重なるとき、bounds 内に収まる最小の移動量を返す。
+    /// frame が regions のどれかに重なるとき、bounds 内に収まり、どの領域にも重ならない最小の移動量を返す。
     /// どこへずらしても避けられない場合は nil を返し、別の置き方が必要だと呼び出し側へ伝える
     static func offset(for frame: CGRect,
-                       avoiding region: CGRect,
+                       avoiding regions: [CGRect],
                        in bounds: CGRect) -> CGSize? {
         // 重なりがなければ動かさない。不要な移動は利用者を迷わせるため
-        guard frame.intersects(region) else { return .zero }
+        guard regions.contains(where: { frame.intersects($0) }) else { return .zero }
 
-        // 左右上下の4候補を作る。
+        // 領域ごとに左右上下の4候補を作る。
         // 本のように開くと折り目は縦、ノートPCのように置くと横になるため
-        let candidates = [
-            CGSize(width: region.minX - frame.maxX, height: 0),
-            CGSize(width: region.maxX - frame.minX, height: 0),
-            CGSize(width: 0, height: region.minY - frame.maxY),
-            CGSize(width: 0, height: region.maxY - frame.minY)
-        ]
+        let candidates = regions.flatMap { region in
+            [
+                CGSize(width: region.minX - frame.maxX, height: 0),
+                CGSize(width: region.maxX - frame.minX, height: 0),
+                CGSize(width: 0, height: region.minY - frame.maxY),
+                CGSize(width: 0, height: region.maxY - frame.minY)
+            ]
+        }
 
         return candidates
-            // 画面外へ出る候補を捨てる。押せないボタンを作らないため
-            .filter { bounds.contains(frame.offsetBy(dx: $0.width, dy: $0.height)) }
+            // 画面外へ出る候補と、別の領域に重なる候補を捨てる。押せないボタンを作らないため
+            .filter { shift in
+                let moved = frame.offsetBy(dx: shift.width, dy: shift.height)
+                // 領域の端に接するだけの位置を、小数の計算誤差で重なりと判定しないよう、わずかに縮める
+                let inner = moved.insetBy(dx: 0.01, dy: 0.01)
+                return bounds.contains(moved) && !regions.contains { inner.intersects($0) }
+            }
             // 移動距離が最小の候補を選ぶ。大きく動く操作部品は見失われやすいため
             .min { abs($0.width) + abs($0.height) < abs($1.width) + abs($1.height) }
     }
@@ -315,7 +322,7 @@ enum Displacement {
 | 上へ | y = -544 | いいえ | 除外 |
 | 下へ | y = +100 | いいえ | 除外 |
 
-4候補がすべて除外された場合は、`nil` を返します。`.zero` を返すと、折り目に重なったままなのに「動かす必要がない」と区別できないためです。
+カメラなどの領域がほかにもある場合は、その領域についても4候補を加え、どれか1つにでも重なる候補を除外します。すべての候補が除外された場合は、`nil` を返します。`.zero` を返すと、領域に重なったままなのに「動かす必要がない」と区別できないためです。
 
 ### 5-4. SwiftUIへの接続
 
@@ -332,19 +339,17 @@ struct FloatingActionLayer: View {
                 y: proxy.size.height - size.height - 16,
                 width: size.width, height: size.height)
 
+            // 折り目（.division）とカメラ（.occlusion）の両方を避ける。
             // 無効な領域で動かないように isActive で絞る
-            let fold = proxy.reservedRegions(kind: .division)
-                .first { $0.isActive }
+            let regions = (proxy.reservedRegions(kind: .division)
+                + proxy.reservedRegions(kind: .occlusion))
+                .filter { $0.isActive }
+                .map { $0.frame }
 
-            // 折り目がなければ動かさない。折り目があるのに nil なら、避けられる場所がない
-            let shift: CGSize? = fold.map {
-                Displacement.offset(
-                    for: base,
-                    avoiding: $0.frame,
-                    in: bounds)
-            } ?? .zero
+            // 重ならなければ動かさない。nil なら、避けられる場所がない
+            let shift = Displacement.offset(for: base, avoiding: regions, in: bounds)
 
-            // 折り目がなくても、狭い画面では本来の位置が収まらないことがある。
+            // 重ならなくても、狭い画面では本来の位置が収まらないことがある。
             // 動かさない場合（.zero）も含めて、最終的な位置が画面内かを確かめる
             if let shift, bounds.contains(base.offsetBy(dx: shift.width, dy: shift.height)) {
                 addButton
@@ -353,7 +358,7 @@ struct FloatingActionLayer: View {
                     .position(x: base.midX + shift.width,
                               y: base.midY + shift.height)
             } else {
-                // 折り目に重ねたり画面外に置いたりせず、システムが予約領域を避けるツールバーへ移す
+                // 予約領域に重ねたり画面外に置いたりせず、システムが予約領域を避けるツールバーへ移す
                 Color.clear.toolbar {
                     ToolbarItem(placement: .primaryAction) { addButton }
                 }
@@ -371,7 +376,7 @@ struct FloatingActionLayer: View {
 
 ### 5-5. UIKitの場合
 
-UIKitは、`updateConstraints()`内で読んだ予約領域を追跡し、変化すると再実行します。[S8] そのため、折り目を監視する独自の処理は不要です。
+UIKitは、`updateConstraints()`内で読んだ予約領域を追跡し、変化すると再実行します。[S8] そのため、折り目やカメラを監視する独自の処理は不要です。
 
 ```swift
 @available(iOS 27.1, *)
@@ -380,7 +385,7 @@ final class ActionContainerView: UIView {
     // 生成側で centerXAnchor と centerYAnchor に結び付けて渡す制約
     var centerX: NSLayoutConstraint?
     var centerY: NSLayoutConstraint?
-    // 折り目がないときの centerY の定数。ずらした後に本来の位置へ戻せるよう別に持つ
+    // 避ける領域がないときの centerY の定数。ずらした後に本来の位置へ戻せるよう別に持つ
     var baseCenterY: CGFloat = 0
     // 避けられる場所がなくなると true、戻ると false を渡す。生成側は同じ操作をツールバーに出す
     var onNeedsToolbar: ((Bool) -> Void)?
@@ -388,7 +393,7 @@ final class ActionContainerView: UIView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        // 折り目が変わらなくても、寸法が変わればボタンが収まるかも変わる。
+        // 予約領域が変わらなくても、寸法が変わればボタンが収まるかも変わる。
         // 毎回要求するとレイアウトが終わらなくなるため、寸法が変わったときだけ再判定する
         if bounds.size != checkedSize {
             checkedSize = bounds.size
@@ -397,40 +402,33 @@ final class ActionContainerView: UIView {
     }
 
     override func updateConstraints() {
-        // ここで読むことで、領域の変化がこのメソッドの再実行につながる
-        let fold = reservedRegions(kind: .division).first { $0.isActive }
-        var constant = CGPoint(x: 0, y: baseCenterY)
-        var needsToolbar = false
+        // ここで読むことで、領域の変化がこのメソッドの再実行につながる。
+        // 折り目（.division）とカメラ（.occlusion）の両方を避ける
+        let folds = reservedRegions(kind: .division).filter { $0.isActive }.map { $0.frame }
+        let cameras = reservedRegions(kind: .occlusion).filter { $0.isActive }.map { $0.frame }
         // button.frame は前回ずらした後の値なので使わず、本来の位置から計算する
         let size = button.intrinsicContentSize
-        let base = CGRect(x: bounds.midX - size.width / 2,
+        var base = CGRect(x: bounds.midX - size.width / 2,
                           y: bounds.midY + baseCenterY - size.height / 2,
                           width: size.width, height: size.height)
-        var placed = base  // ずらした後の位置
+        var constant = CGPoint(x: 0, y: baseCenterY)
 
-        if let fold, fold.frame.height > fold.frame.width {
+        if let fold = folds.first, fold.height > fold.width {
             // 縦向きの折り目では、右側の領域の中央へ寄せる
-            let trailingMid = (fold.frame.maxX + bounds.maxX) / 2
-            constant.x = trailingMid - bounds.midX
-            // 右側の領域がボタンより狭いと、折り目に重なることがある
-            placed = base.offsetBy(dx: constant.x, dy: 0)
-            needsToolbar = placed.intersects(fold.frame)
-        } else if let fold {
-            // 横向きの折り目では、重なるときだけずらす
-            if let shift = Displacement.offset(for: base, avoiding: fold.frame, in: bounds) {
-                constant.x += shift.width
-                constant.y += shift.height
-                placed = base.offsetBy(dx: shift.width, dy: shift.height)
-            } else {
-                needsToolbar = true
-            }
+            constant.x = (fold.maxX + bounds.maxX) / 2 - bounds.midX
+            base = base.offsetBy(dx: constant.x, dy: 0)
         }
 
-        // 折り目がなくても、狭い画面では本来の位置が収まらないことがある。
-        // どの分岐でも最終的な位置を確かめる。寸法が決まる前（空）は判定しない
-        if !bounds.isEmpty, !bounds.contains(placed) {
-            needsToolbar = true
-        }
+        // 寄せた先がカメラに重なることも、右側の領域がボタンより狭いこともある。
+        // どの場合も、折り目とカメラのどちらかに重なるときだけずらす。nil なら避けられる場所がない
+        let shift = Displacement.offset(for: base, avoiding: folds + cameras, in: bounds)
+        constant.x += shift?.width ?? 0
+        constant.y += shift?.height ?? 0
+        let placed = base.offsetBy(dx: shift?.width ?? 0, dy: shift?.height ?? 0)
+
+        // 重ならなくても、狭い画面では本来の位置が収まらないことがある。
+        // 最終的な位置も確かめる。寸法が決まる前（空）は判定しない
+        let needsToolbar = !bounds.isEmpty && (shift == nil || !bounds.contains(placed))
 
         centerX?.constant = constant.x
         centerY?.constant = constant.y
@@ -598,15 +596,25 @@ struct DisplacementTests {
         let fold = CGRect(x: 430, y: 0, width: 40, height: 600)
         // 左右の距離が異なる位置にする。同距離だと採用理由を検証できないため
         let button = CGRect(x: 430, y: 500, width: 60, height: 44)
-        let shift = Displacement.offset(for: button, avoiding: fold, in: bounds)
+        let shift = Displacement.offset(for: button, avoiding: [fold], in: bounds)
         #expect(shift == CGSize(width: 40, height: 0))
+    }
+
+    @Test("折り目を避けた先がカメラなら、反対側へ移動する")
+    func foldAndCamera() {
+        let fold = CGRect(x: 430, y: 0, width: 40, height: 600)
+        // 折り目だけなら選ばれる右隣に、カメラを置く
+        let camera = CGRect(x: 470, y: 480, width: 80, height: 80)
+        let button = CGRect(x: 430, y: 500, width: 60, height: 44)
+        let shift = Displacement.offset(for: button, avoiding: [fold, camera], in: bounds)
+        #expect(shift == CGSize(width: -60, height: 0))
     }
 
     @Test("横の折り目では縦移動する")
     func horizontalFold() {
         let fold = CGRect(x: 0, y: 280, width: 900, height: 40)
         let button = CGRect(x: 100, y: 300, width: 60, height: 44)
-        let shift = Displacement.offset(for: button, avoiding: fold, in: bounds)
+        let shift = Displacement.offset(for: button, avoiding: [fold], in: bounds)
         #expect(shift == CGSize(width: 0, height: 20))
     }
 
@@ -614,7 +622,7 @@ struct DisplacementTests {
     func noOverlap() {
         let fold = CGRect(x: 430, y: 0, width: 40, height: 600)
         let button = CGRect(x: 10, y: 10, width: 60, height: 44)
-        #expect(Displacement.offset(for: button, avoiding: fold, in: bounds) == .zero)
+        #expect(Displacement.offset(for: button, avoiding: [fold], in: bounds) == .zero)
     }
 
     @Test("避けられる場所がなければ nil を返す")
@@ -622,7 +630,7 @@ struct DisplacementTests {
         // 上下左右のどこにもボタンが入らない大きさにする
         let region = CGRect(x: 20, y: 20, width: 860, height: 560)
         let button = CGRect(x: 420, y: 278, width: 60, height: 44)
-        #expect(Displacement.offset(for: button, avoiding: region, in: bounds) == nil)
+        #expect(Displacement.offset(for: button, avoiding: [region], in: bounds) == nil)
     }
 }
 ```
