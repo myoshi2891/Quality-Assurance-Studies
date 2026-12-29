@@ -371,7 +371,7 @@ struct FloatingActionLayer: View {
 
 ### 5-5. UIKitの場合
 
-UIKitは、`updateConstraints()`内で読んだ予約領域を追跡し、変化すると再実行します。[S8] そのため独自の監視処理は不要です。
+UIKitは、`updateConstraints()`内で読んだ予約領域を追跡し、変化すると再実行します。[S8] そのため、折り目を監視する独自の処理は不要です。
 
 ```swift
 @available(iOS 27.1, *)
@@ -384,6 +384,17 @@ final class ActionContainerView: UIView {
     var baseCenterY: CGFloat = 0
     // 避けられる場所がなくなると true、戻ると false を渡す。生成側は同じ操作をツールバーに出す
     var onNeedsToolbar: ((Bool) -> Void)?
+    private var checkedSize = CGSize.zero
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        // 折り目が変わらなくても、寸法が変わればボタンが収まるかも変わる。
+        // 毎回要求するとレイアウトが終わらなくなるため、寸法が変わったときだけ再判定する
+        if bounds.size != checkedSize {
+            checkedSize = bounds.size
+            setNeedsUpdateConstraints()
+        }
+    }
 
     override func updateConstraints() {
         // ここで読むことで、領域の変化がこのメソッドの再実行につながる
@@ -395,22 +406,30 @@ final class ActionContainerView: UIView {
         let base = CGRect(x: bounds.midX - size.width / 2,
                           y: bounds.midY + baseCenterY - size.height / 2,
                           width: size.width, height: size.height)
+        var placed = base  // ずらした後の位置
 
         if let fold, fold.frame.height > fold.frame.width {
             // 縦向きの折り目では、右側の領域の中央へ寄せる
             let trailingMid = (fold.frame.maxX + bounds.maxX) / 2
             constant.x = trailingMid - bounds.midX
-            // 右側の領域がボタンより狭いと、折り目に重なるか画面外に出る
-            let placed = base.offsetBy(dx: constant.x, dy: 0)
-            needsToolbar = !bounds.contains(placed) || placed.intersects(fold.frame)
+            // 右側の領域がボタンより狭いと、折り目に重なることがある
+            placed = base.offsetBy(dx: constant.x, dy: 0)
+            needsToolbar = placed.intersects(fold.frame)
         } else if let fold {
             // 横向きの折り目では、重なるときだけずらす
             if let shift = Displacement.offset(for: base, avoiding: fold.frame, in: bounds) {
                 constant.x += shift.width
                 constant.y += shift.height
+                placed = base.offsetBy(dx: shift.width, dy: shift.height)
             } else {
                 needsToolbar = true
             }
+        }
+
+        // 折り目がなくても、狭い画面では本来の位置が収まらないことがある。
+        // どの分岐でも最終的な位置を確かめる。寸法が決まる前（空）は判定しない
+        if !bounds.isEmpty, !bounds.contains(placed) {
+            needsToolbar = true
         }
 
         centerX?.constant = constant.x
