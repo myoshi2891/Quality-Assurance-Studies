@@ -66,6 +66,7 @@ flowchart TD
 ```
 
 各ノードの意味:
+
 - 「現状の棚卸し」: 向きの固定、端末種別の判定、画面サイズ取得の古いコードを洗い出します。
 - 「API 37 相当の挙動で起動確認」: 制限が無視された状態で壊れる画面を特定します。
 - 「Tier 3 の不具合を修正」: Play の必須基準を先に満たします。
@@ -83,6 +84,7 @@ grep -rnE "getRealMetrics|getDefaultDisplay|isTablet|\.orientation" app/src/main
 ```
 
 📖 このセクションで登場した用語
+
 - アダプティブ対応: 表示領域に合わせて UI の構成を変えること
 - API レベル: Android OS の機能の世代を示す番号
 - ターゲット API: アプリが「この世代の挙動に対応済み」と宣言する値
@@ -129,6 +131,7 @@ grep -rnE "getRealMetrics|getDefaultDisplay|isTablet|\.orientation" app/src/main
 | ポインタ | 右クリックメニュー、Ctrl とホイールやピンチでのズーム、ホバー表示 |
 
 📖 このセクションで登場した用語
+
 - レターボックス: 表示領域が余り、黒帯が出る状態
 - 互換モード: 古い設計のアプリを、画面の一部で擬似的に動かす仕組み
 - ペイン: 画面内の区画
@@ -161,6 +164,7 @@ flowchart TD
 ```
 
 各ノードの意味:
+
 - 「最小幅が 600dp 以上」: `sw600dp`（画面の短い辺が 600dp 以上）かどうかです。
 - 「ゲームに分類されている」: `android:appCategory` の指定で判定されます。
 - なお、利用者はシステムの縦横比設定で、表示の挙動を選び直せます [S5]。
@@ -183,6 +187,7 @@ flowchart TD
 | 端末メーカーが既定フォントを差し替えられる | 高さや行数を固定した UI で文字が欠けないか |
 
 📖 このセクションで登場した用語
+
 - オプトアウト: 新しい挙動の適用を、開発者が見送ること
 - dp: 画面の密度に左右されにくい長さの単位
 - フリーフォーム: 自由な大きさと位置のウィンドウ
@@ -252,6 +257,7 @@ fun MailRoute(
 ```
 
 📖 このセクションで登場した用語
+
 - ウィンドウサイズクラス: ウィンドウの大きさの区分
 - 閾値（いきち）: 判定が切り替わる境目の値
 - 純粋な関数: 同じ入力に対して同じ出力を返し、外部の状態を変えない関数
@@ -330,6 +336,7 @@ Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
 ```
 
 📖 このセクションで登場した用語
+
 - ナビゲーションレール: 画面の横に置く縦型のナビゲーション
 - 予測型バック: 戻る操作の途中で、戻り先を先に見せる仕組み
 - コルーチン: 処理を中断して後で再開できる、Kotlin の非同期の仕組み
@@ -355,6 +362,7 @@ flowchart TD
 ```
 
 各ノードの意味:
+
 - 「永続化」: 下書きなど、端末の再起動後も必要なデータです。
 - 「ViewModel」: Activity の再生成をまたいで残りますが、**プロセス終了**（OS がメモリ確保のためにアプリを停止すること）では消えます。
 - 「rememberSaveable」: 入力中の文字や選択中のタブなど、小さな UI の状態に使います。
@@ -388,6 +396,7 @@ fun NoteEditor() {
 | 動画プレーヤーを Composable 内で生成する | 画面より寿命の長い層で保持する |
 
 📖 このセクションで登場した用語
+
 - ViewModel: 画面の状態を、再生成をまたいで保持する部品
 - 状態ホイスティング: 状態を呼び出し元へ移し、部品には値と通知だけを渡す設計
 - プロセス終了: OS がアプリの実行自体を止めること
@@ -422,9 +431,10 @@ fun PlayerRoute() {
 
 折り目の正確な位置が必要な場合は、Jetpack WindowManager の `WindowInfoTracker` から `FoldingFeature` の `bounds` を取得してください。固定値を使わないのは、折り目の位置がウィンドウの配置で変わるためです。
 
-Tier 1 には、このほかにカメラの切り替え継続、ピクチャー・イン・ピクチャー、複数インスタンス、タッチペン、デスクトップ向けの項目があります [S1][S2]。
+Tier 1 には、このほかにカメラの切り替え継続、ピクチャー・イン・ピクチャー、複数インスタンス、タッチペン、デスクトップ向けの項目があります [S1] [S2]。
 
 📖 このセクションで登場した用語
+
 - 姿勢（ポスチャー）: 折りたたみ端末の開き具合と向き
 - ヒンジ: 端末の折り曲げ部分
 
@@ -466,6 +476,7 @@ fun Modifier.onEscape(onClose: () -> Unit): Modifier = onKeyEvent { event ->
 | カメラ、マイク | 他のアプリに奪われる前提で、喪失の通知と再取得を実装する [S3] |
 
 📖 このセクションで登場した用語
+
 - フォーカス: 入力を受け取る対象になっている状態
 - RESUMED: 画面が操作可能な状態にあるライフサイクルの段階
 
@@ -488,6 +499,7 @@ flowchart BT
 ```
 
 各ノードの意味:
+
 - 「JVM の単体テスト」: レイアウト判定の境界値を確認します。
 - 「スクリーンショットテスト」: 見た目の崩れを差分で検出します。
 - 「Compose の UI テスト」: 操作と状態保持を確認します。
@@ -520,6 +532,7 @@ stateDiagram-v2
 各状態の意味: `Folded` は閉じた状態、`Unfolded` は開いた状態、`Tabletop` は半開き、`SplitScreen` は分割画面です。**往復**（開いて閉じて、また開く）を必ず含めると、復元の不具合を見つけやすくなります。
 
 📖 このセクションで登場した用語
+
 - 同値分割: 同じ振る舞いをする入力をまとめ、代表値で試す技法
 - 境界値分析: 判定の境目とその前後を重点的に試す技法
 - ペアワイズ法: どの2因子の組み合わせも一度は試す技法
@@ -658,7 +671,7 @@ class TabletopTest {
 
 マウスは `performMouseInput`、トラックパッドは Compose 1.11 で追加された `performTrackpadInput` で自動化できます [S9]。
 
-### 10.7 スクリーンショットテスト [S11][S12]
+### 10.7 スクリーンショットテスト [S11] [S12]
 
 ```kotlin
 // 検証サイズを1つの注釈にまとめる。画面ごとの指定漏れを防ぐため
@@ -689,6 +702,7 @@ fun MailScreenShot() {
 どちらもアルファ版の要素を含むため、バージョンを固定して導入してください。
 
 📖 このセクションで登場した用語
+
 - AGP: Android Gradle Plugin。Android アプリのビルドを担う Gradle の拡張
 - 基準画像（ゴールデン画像）: 正しい見た目として保存しておく比較元の画像
 - アルファ版: 仕様が変わる可能性が高い初期の公開版
@@ -743,6 +757,7 @@ adb shell am kill com.example.app
 | システムバーとカメラ穴 | 操作部品が隠れない |
 
 📖 このセクションで登場した用語
+
 - adb: PC から Android 端末を操作するコマンドラインの道具
 - 探索的テスト: 結果を見ながら、次に試す内容を決めて進めるテスト
 
@@ -766,6 +781,7 @@ flowchart TD
 ```
 
 各ノードの意味:
+
 - 「単体テストとスクリーンショット比較」: 端末不要で、毎回実行します。
 - 「代表端末の UI テスト」: 主要な操作に絞ります。
 - 「夜間に複数端末で実行」: 時間のかかる組み合わせを回します。
@@ -813,6 +829,7 @@ android {
 | 既知の不具合 | データが失われる不具合がゼロ |
 
 📖 このセクションで登場した用語
+
 - 端末ファーム: クラウド上の多数の端末でテストできるサービス
 - プルリクエスト: 変更の取り込みを依頼し、レビューする仕組み
 
@@ -854,24 +871,24 @@ android {
 
 | 番号 | 内容 | 発信者 | URL |
 |---|---|---|---|
-| S1 | Google Play の新しいアダプティブ品質基準（2026年11月） | Mekka Okereke（Google Play） | https://developer.android.com/blog/posts/google-play-adaptive-quality-standards?hl=ja |
-| S2 | アダプティブ アプリの品質に関するガイドライン | Android Developers | https://developer.android.com/docs/quality-guidelines/adaptive-app-quality?hl=ja |
-| S3 | Tier 3 の要件とテスト | Android Developers | https://developer.android.com/docs/quality-guidelines/adaptive-app-quality/tier-3?hl=ja |
-| S4 | Tier 2 の要件とテスト | Android Developers | https://developer.android.com/docs/quality-guidelines/adaptive-app-quality/tier-2?hl=ja |
-| S5 | Android 17 Beta 1（制限の撤廃と構成変更） | Matthew McCullough（Android） | https://developer.android.com/blog/posts/the-first-beta-of-android-17 |
-| S6 | Android 18 Beta 1 | Matthew McCullough（Android） | https://developer.android.com/blog/posts/the-first-beta-of-android-18 |
-| S7 | ウィンドウサイズクラス | Android Developers | https://developer.android.com/develop/adaptive-apps/guides/use-window-size-classes?hl=en |
-| S8 | Material 3 Adaptive リリースノート | Android Developers | https://developer.android.com/jetpack/androidx/releases/compose-material3-adaptive |
-| S9 | 拡大するエコシステムとアダプティブ開発（2026年5月） | Fahd Imtiaz（Android） | https://developer.android.com/blog/posts/adaptive-development-for-the-expanding-android-ecosystem?hl=ja |
-| S10 | 画面サイズのテスト用ライブラリとツール | Android Developers | https://developer.android.com/training/testing/different-screens/tools |
-| S11 | Compose Preview Screenshot Testing | Android Developers | https://developer.android.com/studio/preview/compose-screenshot-testing |
-| S12 | test suites を使うスクリーンショットテスト | Android Developers | https://developer.android.com/studio/preview/compose-screenshot-testing-with-testsuites |
+| S1 | Google Play の新しいアダプティブ品質基準（2026年11月） | Mekka Okereke（Google Play） | <https://developer.android.com/blog/posts/google-play-adaptive-quality-standards?hl=ja> |
+| S2 | アダプティブ アプリの品質に関するガイドライン | Android Developers | <https://developer.android.com/docs/quality-guidelines/adaptive-app-quality?hl=ja> |
+| S3 | Tier 3 の要件とテスト | Android Developers | <https://developer.android.com/docs/quality-guidelines/adaptive-app-quality/tier-3?hl=ja> |
+| S4 | Tier 2 の要件とテスト | Android Developers | <https://developer.android.com/docs/quality-guidelines/adaptive-app-quality/tier-2?hl=ja> |
+| S5 | Android 17 Beta 1（制限の撤廃と構成変更） | Matthew McCullough（Android） | <https://developer.android.com/blog/posts/the-first-beta-of-android-17> |
+| S6 | Android 18 Beta 1 | Matthew McCullough（Android） | <https://developer.android.com/blog/posts/the-first-beta-of-android-18> |
+| S7 | ウィンドウサイズクラス | Android Developers | <https://developer.android.com/develop/adaptive-apps/guides/use-window-size-classes?hl=en> |
+| S8 | Material 3 Adaptive リリースノート | Android Developers | <https://developer.android.com/jetpack/androidx/releases/compose-material3-adaptive> |
+| S9 | 拡大するエコシステムとアダプティブ開発（2026年5月） | Fahd Imtiaz（Android） | <https://developer.android.com/blog/posts/adaptive-development-for-the-expanding-android-ecosystem?hl=ja> |
+| S10 | 画面サイズのテスト用ライブラリとツール | Android Developers | <https://developer.android.com/training/testing/different-screens/tools> |
+| S11 | Compose Preview Screenshot Testing | Android Developers | <https://developer.android.com/studio/preview/compose-screenshot-testing> |
+| S12 | test suites を使うスクリーンショットテスト | Android Developers | <https://developer.android.com/studio/preview/compose-screenshot-testing-with-testsuites> |
 
 ### 補足資料
 
 | 内容 | 発信者 | URL |
 |---|---|---|
-| アダプティブ特集週間（2024年。考え方の背景向けで、API は古い部分あり） | Alex Vanyo（Google DevRel） | https://android-developers.googleblog.com/2024/10/adaptive-spotlight-week.html |
-| Android 17 向けアダプティブ開発の解説（個人の投稿） | Halil Özel | https://halilozel1903.medium.com/portrait-and-landscape-are-no-longer-your-architecture-building-adaptive-android-apps-for-android-c95c3c62245e |
+| アダプティブ特集週間（2024年。考え方の背景向けで、API は古い部分あり） | Alex Vanyo（Google DevRel） | <https://android-developers.googleblog.com/2024/10/adaptive-spotlight-week.html> |
+| Android 17 向けアダプティブ開発の解説（個人の投稿） | Halil Özel | <https://halilozel1903.medium.com/portrait-and-landscape-are-no-longer-your-architecture-building-adaptive-android-apps-for-android-c95c3c62245e> |
 
 > 根拠は、Google の公式ドキュメントと Google の担当者の投稿を中心にしています。第9章のテスト技法の適用、第12章の判定基準、ペイン数の目安などは、本ガイドの設計上の提案です。

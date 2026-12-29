@@ -39,6 +39,7 @@
 最も大切な考え方は、**端末の種類ではなくウィンドウの大きさで判断する**ことです。タブレットでも分割画面にすればアプリの幅は狭くなるため、`isTablet` という判定では正しい画面を選べません [S5]。
 
 📖 このセクションで登場した用語
+
 - ウィンドウ：アプリが実際に使える表示領域
 - 折りたたみ端末（Foldable）：画面を開閉できる端末
 - 下部ナビ：画面の下に並ぶ切り替えボタン
@@ -78,6 +79,7 @@ API レベル37を対象にすると、大画面（最小幅 sw が 600dp 以上
 例外は、sw 600dp 未満の画面と、`android:appCategory` でゲームに分類されたアプリです。また、ユーザーは端末の設定で、アプリが要求する元の動作を選ぶこともできます [S6]。
 
 📖 このセクションで登場した用語
+
 - dp：画面密度が違っても見た目の大きさがそろう長さの単位
 - sw（smallest width）：画面の短い辺の長さ
 - API レベル：Android の版を表す番号
@@ -101,6 +103,7 @@ flowchart TD
 ```
 
 各ノードの意味：
+
 - 「現状のアプリを確認」：出発点の調査
 - 「Tier 3」：全画面で動き、重要な操作ができる（必須の土台）
 - 「Tier 2」：あらゆる画面でレイアウトを最適化する
@@ -118,7 +121,7 @@ flowchart TD
 | `Keyboard_Input` / `Mouse_Trackpad_Basic` | 外部キーボードの入力と、クリック・選択・スクロール |
 | `Stylus_Basic` / `Stylus_Text_Input` | タッチペンの基本操作と、入力欄への手書き |
 
-> **読むときの注意**：[S1] の要約では、外部キーボードやマウスの基本対応が Tier 2 の説明に含まれています。一方、ガイドライン本体 [S2][S3] では Tier 3 にも基本的な入力対応があります。テスト計画はガイドライン本体を基準にしてください。
+> **読むときの注意**：[S1] の要約では、外部キーボードやマウスの基本対応が Tier 2 の説明に含まれています。一方、ガイドライン本体 [S2] [S3] では Tier 3 にも基本的な入力対応があります。テスト計画はガイドライン本体を基準にしてください。
 
 ### Tier 2 の主な要件 [S4]
 
@@ -134,6 +137,7 @@ flowchart TD
 Tier 1 には、デスクトップ、折りたたみ、カメラ・音声、タッチペンの体験別ガイドがあります [S2]。
 
 📖 このセクションで登場した用語
+
 - ペイン：画面を区切った1つの領域
 - フォーカス：キー入力を受け取る対象になっている状態
 - ホバー：カーソルを重ねた状態
@@ -172,6 +176,7 @@ Tier 1 には、デスクトップ、折りたたみ、カメラ・音声、タ�
 「折りたたみを開けば必ず2ペインになる」とは限らないことが、この表から分かります。
 
 📖 このセクションで登場した用語
+
 - ブレークポイント：レイアウトを切り替える境目の値
 - ウィンドウサイズクラス：幅や高さをまとめた区分
 - 正方形に近い画面：縦横比が 1:1 付近の画面
@@ -198,6 +203,7 @@ flowchart TD
 ```
 
 各ノードの意味：
+
 - 「手順1〜6」：以下の小見出しの作業
 - 「手順7」：第6章以降のテスト
 - 「不具合があるか」（ひし形）：テスト結果の判定。あれば状態の保持から見直す
@@ -369,6 +375,7 @@ fun AdaptiveRoute(
 カメラを使う場合は、向きと比率の調整を引き受ける CameraX の `PreviewView` が第一候補です [S6]。
 
 📖 このセクションで登場した用語
+
 - Jetpack Compose：Kotlin のコードで画面を作る公式の仕組み
 - Composable：画面の部品を作る関数
 - プロセス終了：OS がメモリ確保のためにアプリを終了させること
@@ -397,6 +404,7 @@ flowchart TD
 ```
 
 各ノードの意味：
+
 - 「判定ロジックだけか」（ひし形）：画面を描かずに確認できるかの判定
 - 「ローカル単体テスト」：PC上の JVM だけで実行する
 - 「スクリーンショットテスト」：基準画像と現在の画像を比べる [S13]
@@ -417,6 +425,7 @@ flowchart TD
 | Firebase Test Lab | 手元にない端末で実行（無料枠のある有料サービス）[S10] | クラウド |
 
 📖 このセクションで登場した用語
+
 - 単体テスト：小さな単位を確認するテスト
 - UIテスト：画面の表示と操作を確認するテスト
 - JVM：Kotlin や Java のプログラムを動かす土台
@@ -564,10 +573,10 @@ fun MemoFieldScreenshot() {
 
 ```bash
 # 基準画像を作る。初回と、意図して見た目を変えたときだけ実行する
-./gradlew updateScreenshotTestDefaultDebugTestSuite
+./gradlew updateDebugScreenshotTestDefaultTestSuite
 
 # 基準画像と比較する。CI ではこちらを実行する
-./gradlew testScreenshotTestDefaultDebugTestSuite
+./gradlew testDebugScreenshotTestDefaultTestSuite
 ```
 
 基準画像の更新は、差分を人が確認してから行います。確認せずに更新すると、不具合が正解として登録されるためです。
@@ -601,6 +610,7 @@ class FoldingTest {
 ```
 
 📖 このセクションで登場した用語
+
 - 境界値テスト：判定が変わる境目を確認するテスト
 - 回帰：以前は動いた機能が壊れること
 - 基準画像（reference / golden）：正しい見た目として保存した画像
@@ -635,6 +645,7 @@ flowchart TD
 ```
 
 各ノードの意味：
+
 - 「画面を開き〜」：失われては困る状態を作る
 - 「回転」「開閉」「分割画面」：構成変更を続けて発生させる [S3]
 - 「状態と表示が正しいか」（ひし形）：合否の判定
@@ -668,6 +679,7 @@ TC-01〜08 は Tier 3 [S3]、TC-09〜10 は Tier 2 [S4] に対応します。
 | 再現率 | 5回中5回 |
 
 📖 このセクションで登場した用語
+
 - エミュレータ：PC上で端末を再現するソフト
 - 起票：不具合を管理ツールに登録すること
 - 再現率：同じ手順で不具合が起きた割合
@@ -688,6 +700,7 @@ TC-01〜08 は Tier 3 [S3]、TC-09〜10 は Tier 2 [S4] に対応します。
 | 黒帯が出る | 縦横比や向きの制限 | 制限を外してレイアウトを修正 [S3] |
 
 📖 このセクションで登場した用語
+
 - レターボックス：画面の余りが黒い帯になる表示
 - 互換モード：古いアプリを無理に合わせて表示する方式
 
@@ -727,20 +740,20 @@ AI エージェントを使う場合は、公式の Jetpack Compose アダプテ
 
 | 番号 | タイトル・著者 | URL |
 |---|---|---|
-| S1 | Google Play の新しいアダプティブ品質基準（Mekka Okereke, Google Play） | https://developer.android.com/blog/posts/google-play-adaptive-quality-standards?hl=ja |
-| S2 | アダプティブ アプリの品質に関するガイドライン | https://developer.android.com/docs/quality-guidelines/adaptive-app-quality?hl=ja |
-| S3 | Tier 3 Adaptive ready | https://developer.android.com/docs/quality-guidelines/adaptive-app-quality/tier-3 |
-| S4 | Tier 2 Adaptive optimized | https://developer.android.com/docs/quality-guidelines/adaptive-app-quality/tier-2 |
-| S5 | Use window size classes | https://developer.android.com/develop/ui/compose/layouts/adaptive/use-window-size-classes |
-| S6 | Prepare your app for the resizability and orientation changes in Android 17（Miguel Montemayor, Google） | https://android-developers.googleblog.com/2026/02/prepare-your-app-for-resizability-and.html?hl=en |
-| S7 | Make your app fold aware / currentWindowAdaptiveInfoV2 | https://developer.android.com/develop/adaptive-apps/guides/foldables/make-your-app-fold-aware |
-| S8 | Compose Material 3 Adaptive リリースノート | https://developer.android.com/jetpack/androidx/releases/compose-material3-adaptive |
-| S9 | Compose Material 3 リリースノート | https://developer.android.com/jetpack/androidx/releases/compose-material3 |
-| S10 | Libraries and tools to test different screen sizes | https://developer.android.com/training/testing/different-screens/tools |
-| S11 | Test different screen and window sizes | https://developer.android.com/training/testing/different-screens?hl=en |
-| S12 | Compose Preview Screenshot Testing | https://developer.android.com/studio/preview/compose-screenshot-testing |
-| S13 | Screenshot testing with test suites | https://developer.android.com/studio/preview/compose-screenshot-testing-with-testsuites |
-| S14 | ゲームの大画面と折りたたみ式デバイス向け品質基準（Aurash Mahbod, Google） | https://developer.android.com/blog/posts/elevating-game-quality-foldables-large-screens-google-play?hl=ja |
-| S15 | Android screenshot testing playground（Sergio Sastre、コミュニティ開発者） | https://github.com/sergio-sastre/Android-screenshot-testing-playground |
-| S16 | Now in Android の画面サイズ別スクリーンショットテスト | https://github.com/android/nowinandroid/blob/main/app/src/testDemo/kotlin/com/google/samples/apps/nowinandroid/ui/NiaAppScreenSizesScreenshotTests.kt |
-| S17 | Jetpack Compose adaptive skill | https://github.com/android/skills/blob/main/jetpack-compose/adaptive/SKILL.md |
+| S1 | Google Play の新しいアダプティブ品質基準（Mekka Okereke, Google Play） | <https://developer.android.com/blog/posts/google-play-adaptive-quality-standards?hl=ja> |
+| S2 | アダプティブ アプリの品質に関するガイドライン | <https://developer.android.com/docs/quality-guidelines/adaptive-app-quality?hl=ja> |
+| S3 | Tier 3 Adaptive ready | <https://developer.android.com/docs/quality-guidelines/adaptive-app-quality/tier-3> |
+| S4 | Tier 2 Adaptive optimized | <https://developer.android.com/docs/quality-guidelines/adaptive-app-quality/tier-2> |
+| S5 | Use window size classes | <https://developer.android.com/develop/ui/compose/layouts/adaptive/use-window-size-classes> |
+| S6 | Prepare your app for the resizability and orientation changes in Android 17（Miguel Montemayor, Google） | <https://android-developers.googleblog.com/2026/02/prepare-your-app-for-resizability-and.html?hl=en> |
+| S7 | Make your app fold aware / currentWindowAdaptiveInfoV2 | <https://developer.android.com/develop/adaptive-apps/guides/foldables/make-your-app-fold-aware> |
+| S8 | Compose Material 3 Adaptive リリースノート | <https://developer.android.com/jetpack/androidx/releases/compose-material3-adaptive> |
+| S9 | Compose Material 3 リリースノート | <https://developer.android.com/jetpack/androidx/releases/compose-material3> |
+| S10 | Libraries and tools to test different screen sizes | <https://developer.android.com/training/testing/different-screens/tools> |
+| S11 | Test different screen and window sizes | <https://developer.android.com/training/testing/different-screens?hl=en> |
+| S12 | Compose Preview Screenshot Testing | <https://developer.android.com/studio/preview/compose-screenshot-testing> |
+| S13 | Screenshot testing with test suites | <https://developer.android.com/studio/preview/compose-screenshot-testing-with-testsuites> |
+| S14 | ゲームの大画面と折りたたみ式デバイス向け品質基準（Aurash Mahbod, Google） | <https://developer.android.com/blog/posts/elevating-game-quality-foldables-large-screens-google-play?hl=ja> |
+| S15 | Android screenshot testing playground（Sergio Sastre、コミュニティ開発者） | <https://github.com/sergio-sastre/Android-screenshot-testing-playground> |
+| S16 | Now in Android の画面サイズ別スクリーンショットテスト | <https://github.com/android/nowinandroid/blob/main/app/src/testDemo/kotlin/com/google/samples/apps/nowinandroid/ui/NiaAppScreenSizesScreenshotTests.kt> |
+| S17 | Jetpack Compose adaptive skill | <https://github.com/android/skills/blob/main/jetpack-compose/adaptive/SKILL.md> |
