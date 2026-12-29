@@ -4303,9 +4303,20 @@ new in SwiftUI」</span>。</p><p><strong>手順6：利用可否の分岐を追�
       var sb=document.getElementById('sidebar'),r=a.getBoundingClientRect(),sr=sb.getBoundingClientRect();
       if(r.top<sr.top+40||r.bottom>sr.bottom-40)sb.scrollTop+=r.top-sr.top-sr.height/3;
     }
-    var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting)activate(e.target.id);});},{rootMargin:'-15% 0px -75% 0px',threshold:0});
-    heads.forEach(function(h){io.observe(h);});
-    if(heads[0])activate(heads[0].id);
+    var current=null,queued=false;
+    // 画面の上から25%の線までに来た最後の見出しを、表示中の節とみなす。長い節の途中では見出しが画面外にあるため、交差の通知ではなく位置を測る
+    function update(){
+      queued=false;
+      var line=window.innerHeight*.25,id=heads[0].id;
+      heads.forEach(function(h){if(h.getBoundingClientRect().top<=line)id=h.id;});
+      if(id!==current){current=id;activate(id);}
+    }
+    function schedule(){if(!queued){queued=true;requestAnimationFrame(update);}}
+    if(heads[0]){
+      window.addEventListener('scroll',schedule,{passive:true});
+      window.addEventListener('resize',schedule);
+      update();
+    }
   }catch(e){console.error(e);}
 })();
 (function(){
