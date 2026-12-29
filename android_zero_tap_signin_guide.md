@@ -151,7 +151,7 @@ flowchart TD
 | Android バックアップが有効（暗号化登録済み） | 同上 |
 | PIN、パターン、パスワードの画面ロック | 同上 |
 
-この例外が出たら、`isCloudBackupEnabled = false` で作り直します。D2D 転送だけは使える状態を保つためです。
+この例外が出たら、`isCloudBackupEnabled = false` で作り直します。D2D 転送だけは使える状態を保つためです。後から条件が揃ったら、クラウド対応の鍵へ作り直します（4.3）。
 
 📖 このセクションで登場した用語
 
@@ -230,7 +230,7 @@ flowchart TD
 - `REPO`: 作成、復元、削除の判断を持ちます。Android に依存しません。
 - `GW`: Credential Manager の呼び出しと例外の変換を担当します。
 - `SV`: 自社サーバーとの通信です。
-- `MK`: 鍵を作成済みか、削除が未完了かを記録します。
+- `MK`: 鍵を作成済みか、その鍵がクラウド復元に対応しているか、削除が未完了かを記録します。
 
 ### 4.3 判断ロジック（純 Kotlin）
 
@@ -274,21 +274,30 @@ class RestoreKeyRepository(
     private val server: RestoreServer,
     private val synced: SyncMarker,        // 鍵の登録が完了した目印
     private val pendingClear: SyncMarker,  // 鍵の削除が終わっていない目印
+    private val cloudBacked: SyncMarker,   // 登録済みの鍵がクラウド復元に対応している目印
 ) {
     suspend fun ensureKey() {
         // 削除に失敗した古い鍵を先に片付け、ログアウト済みの鍵が残るのを防ぐ
         if (pendingClear.exists()) retryClear()
-        // 毎回の起動で作り直さない。無駄な通信と鍵の上書きを避けるため
         // 削除が未完了なら synced は古い鍵のものなので、信用せずに作り直す
-        if (synced.exists() && !pendingClear.exists()) return
+        val hasKey = synced.exists() && !pendingClear.exists()
+        // 毎回の起動で作り直さない。無駄な通信と鍵の上書きを避けるため
+        // D2D 専用の鍵なら先へ進み、画面ロックなどの条件が揃ったかを作成の成否で確かめる
+        if (hasKey && cloudBacked.exists()) return
 
         val options = server.creationOptions()
+        var cloudBackup = true
         val response = try {
             gateway.create(options, cloudBackup = true)   // クラウド復元にも対応させる
         } catch (e: CloudKeyUnavailableException) {
+            if (hasKey) return  // 条件がまだ揃わない。作成に失敗しても今の D2D 専用の鍵は残る
+            cloudBackup = false
             gateway.create(options, cloudBackup = false)  // D2D だけでも使えるようにする
         }
+        synced.delete()  // 今の鍵は上書き済み。登録に失敗したら次回やり直すため、先に消す
         server.register(response)
+        // synced より先に記録する。逆順だと、途中で終了したときに古い記録を信用してしまう
+        if (cloudBackup) cloudBacked.set() else cloudBacked.delete()
         synced.set()  // サーバー登録の成功後にのみ立てる。失敗時は次回やり直すため
         pendingClear.delete()  // 古い鍵は上書き済み。残すと次回に新しい鍵を消してしまう
     }
@@ -344,6 +353,8 @@ class RestoreKeyRepository(
 ```
 
 `signOut()` は、画面遷移でキャンセルされないアプリ全体のスコープから呼びます [S5]。
+
+公式ページには、クラウドの条件が揃ったかを事前に調べる API の記載がありません。そのため、D2D 専用の鍵を持つ端末では、`ensureKey()` のたびにクラウド対応での作成を試します。作成に失敗しても、既存の鍵は残ります [S5]。通信が気になる場合は、1日1回などに間引いてください（筆者の推奨）。
 
 ### 4.4 Android 側のアダプター
 
@@ -460,8 +471,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 enum class LaunchState { LOADING, HOME, SIGN_IN }
+
+// 復元全体の上限。HTTP のタイムアウトは、端末から鍵を取得する処理には効かないため別に設ける
+private const val RESTORE_DEADLINE_MS = 10_000L
 
 class LauncherViewModel(
     private val repository: RestoreKeyRepository,
@@ -473,7 +488,12 @@ class LauncherViewModel(
 
     fun start() = viewModelScope.launch {
         // 有効なセッションがあれば復元しない。新しいログインを上書きしないため
-        val signedIn = hasSession() || repository.restore() == RestoreOutcome.SIGNED_IN
+        if (!hasSession()) {
+            // 時間切れなら復元を中断し、鍵を残したまま手動ログインへ進む
+            withTimeoutOrNull(RESTORE_DEADLINE_MS) { repository.restore() }
+        }
+        // 復元の戻り値では判断しない。セッションの保存直後に時間切れになった場合も拾うため
+        val signedIn = hasSession()
         state.value = if (signedIn) LaunchState.HOME else LaunchState.SIGN_IN
         if (signedIn) {
             // 第2段で復元した場合も、通知の登録先は自動では復元されない。
@@ -486,6 +506,8 @@ class LauncherViewModel(
     }
 }
 ```
+
+上限の10秒は筆者の推奨です。実測した復元時間に合わせて調整してください。`withTimeoutOrNull` は、中断に対応した処理しか止められません。HTTP 通信も、スレッドを塞ぐ呼び出しではなく、中断できる `suspend` 関数で実装します。
 
 実運用では、`runCatching` が中断例外も捕捉する点に注意し、共通のエラー記録処理に置き換えてください。
 
@@ -723,14 +745,25 @@ class FakeMarker(private var present: Boolean = false) : SyncMarker {
 class RestoreKeyRepositoryTest {
     private val synced = FakeMarker()
     private val pending = FakeMarker()
+    private val cloudBacked = FakeMarker()
 
     private fun repo(g: CredentialGateway = FakeGateway(), s: RestoreServer = FakeServer()) =
-        RestoreKeyRepository(g, s, synced, pending)
+        RestoreKeyRepository(g, s, synced, pending, cloudBacked)
 
     @Test fun `暗号化不可ならD2D専用の鍵を作る`() = runTest {
         val gateway = FakeGateway(cloudOk = false)
         repo(gateway).ensureKey()
         assertEquals(listOf(true, false), gateway.createCalls)  // 必ずクラウドを先に試す
+    }
+
+    @Test fun `D2D専用の鍵は条件が揃ったらクラウド対応で作り直す`() = runTest {
+        repo(FakeGateway(cloudOk = false)).ensureKey()  // D2D 専用の鍵を持つ状態にする
+        val notReady = FakeGateway(cloudOk = false)
+        repo(notReady).ensureKey()
+        assertEquals(listOf(true), notReady.createCalls)  // 揃うまでは今の鍵を使い続ける
+        val ready = FakeGateway()
+        repeat(2) { repo(ready).ensureKey() }
+        assertEquals(listOf(true), ready.createCalls)  // 作り直しは1回だけで済む
     }
 
     @Test fun `サーバー登録に失敗したら目印を立てない`() = runTest {
