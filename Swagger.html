@@ -6077,8 +6077,13 @@ uvicorn<span class="w"> </span>main:app<span class="w"> </span>--reload</code></
     var opening = !body.classList.contains('nav-open');
     setSidebarOpen(opening);
     if (opening && mq.matches && sidebar) {
-      var firstLink = sidebar.querySelector('a');
-      if (firstLink) firstLink.focus({ preventScroll: true });
+      var link = sidebar.querySelector('.nav a.active') || sidebar.querySelector('a');
+      if (link) {
+        link.focus({ preventScroll: true });
+        /* 前回のスクロール位置が残るため、フォーカス先を目次の表示範囲へ入れる */
+        var r = link.getBoundingClientRect(), s = sidebar.getBoundingClientRect();
+        if (r.top < s.top + 60 || r.bottom > s.bottom - 40) sidebar.scrollTop += (r.top - s.top) - s.height / 3;
+      }
     }
   });
   if (scrim) scrim.addEventListener('click', function () {
