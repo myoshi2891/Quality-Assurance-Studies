@@ -4312,6 +4312,8 @@ new in SwiftUI」</span>。</p><p><strong>手順6：利用可否の分岐を追�
       // 低い画面では25%の線が見出しの停止位置（scroll-margin-top）より上になるため、停止位置を下限にする
       var line=Math.max(window.innerHeight*.25,parseFloat(getComputedStyle(heads[0]).scrollMarginTop)+1),id=heads[0].id;
       heads.forEach(function(h){if(h.getBoundingClientRect().top<=line)id=h.id;});
+      // 最後の節が短いと、末尾まで進んでも見出しが線に届かない。末尾では最後の見出しを選ぶ
+      if(window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-2)id=heads[heads.length-1].id;
       if(id!==current){current=id;activate(id);}
     }
     function schedule(){if(!queued){queued=true;requestAnimationFrame(update);}}
