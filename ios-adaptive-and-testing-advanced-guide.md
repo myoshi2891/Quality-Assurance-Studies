@@ -696,6 +696,35 @@ Xcode 27.3で、ヒンジ角度を設定できる`XCUIHinge`が追加されま�
 
 次のコードの「0が閉、πが全開、π/2が半開き」という対応は、**公式に値の定義を確認できていない仮定**です。手元の環境で確かめてください。
 
+角度を設定しても、画面の切り替えはすぐには終わりません。また、全開から半開きにしても画面の幅は変わりません。そこで、現在のポーズを示す目印を、テストのときだけアプリ側に置きます。
+
+```swift
+import SwiftUI
+
+// 画面全体を包むビューに付ける。使い方：RootView().background { FoldStateMarker() }
+// 分割ビューの列の中に置くと、内側画面でもcompactになり、閉じた状態と区別できない
+@available(iOS 27.1, *)
+struct FoldStateMarker: View {
+    @Environment(\.horizontalSizeClass) private var sizeClass
+
+    var body: some View {
+        // 通常の利用では置かない。VoiceOverに不要な要素を読ませないため
+        if ProcessInfo.processInfo.arguments.contains("-uiTestFoldState") {
+            GeometryReader { proxy in
+                // 折り目は半開きのときだけ有効になる。閉と全開は、画面の幅の区分で見分ける
+                let isFolded = proxy.reservedRegions(kind: .division).contains { $0.isActive }
+                Color.clear
+                    .accessibilityElement()
+                    .accessibilityIdentifier("fold-state")
+                    .accessibilityLabel(isFolded ? "half" : sizeClass == .regular ? "open" : "closed")
+            }
+        }
+    }
+}
+```
+
+テストでは、角度を変えるたびに、目印が目的のポーズに変わるのを待ってから確認します。
+
 ```swift
 import XCTest
 
@@ -711,7 +740,7 @@ final class DuoPoseUITests: XCTestCase {
 
         let app = XCUIApplication()
         // 通信結果に左右されないよう固定データで起動する
-        app.launchArguments = ["-uiTestFixtures"]
+        app.launchArguments = ["-uiTestFixtures", "-uiTestFoldState"]
         app.launch()
 
         hinge.angle = 0
@@ -738,6 +767,8 @@ final class DuoPoseUITests: XCTestCase {
         }
         wait(for: [XCTNSPredicateExpectation(predicate: widened, object: nil)],
              timeout: 15)
+        let foldState = app.descendants(matching: .any)["fold-state"]
+        XCTAssertTrue(foldState.wait(for: \.label, toEqual: "open", timeout: 15), "全開にならない")
 
         // 入力の確認だけでは、別の本の詳細に替わっても気付けない
         XCTAssertTrue(detailTitle.waitForExistence(timeout: 5))
@@ -745,6 +776,9 @@ final class DuoPoseUITests: XCTestCase {
         XCTAssertEqual(field.value as? String, "draft")
 
         hinge.angle = .pi / 2
+        // 幅は変わらないため、折り目が有効になったことを目印で待つ。
+        // 待たないと、全開のままの画面を確かめて合格にしてしまう
+        XCTAssertTrue(foldState.wait(for: \.label, toEqual: "half", timeout: 15), "半開きにならない")
         // 存在するだけでは不十分。折り目や画面外で押せない不具合を検出する
         XCTAssertTrue(app.buttons["saveButton"].isHittable)
         XCTAssertEqual(field.value as? String, "draft")
@@ -777,13 +811,23 @@ final class DuoAuditUITests: XCTestCase {
             throw XCTSkip("ヒンジのない端末")
         }
         let app = XCUIApplication()
+        // 8-3の目印を有効にする。ポーズの切り替わりを待つため
+        app.launchArguments = ["-uiTestFoldState"]
         app.launch()
+        let foldState = app.descendants(matching: .any)["fold-state"]
+        XCTAssertTrue(foldState.waitForExistence(timeout: 10))
 
         for (name, angle) in [("closed", 0.0), ("half", .pi / 2), ("open", .pi)] {
             hinge.angle = angle
             // どのポーズで失敗したかをレポートで判別できるようにする
             try XCTContext.runActivity(named: name) { _ in
-                try app.performAccessibilityAudit()
+                // 切り替わる前に監査すると、前のポーズの結果を記録してしまう
+                guard foldState.wait(for: \.label, toEqual: name, timeout: 15) else {
+                    XCTFail("\(name) に切り替わらないため、監査していない")
+                    return
+                }
+                // テスト用の目印への指摘だけを除く
+                try app.performAccessibilityAudit { $0.element?.identifier == "fold-state" }
             }
         }
     }
