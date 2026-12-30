@@ -28,6 +28,8 @@ blockquote{margin:20px 0;padding:6px 20px;background:#fff8e3;border-radius:12px;
 .dg .node rect{rx:10px;ry:10px;stroke-width:1.5px}.dg .node polygon{fill:#fff4d2!important;stroke:#c78b00!important}.dg foreignObject{overflow:visible}.dg foreignObject div,.dg foreignObject span,.dg foreignObject p{white-space:nowrap!important;margin:0}
 .end{margin-top:48px;border-top:1px solid var(--line);padding-top:16px;color:var(--sub);font-size:14px}
 @media(max-width:900px){.in,.wrap{display:block}.hero{padding:32px 18px}.lab{margin-top:32px;padding:18px}nav{position:static;max-height:none}h2{font-size:23px;gap:10px}.dg{padding:14px 8px}.dg svg{zoom:.72}}
+/* 紙では横スクロールできないため、枠より広い図だけを枠の幅まで縮める。用紙の幅で画面用の縮小が効かないよう、zoomも戻す */
+@media print{.dg{overflow:visible;break-inside:avoid}.dg svg{zoom:1;max-width:100%;height:auto}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style></head><body>
 <header class="hero"><div class="in">
