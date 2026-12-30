@@ -464,24 +464,35 @@ dependencies {
 ```kotlin
 // src/test/kotlin/PaneLayoutTest.kt
 class PaneLayoutTest {
+    // ウィンドウ寸法から公式の区分を計算する。WindowSizeClass(839, 900) は下限値の直接指定になるため使わない
+    private fun sizeOf(widthDp: Float, heightDp: Float) =
+        WindowSizeClass.BREAKPOINTS_V2.computeWindowSizeClass(widthDp = widthDp, heightDp = heightDp)
+
+    @Test
+    fun width600_isSinglePane() {
+        // Medium 区分の下限（600dp）は1ペインのままであること
+        assertEquals(PaneLayout.SINGLE, choosePaneLayout(sizeOf(600f, 900f)))
+    }
+
     @Test
     fun width839_isSinglePane() {
-        // 境目の1dp手前。「以上」と「超える」の書き間違いを検出するため
-        assertEquals(PaneLayout.SINGLE, choosePaneLayout(WindowSizeClass(839, 900)))
+        // 境目の1dp手前（839dp は Medium の 600dp 区分に丸められる）。「以上」と「超える」の書き間違いを検出するため
+        assertEquals(PaneLayout.SINGLE, choosePaneLayout(sizeOf(839f, 900f)))
     }
 
     @Test
     fun width840_isDualPane() {
-        // ちょうど境目の値は2ペインになる仕様
-        assertEquals(PaneLayout.DUAL, choosePaneLayout(WindowSizeClass(840, 900)))
+        // ちょうど境目の値（840dp は Expanded の 840dp 区分になる）は2ペインになる仕様
+        assertEquals(PaneLayout.DUAL, choosePaneLayout(sizeOf(840f, 900f)))
     }
 }
 ```
 
 | 入力幅 | 判定の流れ | 結果 |
 |---|---|---|
-| 839dp | 840dp 以上ではない | SINGLE |
-| 840dp | 840dp 以上である | DUAL |
+| 600dp | Medium（600dp 区分）であり 840dp 以上ではない | SINGLE |
+| 839dp | Medium（600dp 区分）であり 840dp 以上ではない | SINGLE |
+| 840dp | Expanded（840dp 区分）であり 840dp 以上である | DUAL |
 
 ### ステップ2：サイズを変える UI テスト
 
@@ -499,8 +510,13 @@ class AdaptiveRouteTest {
             DeviceConfigurationOverride(
                 DeviceConfigurationOverride.ForcedSize(DpSize(1280.dp, 800.dp))
             ) {
-                // 実行端末のウィンドウに左右されないように明示的に渡す
-                AdaptiveRoute(sizeClass = WindowSizeClass(1280, 800))
+                // 実行端末のウィンドウに左右されないように、ウィンドウ寸法から区分を計算して明示的に渡す
+                AdaptiveRoute(
+                    sizeClass = WindowSizeClass.BREAKPOINTS_V2.computeWindowSizeClass(
+                        widthDp = 1280f,
+                        heightDp = 800f
+                    )
+                )
             }
         }
         rule.onNodeWithTag("dual").assertIsDisplayed()   // 期待する構成が出ること

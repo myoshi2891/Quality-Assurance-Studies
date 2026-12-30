@@ -740,10 +740,17 @@ case "$COMPAT" in
   *) adb shell am compat reset UNIVERSAL_RESIZABLE_BY_DEFAULT com.example.app ;;
 esac
 
+# 変更前の表示サイズ上書きを控える。確認後に元の状態へ戻すため
+WM_OVERRIDE=$(adb shell wm size | tr -d '\r' | sed -n 's/^Override size: //p')
+echo "wm_override=${WM_OVERRIDE:-none}"
 # 表示サイズを一時的に変え、区分の切り替わりを確認する
 adb shell wm size 802dpx802dp
-# 確認後は必ず戻す。残すと他のテストの結果に影響するため
-adb shell wm size reset
+# 確認後は控えた状態に戻す。もともと上書きがなかった場合だけ reset する
+if [ -n "$WM_OVERRIDE" ]; then
+  adb shell wm size "$WM_OVERRIDE"
+else
+  adb shell wm size reset
+fi
 
 # 変更前のフォント倍率を控える。確認後に、その端末の元の値へ戻すため
 FONT_SCALE=$(adb shell settings get system font_scale | tr -d '\r')

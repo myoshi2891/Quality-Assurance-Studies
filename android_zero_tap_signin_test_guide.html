@@ -6077,7 +6077,7 @@
                         <li>「通常の認証状態だけが未削除」の間は、認証情報プロバイダーが以前の認証情報を優先することがあります<span class="tag tag-official">公式</span>。ログイン中は削除せず、次のログアウトの <code>clearOnSignOut()</code> で消します。その前にセッション切れなどで未ログインになったら、次のログインやTier 2より先に、通常の <code>ClearCredentialStateRequest()</code> だけを呼びます。成功したら記録を破棄します。失敗しても、古い復元キーは上書き済みなので、Tier 2は止めません。「新しい復元キーの登録待ち」の間に未ログインになった場合も、同じように通常の <code>ClearCredentialStateRequest()</code> だけを呼び、Tier 2は止めません。ただし、この時点では、成功しても記録は破棄しません。新しい復元キーがサーバーに登録済みか、まだ分からないためです。Tier 2で復元できたら、サーバーがその復元キーを検証したので、登録は済んでいます。作り直さずに使い続け、次の順に処理します。まず、「作成済み」の目印を書きます。次に、通常の認証状態の削除に成功していれば記録を破棄し、失敗していれば「通常の認証状態だけが未削除」に書き換えます。途中で失敗した場合は「新しい復元キーの登録待ち」が残るので、3のとおり、次の起動で作成からやり直します。Tier 2で復元できずに手動でログインする場合は、6に従います</li>
                         <li>復元キーを残したまま未ログインになった後（5の場合や、記録がない状態でセッションが切れた場合）に手動でログインするときは、残っている復元キーが、別のアカウントのものかもしれません。そこで、新しいログイン状態を保存する前に、記録を「削除が未完了」に書き換えます。書き換えに失敗したら、ログイン状態を保存しません。ログイン後は3のとおり、目印が残っていても復元キーを作成します。作成に失敗したまま未ログインになっても、2によってTier 2は止まり、残っている復元キーの削除を再試行します。このため、この端末のTier 2が、最後に使ったアカウントとは別のアカウントを復元することはありません。ログアウトせずにアカウントを切り替える場合も、同じ順序で処理します</li>
                     </ol>
-                    <p>削除した場合と、クラウドバックアップを有効にして上書きした場合は、クラウド側へ後から反映されます<span class="tag tag-official">公式</span>。<code>isCloudBackupEnabled = false</code> で上書きした場合に、クラウドの古い復元キーが消えるかは公式ページに記載がないため、確認してください<span class="tag tag-proposal">提案</span>。記録も新端末へは移らないので、古い復元キーのまま移行された場合に復元を止められるのは、サーバー側だけです。古い <code>credId</code> を無効にする時期は、7.4節の猶予期間とあわせて決めてください<span class="tag tag-proposal">提案</span>。</p>
+                    <p>削除した場合と、クラウドバックアップを有効にして上書きした場合は、クラウド側へ後から反映されます<span class="tag tag-official">公式</span>。<code>isCloudBackupEnabled = false</code> で上書きした場合に、クラウドの古い復元キーが消えるかは公式ページに記載がないため、確認してください<span class="tag tag-proposal">提案</span>。記録も新端末へは移らないので、古い復元キーのまま移行された場合に復元を止められるのは、サーバー側だけです。ログアウト時の古い <code>credId</code> の無効化は7.4節の猶予期間とあわせて決め、アカウントAからBへ切り替えた後にBの鍵作成が失敗した場合のサーバー側拒否ルールは、7.4節とは切り分けて7.3節のとおり扱ってください<span class="tag tag-proposal">提案</span>。</p>
                     <h3 id="s4-6">4.6 設定ファイル</h3>
                     <p>
                         Tier 1を使う場合の例です。既存の独自
@@ -8094,10 +8094,6 @@ adb<span class="w"> </span>shell<span class="w"> </span>bmgr<span class="w"> </s
                                     refY="5"
                                     markerUnits="userSpaceOnUse"
                                     markerWidth="14"
-                                    markerHeight="14"
-                                    orient="auto"
-                                >
-                                    <circle
                                         cx="5"
                                         cy="5"
                                         r="5"
@@ -8791,9 +8787,24 @@ adb<span class="w"> </span>shell<span class="w"> </span>bmgr<span class="w"> </s
                                     <td><span class="prio prio-p2">P2</span></td>
                                     <td><span class="tag tag-proposal">提案</span></td>
                                 </tr>
+                                <tr class="even">
+                                    <td>B-08</td>
+                                    <td>アカウントAからBへ切り替え後、Bの復元キー作成に失敗した状態で移行</td>
+                                    <td>Aは復元されない（ログイン画面）</td>
+                                    <td><span class="prio prio-p0">P0</span></td>
+                                    <td><span class="tag tag-proposal">提案</span></td>
+                                </tr>
                             </tbody>
                         </table>
                     </div>
+                    <p>
+                        アカウントAからBへ切り替えた後にBの復元キー作成が失敗すると、端末やバックアップにAの古い復元キーが残ることがあります。この場合でも、移行先でAの古い鍵が復元されてはいけません（B-08）。ローカルの未完了記録は新端末へ引き継がれないため、サーバー側でAの古い
+                        <code>credId</code>
+                        を拒否するルールが必要です。このサーバー側拒否ルールは、旧端末ログアウト後に新端末の移行を救う7.4節の猶予期間とは別に定め、どの時点で拒否・無効化するか（切り替え時か別の契機か）は未確定としてチームで合意してください<span
+                            class="tag tag-proposal"
+                            >提案</span
+                        >。
+                    </p>
                     <h3 id="s7-4">7.4 C: 削除と失効</h3>
                     <div class="table-scroll" tabindex="0" role="region" aria-label="表: 7.4 C: 削除と失効（ID・条件と操作・期待結果・優先度・根拠）">
                         <table class="id-first">

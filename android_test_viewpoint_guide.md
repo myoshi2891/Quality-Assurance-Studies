@@ -611,8 +611,12 @@ adb shell settings put system font_scale 2.0
 # ダークテーマにする。背景と同じ色の文字を見つけるため
 adb shell cmd uimode night yes
 
-# 旧版を入れて起動する。.MainActivity は、アプリの起動画面の名前に置き換える
+# 旧版を入れられる端末を用意する（新版が入ったままだと旧版の導入に失敗するため、未導入の端末を使うか事前に対象アプリを削除する）
+# 旧版を入れ、Success で完了したことと、入った版が旧版であることを確認する
 adb install app-old.apk
+adb shell dumpsys package com.example.memo | grep -E "versionCode|versionName"
+
+# 上の2点を確認できたあとだけ旧版を起動する。.MainActivity は、アプリの起動画面の名前に置き換える
 adb shell am start -n com.example.memo/.MainActivity
 
 # ここで端末を操作し、旧版でメモを作って保存する。データがないと、移行の失敗に気づけないため
