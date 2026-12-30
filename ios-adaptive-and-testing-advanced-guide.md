@@ -286,15 +286,13 @@ enum Displacement {
         // 重なりがなければ動かさない。不要な移動は利用者を迷わせるため
         guard regions.contains(where: { frame.intersects($0) }) else { return .zero }
 
-        // 領域ごとに左右上下の4候補を作る。
+        // 領域ごとに、左右と上下へ避ける移動量を集める。0 は「その向きには動かさない」を表す。
         // 本のように開くと折り目は縦、ノートPCのように置くと横になるため
-        let candidates = regions.flatMap { region in
-            [
-                CGSize(width: region.minX - frame.maxX, height: 0),
-                CGSize(width: region.maxX - frame.minX, height: 0),
-                CGSize(width: 0, height: region.minY - frame.maxY),
-                CGSize(width: 0, height: region.maxY - frame.minY)
-            ]
+        let horizontal: [CGFloat] = [0] + regions.flatMap { [$0.minX - frame.maxX, $0.maxX - frame.minX] }
+        let vertical: [CGFloat] = [0] + regions.flatMap { [$0.minY - frame.maxY, $0.maxY - frame.minY] }
+        // 左右だけ、上下だけでは避けられない配置もあるため、両方を組み合わせた斜めの移動も候補にする
+        let candidates = vertical.flatMap { dy in
+            horizontal.map { dx in CGSize(width: dx, height: dy) }
         }
 
         return candidates
@@ -321,8 +319,9 @@ enum Displacement {
 | 右へ | x = +40 | はい | **採用** |
 | 上へ | y = -544 | いいえ | 除外 |
 | 下へ | y = +100 | いいえ | 除外 |
+| 斜めへ | 左右と上下の組み合わせ（4通り） | いいえ | 除外 |
 
-カメラなどの領域がほかにもある場合は、その領域についても4候補を加え、どれか1つにでも重なる候補を除外します。すべての候補が除外された場合は、`nil` を返します。`.zero` を返すと、領域に重なったままなのに「動かす必要がない」と区別できないためです。
+カメラなどの領域がほかにもある場合は、その領域を避ける左右と上下の移動量も加えて組み合わせ、どれか1つの領域にでも重なる候補を除外します。左右だけ、上下だけでは避けられない場合も、斜めに動かせば収まる位置を見つけられます。すべての候補が除外された場合は、`nil` を返します。`.zero` を返すと、領域に重なったままなのに「動かす必要がない」と区別できないためです。
 
 ### 5-4. SwiftUIへの接続
 
@@ -608,6 +607,17 @@ struct DisplacementTests {
         let button = CGRect(x: 430, y: 500, width: 60, height: 44)
         let shift = Displacement.offset(for: button, avoiding: [fold, camera], in: bounds)
         #expect(shift == CGSize(width: -60, height: 0))
+    }
+
+    @Test("左右だけ、上下だけでは避けられなければ、斜めに移動する")
+    func diagonal() {
+        // 空いているのは左上のボタン1個分だけ。左へ動かすと下の領域に、上へ動かすと右の領域に重なる
+        let narrow = CGRect(x: 0, y: 0, width: 100, height: 108)
+        let right = CGRect(x: 60, y: 0, width: 40, height: 108)
+        let bottom = CGRect(x: 0, y: 44, width: 100, height: 64)
+        let button = CGRect(x: 40, y: 64, width: 60, height: 44)
+        let shift = Displacement.offset(for: button, avoiding: [right, bottom], in: narrow)
+        #expect(shift == CGSize(width: -40, height: -64))
     }
 
     @Test("横の折り目では縦移動する")
