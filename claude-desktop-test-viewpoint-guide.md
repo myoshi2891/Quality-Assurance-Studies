@@ -711,7 +711,14 @@ GitHub を読み取り専用にして `Bash(git push *)` を拒否しても、`c
 }
 ```
 
-Bash のルールはコマンドの書き方で判定するため、`/usr/bin/curl` や、Python などのプログラムからの通信は止められません。このセッションでは権限モードを Manual にし、承認画面でコマンドの通信先を確かめます。Plan では、自動の判定で承認され、確認画面が出ないことがあります。書き方によらず通信先を制限するには、[サンドボックス](https://code.claude.com/docs/en/sandboxing)のネットワーク制限を使います。
+Bash のルールはコマンドの書き方で判定するため、`/usr/bin/curl` や、Python などのプログラムからの通信は止められません。このセッションでは権限モードを Manual にし、承認画面でコマンドの通信先を確かめます。ただし、`allow` のルールに一致するコマンドは、Manual でも確認なしで実行されます。Plan では、自動の判定で承認され、確認画面が出ないことがあります。書き方によらず通信先を制限するには、[サンドボックス](https://code.claude.com/docs/en/sandboxing)のネットワーク制限を使います。
+
+そのため、非公開資料を読むセッションの前に、許可済みのルールを点検します。
+
+1. ターミナルで対象のフォルダに移動して `claude` を起動し、`/permissions` を開きます。`allow` のルールと、その保存元のファイルを確かめます([公式の説明](https://code.claude.com/docs/en/permissions#manage-permissions))。
+2. `Bash(python *)` や `Bash(node *)` のように任意のプログラムを動かせるルールと、`Bash(curl *)` のように通信するルールは、削除するか `ask` に変えます。`ask` は `allow` より優先されます。
+
+デスクトップ版の Code タブでは、`/permissions` の動きがターミナルと異なります。ターミナルを使わない場合は、`.claude/settings.json`、`.claude/settings.local.json`、`~/.claude/settings.json` の `allow` を直接確かめます。
 
 プロンプトの注意書きだけでは防ぎきれません。**権限と接続を減らすこと**が主な対策です。
 
