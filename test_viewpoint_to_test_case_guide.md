@@ -900,20 +900,20 @@ AIに観点やケースを出させるときは、次を人が確認します。
 
 | 番号 | 資料 | このガイドで参照した内容 | URL |
 |---|---|---|---|
-| 1 | ISTQB CTFL Syllabus v4.0.1(2024年9月) | テスト分析と設計、技法、保守テスト | https://www.istqb.org/wp-content/uploads/2024/11/ISTQB_CTFL_Syllabus_v4.0.1.pdf |
-| 2 | Cucumber「Introducing Example Mapping」(Matt Wynne) | 仕様の整理法 | https://cucumber.io/blog/example-mapping-introduction |
-| 3 | James Bach「Heuristic Test Strategy Model」v6.0(2024年) | SFDIPOTと品質の切り口 | https://developsense.com/htsm |
-| 4 | Ministry of Testing「Test Heuristics Cheat Sheet」 | テストの発想法 | https://www.ministryoftesting.com/articles/test-heuristics-cheat-sheet |
-| 5 | NIST「Interactions involved in software failures」 | 組み合わせテストの根拠 | https://csrc.nist.gov/projects/automated-combinatorial-testing-for-software/combinatorial-methods-in-testing/interactions-involved-in-software-failures |
-| 6 | Google Testing Blog「Test Behaviors, Not Methods」(2014年) | 振る舞い単位のテスト | https://testing.googleblog.com/2014/04/testing-on-toilet-test-behaviors-not.html |
-| 7 | Google Testing Blog「Test Behavior, Not Implementation」(2013年) | 内部の作りに依存しないテスト | https://testing.googleblog.com/2013/08/testing-on-toilet-test-behavior-not.html |
-| 8 | Google Testing Blog「Change-Detector Tests Considered Harmful」(2015年) | 壊れやすいテストの問題 | https://testing.googleblog.com/2015/01/testing-on-toilet-change-detector-tests.html |
-| 9 | Ham Vocke「The Practical Test Pyramid」(2018年) | テストの段階と配分 | https://martinfowler.com/articles/practical-test-pyramid.html |
-| 10 | InfoQ「Understanding Legacy Code with Characterization Testing」 | 特性テストとFeathers | https://www.infoq.com/news/2007/03/characterization-testing |
-| 11 | Stack Overflow Blog 寄稿記事(2026年10月) | 特性テストの実践と注意点 | https://stackoverflow.blog/2026/10/22/the-regression-tests-nobody-writes-capturing-how-software-actually-behaves/ |
-| 12 | Kent Beck「Canon TDD」 | テストリストから始める進め方 | https://newsletter.kentbeck.com/p/canon-tdd |
-| 13 | Kent Beck「Test Desiderata」 | よいテストの性質 | https://medium.com/@kentbeck_7670/test-desiderata-94150638a4b3 |
-| 14 | James Bach・Aaron Hodder「Test Cases Are Not Testing」 | テストケースの限界 | https://www.satisfice.com/download/test-cases-are-not-testing |
-| 15 | Elisabeth Hendrickson『Explore It!』 | 探索的テスト | https://oreilly.com/library/view/explore-it/9781941222584/f_0098.html |
-| 16 | Simon Willison「First run the tests」 | AIと既存テスト | https://simonwillison.net/guides/agentic-engineering-patterns/first-run-the-tests/ |
-| 17 | Simon Willison「Agentic Engineering Patterns」 | red/green TDD | https://simonwillison.net/guides/agentic-engineering-patterns/ |
+| 1 | ISTQB CTFL Syllabus v4.0.1(2024年9月) | テスト分析と設計、技法、保守テスト | <https://www.istqb.org/wp-content/uploads/2024/11/ISTQB_CTFL_Syllabus_v4.0.1.pdf> |
+| 2 | Cucumber「Introducing Example Mapping」(Matt Wynne) | 仕様の整理法 | <https://cucumber.io/blog/example-mapping-introduction> |
+| 3 | James Bach「Heuristic Test Strategy Model」v6.0(2024年) | SFDIPOTと品質の切り口 | <https://developsense.com/htsm> |
+| 4 | Ministry of Testing「Test Heuristics Cheat Sheet」 | テストの発想法 | <https://www.ministryoftesting.com/articles/test-heuristics-cheat-sheet> |
+| 5 | NIST「Interactions involved in software failures」 | 組み合わせテストの根拠 | <https://csrc.nist.gov/projects/automated-combinatorial-testing-for-software/combinatorial-methods-in-testing/interactions-involved-in-software-failures> |
+| 6 | Google Testing Blog「Test Behaviors, Not Methods」(2014年) | 振る舞い単位のテスト | <https://testing.googleblog.com/2014/04/testing-on-toilet-test-behaviors-not.html> |
+| 7 | Google Testing Blog「Test Behavior, Not Implementation」(2013年) | 内部の作りに依存しないテスト | <https://testing.googleblog.com/2013/08/testing-on-toilet-test-behavior-not.html> |
+| 8 | Google Testing Blog「Change-Detector Tests Considered Harmful」(2015年) | 壊れやすいテストの問題 | <https://testing.googleblog.com/2015/01/testing-on-toilet-change-detector-tests.html> |
+| 9 | Ham Vocke「The Practical Test Pyramid」(2018年) | テストの段階と配分 | <https://martinfowler.com/articles/practical-test-pyramid.html> |
+| 10 | InfoQ「Understanding Legacy Code with Characterization Testing」 | 特性テストとFeathers | <https://www.infoq.com/news/2007/03/characterization-testing> |
+| 11 | Stack Overflow Blog 寄稿記事(2026年10月) | 特性テストの実践と注意点 | <https://stackoverflow.blog/2026/10/22/the-regression-tests-nobody-writes-capturing-how-software-actually-behaves/> |
+| 12 | Kent Beck「Canon TDD」 | テストリストから始める進め方 | <https://newsletter.kentbeck.com/p/canon-tdd> |
+| 13 | Kent Beck「Test Desiderata」 | よいテストの性質 | <https://medium.com/@kentbeck_7670/test-desiderata-94150638a4b3> |
+| 14 | James Bach・Aaron Hodder「Test Cases Are Not Testing」 | テストケースの限界 | <https://www.satisfice.com/download/test-cases-are-not-testing> |
+| 15 | Elisabeth Hendrickson『Explore It!』 | 探索的テスト | <https://oreilly.com/library/view/explore-it/9781941222584/f_0098.html> |
+| 16 | Simon Willison「First run the tests」 | AIと既存テスト | <https://simonwillison.net/guides/agentic-engineering-patterns/first-run-the-tests/> |
+| 17 | Simon Willison「Agentic Engineering Patterns」 | red/green TDD | <https://simonwillison.net/guides/agentic-engineering-patterns/> |
