@@ -418,7 +418,7 @@ flowchart LR
 | 目的 | パスワード空欄で落ちないことを確認する |
 | 優先度 | P1 |
 | 前提条件 | ログアウト状態。通信は正常 |
-| テストデータ | ID欄: test-user@example.com、パスワード欄: 空 |
+| テストデータ | ID欄: `test-user@example.com`、パスワード欄: 空 |
 | 手順 | 1. ログイン画面を開く　2. ID欄に入力する　3. ログインを押す |
 | 期待結果 | 入力を促すメッセージが出て、アプリは動き続ける |
 | 実行結果 | 合格・不合格・保留・対象外 |
@@ -941,24 +941,24 @@ flowchart TD
 
 | 番号 | 内容 | 発行者・著者 | URL |
 |---|---|---|---|
-| S1 | Exploratory Testing | Martin Fowler | https://martinfowler.com/bliki/ExploratoryTesting.html |
-| S2 | Google Playの新しいアダプティブ品質基準（2026年11月18日） | Mekka Okereke、Android Developers Blog | https://developer.android.com/blog/posts/google-play-adaptive-quality-standards |
-| S3 | App Store提出受付開始とSDK要件 | Apple Developer News | https://developer.apple.com/news/?id=p6zjo |
-| S4 | iPhone Duo向けアプリの準備と提出 | Apple Developer News | https://developer.apple.com/jp/news/?id=kkphp5qo |
-| S5 | Xcode 27 requirement（二次情報） | AppRanker | https://appranker.net/blog/xcode-27-requirement |
-| S6 | 確認テストと回帰テスト FL-2.2.3 | ISTQB | https://tbok.istqb.org/search?q=FL-2.2.3 |
-| S7 | Core app quality guidelines（確認した版の最終更新は2026年12月3日。中国向けミラーの中国語版で確認） | Android Developers | https://developer.android.com/docs/quality-guidelines/core-app-quality 、 https://developer.android.google.cn/docs/quality-guidelines/core-app-quality |
-| S8 | テストトラックの設定 | Google Play ヘルプ | https://support.google.com/googleplay/android-developer/answer/9845334 |
-| S9 | TestFlight | Apple | https://developer.apple.com/testflight/ 、 https://developer.apple.com/help/app-store-connect/test-a-beta-version/testflight-overview |
-| S10 | 個人アカウントのテスト要件 | Google Play ヘルプ | https://support.google.com/googleplay/android-developer/answer/14151465 |
-| S11 | Test Mobile Applications with I SLICED UP FUN（2010年。第三者サイトに掲載された写し） | Jonathan Kohl | https://test-otg.dev.dosvit.org.ua/storage/documents/attachments/1c337a6fd3bc332ef4bf6ee48feb37dd.pdf |
-| S12 | Android 6.0 Testing Guide（権限のadbコマンド。古い資料） | Android Developers | https://developer.android.com/about/versions/marshmallow/android-6.0-testing |
-| S13 | Optimize for Doze and App Standby | Android Developers | https://developer.android.com/training/monitoring-device-state/doze-standby |
-| S14 | Larger Text evaluation criteria | Apple | https://www.developer.apple.com/help/app-store-connect/manage-app-accessibility/larger-text-evaluation-criteria |
-| S15 | VoiceOver evaluation criteria | Apple | https://developer.apple.com/help/app-store-connect/manage-app-accessibility/voiceover-evaluation-criteria |
-| S16 | MASTG v2.0.0 Release Notes | OWASP | https://github.com/OWASP/owasp-mastg/releases/tag/v2.0.0 |
-| S17 | MASWE v1.0.0 のお知らせ | OWASP MAS | https://mas.owasp.org/news/archive/2026/ |
-| S18 | Session-Based Test Management | Jonathan Bach、STQE誌 | https://www.ida.liu.se/~TDDD04/labs/2019/exploratory_testing/stqe-sbtm.pdf |
+| S1 | Exploratory Testing | Martin Fowler | [https://martinfowler.com/bliki/ExploratoryTesting.html](https://martinfowler.com/bliki/ExploratoryTesting.html) |
+| S2 | Google Playの新しいアダプティブ品質基準（2026年11月18日） | Mekka Okereke、Android Developers Blog | [https://developer.android.com/blog/posts/google-play-adaptive-quality-standards](https://developer.android.com/blog/posts/google-play-adaptive-quality-standards) |
+| S3 | App Store提出受付開始とSDK要件 | Apple Developer News | [https://developer.apple.com/news/?id=p6zjo](https://developer.apple.com/news/?id=p6zjo) |
+| S4 | iPhone Duo向けアプリの準備と提出 | Apple Developer News | [https://developer.apple.com/jp/news/?id=kkphp5qo](https://developer.apple.com/jp/news/?id=kkphp5qo) |
+| S5 | Xcode 27 requirement（二次情報） | AppRanker | [https://appranker.net/blog/xcode-27-requirement](https://appranker.net/blog/xcode-27-requirement) |
+| S6 | 確認テストと回帰テスト FL-2.2.3 | ISTQB | [https://tbok.istqb.org/search?q=FL-2.2.3](https://tbok.istqb.org/search?q=FL-2.2.3) |
+| S7 | Core app quality guidelines（確認した版の最終更新は2026年12月3日。中国向けミラーの中国語版で確認） | Android Developers | [https://developer.android.com/docs/quality-guidelines/core-app-quality](https://developer.android.com/docs/quality-guidelines/core-app-quality) 、 [https://developer.android.google.cn/docs/quality-guidelines/core-app-quality](https://developer.android.google.cn/docs/quality-guidelines/core-app-quality) |
+| S8 | テストトラックの設定 | Google Play ヘルプ | [https://support.google.com/googleplay/android-developer/answer/9845334](https://support.google.com/googleplay/android-developer/answer/9845334) |
+| S9 | TestFlight | Apple | [https://developer.apple.com/testflight/](https://developer.apple.com/testflight/) 、 [https://developer.apple.com/help/app-store-connect/test-a-beta-version/testflight-overview](https://developer.apple.com/help/app-store-connect/test-a-beta-version/testflight-overview) |
+| S10 | 個人アカウントのテスト要件 | Google Play ヘルプ | [https://support.google.com/googleplay/android-developer/answer/14151465](https://support.google.com/googleplay/android-developer/answer/14151465) |
+| S11 | Test Mobile Applications with I SLICED UP FUN（2010年。第三者サイトに掲載された写し） | Jonathan Kohl | [https://test-otg.dev.dosvit.org.ua/storage/documents/attachments/1c337a6fd3bc332ef4bf6ee48feb37dd.pdf](https://test-otg.dev.dosvit.org.ua/storage/documents/attachments/1c337a6fd3bc332ef4bf6ee48feb37dd.pdf) |
+| S12 | Android 6.0 Testing Guide（権限のadbコマンド。古い資料） | Android Developers | [https://developer.android.com/about/versions/marshmallow/android-6.0-testing](https://developer.android.com/about/versions/marshmallow/android-6.0-testing) |
+| S13 | Optimize for Doze and App Standby | Android Developers | [https://developer.android.com/training/monitoring-device-state/doze-standby](https://developer.android.com/training/monitoring-device-state/doze-standby) |
+| S14 | Larger Text evaluation criteria | Apple | [https://www.developer.apple.com/help/app-store-connect/manage-app-accessibility/larger-text-evaluation-criteria](https://www.developer.apple.com/help/app-store-connect/manage-app-accessibility/larger-text-evaluation-criteria) |
+| S15 | VoiceOver evaluation criteria | Apple | [https://developer.apple.com/help/app-store-connect/manage-app-accessibility/voiceover-evaluation-criteria](https://developer.apple.com/help/app-store-connect/manage-app-accessibility/voiceover-evaluation-criteria) |
+| S16 | MASTG v2.0.0 Release Notes | OWASP | [https://github.com/OWASP/owasp-mastg/releases/tag/v2.0.0](https://github.com/OWASP/owasp-mastg/releases/tag/v2.0.0) |
+| S17 | MASWE v1.0.0 のお知らせ | OWASP MAS | [https://mas.owasp.org/news/archive/2026/](https://mas.owasp.org/news/archive/2026/) |
+| S18 | Session-Based Test Management | Jonathan Bach、STQE誌 | [https://www.ida.liu.se/~TDDD04/labs/2019/exploratory_testing/stqe-sbtm.pdf](https://www.ida.liu.se/~TDDD04/labs/2019/exploratory_testing/stqe-sbtm.pdf) |
 
 ### 出典についての注意
 

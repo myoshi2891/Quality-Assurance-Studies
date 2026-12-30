@@ -26,6 +26,7 @@
 ---
 
 <a id="ch1"></a>
+
 ## 1. NativeとWebViewの違いを知る
 
 💡 この章では、2つの画面の作り方と、テスト方法が変わる理由を説明します。
@@ -87,6 +88,7 @@ flowchart TD
 ---
 
 <a id="ch2"></a>
+
 ## 2. Step1：画面の正体を見分ける
 
 💡 この章では、目の前の画面がNativeかWebViewかを確かめる方法を説明します。
@@ -139,6 +141,7 @@ flowchart TD
 ---
 
 <a id="ch3"></a>
+
 ## 3. Step2：テストを切り分ける
 
 💡 この章では、変更内容からテストする範囲を決める方法を説明します。
@@ -195,6 +198,7 @@ flowchart TD
 ---
 
 <a id="ch4"></a>
+
 ## 4. Step3：テスト観点を作る
 
 💡 この章では、レイヤーごとの「確認する切り口」を一覧にします。
@@ -258,6 +262,7 @@ B-10が重要なのは、Bridgeの設計が不適切だと、悪意あるペー�
 ---
 
 <a id="ch5"></a>
+
 ## 5. Step4：手動テストの環境を準備する
 
 💡 この章では、WebViewの中身を見るための接続方法を説明します。
@@ -351,6 +356,7 @@ Native側のログは、AndroidはLogcat、iOSはXcodeのコンソールで確�
 ---
 
 <a id="ch6"></a>
+
 ## 6. Step5：新機能追加の手動テスト
 
 💡 この章では、例題を使って、分析からテスト実行までを順にたどります。
@@ -442,6 +448,7 @@ window.AppBridge?.applyCoupon("")
 ---
 
 <a id="ch7"></a>
+
 ## 7. Step6：保守対応の手動テスト
 
 💡 この章では、修正やOS更新のときに、確認範囲を決める方法を説明します。
@@ -500,6 +507,7 @@ flowchart TD
 ---
 
 <a id="ch8"></a>
+
 ## 8. Step7：不具合の場所を切り分ける
 
 💡 この章では、不具合がどのレイヤーにあるかを推定する方法を説明します。
@@ -546,6 +554,7 @@ flowchart TD
 ---
 
 <a id="ch9"></a>
+
 ## 9. 2026年末時点の注意点
 
 💡 この章では、直近の変更のうち、手動テストに影響するものを説明します。
@@ -598,6 +607,7 @@ Android WebViewでは、版によってCSSの `env(safe-area-inset-*)` が正し
 ---
 
 <a id="ch10"></a>
+
 ## 10. 最終チェックリストと参考資料
 
 💡 この章では、リリース前の確認と、根拠となる資料をまとめます。
@@ -625,26 +635,26 @@ Android WebViewでは、版によってCSSの `env(safe-area-inset-*)` が正し
 
 | 番号 | 発信元・著者 | 内容 | URL |
 |---|---|---|---|
-| S1 | Android Developers | WebViewの検査方法 | https://developer.android.com/develop/ui/views/layout/webapps/debug-chrome-devtools |
-| S2 | WebKitチーム | アプリ内Webコンテンツの検査 | https://webkit.org/blog/13936 |
-| S3 | Appium公式 | コンテキスト管理 | https://appium.io/docs/en/2.4/guides/context |
-| S4 | Jonathan Lipps | ハイブリッドアプリの自動化 | https://www.headspin.io/blog/automating-cross-platform-hybrid-apps |
-| S5 | Android Developers | WebViewの版と描画プロセス | https://developer.android.com/guide/webapps/managing-webview |
-| S6 | Android Developers | Native Bridgeの危険性 | https://developer.android.com/privacy-and-security/risks/insecure-webview-native-bridges |
-| S7 | Android Developers | Android 16対象アプリの変更 | https://developer.android.com/about/versions/16/behavior-changes-16 |
-| S8 | Android Developers | Android 17対象アプリの変更 | https://developer.android.com/about/versions/17/behavior-changes-17 |
-| S9 | Android Developers Blog | Android 17の発表 | https://android-developers.googleblog.com/2026/06/Android-17.html |
-| S10 | Mekka Okereke、Android Developers Blog | Play適応品質要件 | https://developer.android.com/blog/posts/google-play-adaptive-quality-standards |
-| S11 | Nathan Guigui、DEV | 2027年要件の解説 | https://dev.to/nathanguigui/android-17-large-screens-and-foldables-what-google-play-will-require-from-your-app-in-2027-3iig |
-| S12 | Jen Simmons、WebKit | Safari 27.1とiPhone Duo | https://webkit.org/blog/18486/webkit-features-for-safari-27-1/ |
-| S13 | Alex Russell | WebViewと標準ブラウザの違い | https://deploy-preview-32--infrequently.netlify.app/2021/07/hobsons-browser |
-| S14 | W3C | WebViewの課題 | https://www.w3.org/blog/2022/making-webviews-work-for-the-web/ |
-| S15 | kirupa | WebViewの基礎 | https://www.kirupa.com/apps/webview.htm |
-| S16 | Ham Vocke、martinfowler.com | テストピラミッド | https://martinfowler.com/articles/practical-test-pyramid.html |
-| S17 | Martin Fowler | 探索的テスト | https://martinfowler.com/bliki/ExploratoryTesting.html |
-| S18 | Capgo | 安全領域の扱い | https://tanstack.com/intent/registry/%2540capgo%252Fcapgo-skills/safe-area-handling |
-| S19 | gptmeプロジェクト | 余白二重化を防ぐ修正例 | https://github.com/gptme/gptme/pull/7139 |
-| S20 | DEV投稿 | targetSdk 36の戻る操作などの対応 | https://dev.to/extensionbooster/targetsdk-36-edge-to-edge-back-button-and-tablet-fixes-59jj |
+| S1 | Android Developers | WebViewの検査方法 | [https://developer.android.com/develop/ui/views/layout/webapps/debug-chrome-devtools](https://developer.android.com/develop/ui/views/layout/webapps/debug-chrome-devtools) |
+| S2 | WebKitチーム | アプリ内Webコンテンツの検査 | [https://webkit.org/blog/13936](https://webkit.org/blog/13936) |
+| S3 | Appium公式 | コンテキスト管理 | [https://appium.io/docs/en/2.4/guides/context](https://appium.io/docs/en/2.4/guides/context) |
+| S4 | Jonathan Lipps | ハイブリッドアプリの自動化 | [https://www.headspin.io/blog/automating-cross-platform-hybrid-apps](https://www.headspin.io/blog/automating-cross-platform-hybrid-apps) |
+| S5 | Android Developers | WebViewの版と描画プロセス | [https://developer.android.com/guide/webapps/managing-webview](https://developer.android.com/guide/webapps/managing-webview) |
+| S6 | Android Developers | Native Bridgeの危険性 | [https://developer.android.com/privacy-and-security/risks/insecure-webview-native-bridges](https://developer.android.com/privacy-and-security/risks/insecure-webview-native-bridges) |
+| S7 | Android Developers | Android 16対象アプリの変更 | [https://developer.android.com/about/versions/16/behavior-changes-16](https://developer.android.com/about/versions/16/behavior-changes-16) |
+| S8 | Android Developers | Android 17対象アプリの変更 | [https://developer.android.com/about/versions/17/behavior-changes-17](https://developer.android.com/about/versions/17/behavior-changes-17) |
+| S9 | Android Developers Blog | Android 17の発表 | [https://android-developers.googleblog.com/2026/06/Android-17.html](https://android-developers.googleblog.com/2026/06/Android-17.html) |
+| S10 | Mekka Okereke、Android Developers Blog | Play適応品質要件 | [https://developer.android.com/blog/posts/google-play-adaptive-quality-standards](https://developer.android.com/blog/posts/google-play-adaptive-quality-standards) |
+| S11 | Nathan Guigui、DEV | 2027年要件の解説 | [https://dev.to/nathanguigui/android-17-large-screens-and-foldables-what-google-play-will-require-from-your-app-in-2027-3iig](https://dev.to/nathanguigui/android-17-large-screens-and-foldables-what-google-play-will-require-from-your-app-in-2027-3iig) |
+| S12 | Jen Simmons、WebKit | Safari 27.1とiPhone Duo | [https://webkit.org/blog/18486/webkit-features-for-safari-27-1/](https://webkit.org/blog/18486/webkit-features-for-safari-27-1/) |
+| S13 | Alex Russell | WebViewと標準ブラウザの違い | [https://deploy-preview-32--infrequently.netlify.app/2021/07/hobsons-browser](https://deploy-preview-32--infrequently.netlify.app/2021/07/hobsons-browser) |
+| S14 | W3C | WebViewの課題 | [https://www.w3.org/blog/2022/making-webviews-work-for-the-web/](https://www.w3.org/blog/2022/making-webviews-work-for-the-web/) |
+| S15 | kirupa | WebViewの基礎 | [https://www.kirupa.com/apps/webview.htm](https://www.kirupa.com/apps/webview.htm) |
+| S16 | Ham Vocke、martinfowler.com | テストピラミッド | [https://martinfowler.com/articles/practical-test-pyramid.html](https://martinfowler.com/articles/practical-test-pyramid.html) |
+| S17 | Martin Fowler | 探索的テスト | [https://martinfowler.com/bliki/ExploratoryTesting.html](https://martinfowler.com/bliki/ExploratoryTesting.html) |
+| S18 | Capgo | 安全領域の扱い | [https://tanstack.com/intent/registry/%2540capgo%252Fcapgo-skills/safe-area-handling](https://tanstack.com/intent/registry/%2540capgo%252Fcapgo-skills/safe-area-handling) |
+| S19 | gptmeプロジェクト | 余白二重化を防ぐ修正例 | [https://github.com/gptme/gptme/pull/7139](https://github.com/gptme/gptme/pull/7139) |
+| S20 | DEV投稿 | targetSdk 36の戻る操作などの対応 | [https://dev.to/extensionbooster/targetsdk-36-edge-to-edge-back-button-and-tablet-fixes-59jj](https://dev.to/extensionbooster/targetsdk-36-edge-to-edge-back-button-and-tablet-fixes-59jj) |
 
 資料を読むときの注意は次のとおりです。
 
