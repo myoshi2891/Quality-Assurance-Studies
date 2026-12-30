@@ -947,7 +947,7 @@ flowchart TD
 |---|---|---|---|
 | S1 | Exploratory Testing | Martin Fowler | [https://martinfowler.com/bliki/ExploratoryTesting.html](https://martinfowler.com/bliki/ExploratoryTesting.html) |
 | S2 | Google Playの新しいアダプティブ品質基準（2026年11月18日） | Mekka Okereke、Android Developers Blog | [https://developer.android.com/blog/posts/google-play-adaptive-quality-standards](https://developer.android.com/blog/posts/google-play-adaptive-quality-standards) |
-| S3 | App Store提出受付開始とSDK要件 | Apple Developer News | [https://developer.apple.com/news/?id=p6zjo](https://developer.apple.com/news/?id=p6zjo) |
+| S3 | App Storeへの提出（2027年4月以降の最小要件） | Apple Developer | [https://developer.apple.com/jp/app-store/submitting/](https://developer.apple.com/jp/app-store/submitting/) |
 | S4 | iPhone Duo向けアプリの準備と提出 | Apple Developer News | [https://developer.apple.com/jp/news/?id=kkphp5qo](https://developer.apple.com/jp/news/?id=kkphp5qo) |
 | S5 | Xcode 27 requirement（二次情報） | AppRanker | [https://appranker.net/blog/xcode-27-requirement](https://appranker.net/blog/xcode-27-requirement) |
 | S6 | 確認テストと回帰テスト FL-2.2.3 | ISTQB | [https://tbok.istqb.org/search?q=FL-2.2.3](https://tbok.istqb.org/search?q=FL-2.2.3) |

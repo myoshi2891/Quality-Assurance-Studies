@@ -284,11 +284,16 @@ AndroidではWebViewの部品がOSとは別に更新されることがあるた�
 
 ### 5-2. Androidの接続
 
-まず、開発者にデバッグ用ビルドで検査を有効にしてもらいます。初期状態では接続できないためです `[S1]`。
+まず、デバッグ用ビルドで検査が有効かを確かめます。
+
+- **WebView 113.0.5656.0 以降**：マニフェストで `android:debuggable="true"` になるアプリ（通常のデバッグ用ビルド）では、自動で有効になります `[S21]`。コードの追加は不要です。
+- **それより古いWebView**：初期状態では接続できません。開発者に、次のコードで有効にしてもらいます `[S1]`。
+
+`[S1]` の本文（2026年10月23日更新）には、debuggable の指定は検査に影響しないという説明が残っています。このガイドは、版を明記しているAPIリファレンス `[S21]` に従います。
 
 ```kotlin
 // デバッグ用ビルドかどうかを調べる。
-// この設定はマニフェストのdebuggable指定と自動では連動しないため、コードで判定する
+// WebView 113より前では、マニフェストのdebuggable指定だけでは有効にならないため、コードで判定する
 if (0 != applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) {
     // 開発時だけ検査を許可する。
     // 公開版で許可すると、第三者がページの中身を調べられる恐れがある
@@ -436,6 +441,10 @@ typeof window.webkit?.messageHandlers?.applyCoupon?.postMessage
 // 空文字を送り、Native側が落ちずに拒否するかを確認する。
 // 画面の入力チェックを通らない値も届く可能性があるため
 window.AppBridge?.applyCoupon("")
+
+// iOSでは、iOS用の通路から同じ空文字を送る。Android用の呼び出しは、iOSでは何も送らずに終わるため
+// 拒否されたかは、画面とXcodeのコンソールで確認する
+window.webkit?.messageHandlers?.applyCoupon?.postMessage("")
 ```
 
 📖 このセクションで登場した用語
@@ -565,7 +574,7 @@ flowchart TD
 |---|---|---|
 | Google Playの対象API | 2026年8月31日から新規と更新はAPI 36以上が必要 `[S11]` | targetSdk 36以上で全体を回帰確認 |
 | 画面端までの表示 | API 36対象では、edge-to-edgeの無効化指定が使えない `[S7]` | ステータスバーや操作バーとの重なり |
-| 予測型の戻る操作 | API 36対象をAndroid 16以降で動かすと、従来の `onBackPressed` は呼ばれない `[S7]` | WebViewで戻るとアプリが閉じないか `[S20]` |
+| 予測型の戻る操作 | API 36対象をAndroid 16以降で動かすと、従来の `onBackPressed` は呼ばれない。ただし、マニフェストで `android:enableOnBackInvokedCallback="false"` を指定した場合は、一時的な除外として呼ばれる `[S7]` | 開発者に指定の有無を確認してから、WebView内に履歴があるときに戻ると、アプリが閉じずに前のページへ戻るか `[S20]`。指定がないアプリで閉じる場合は、新しい戻る処理への移行漏れを疑う |
 | 大画面の向き固定 | API 36対象では原則無視され、一時的な除外指定がある。API 37対象では除外指定が使えない `[S7]` `[S9]` | 折りたたみ端末の開閉、回転 |
 | ローカルネットワーク | API 37対象では新しい権限か、OS提供の選択画面が必要 `[S8]` | 社内検証サーバーや周辺機器への接続 |
 | 証明書の透明性 | API 37対象では初期状態で有効 `[S8]` | 検証環境を含め、WebViewのページが開くか |
@@ -655,6 +664,7 @@ Android WebViewでは、版によってCSSの `env(safe-area-inset-*)` が正し
 | S18 | Capgo | 安全領域の扱い | [https://tanstack.com/intent/registry/%2540capgo%252Fcapgo-skills/safe-area-handling](https://tanstack.com/intent/registry/%2540capgo%252Fcapgo-skills/safe-area-handling) |
 | S19 | gptmeプロジェクト | 余白二重化を防ぐ修正例 | [https://github.com/gptme/gptme/pull/7139](https://github.com/gptme/gptme/pull/7139) |
 | S20 | DEV投稿 | targetSdk 36の戻る操作などの対応 | [https://dev.to/extensionbooster/targetsdk-36-edge-to-edge-back-button-and-tablet-fixes-59jj](https://dev.to/extensionbooster/targetsdk-36-edge-to-edge-back-button-and-tablet-fixes-59jj) |
+| S21 | Android Developers | WebViewのAPIリファレンス（検査の初期値） | [https://developer.android.com/reference/android/webkit/WebView#setWebContentsDebuggingEnabled%28boolean%29](https://developer.android.com/reference/android/webkit/WebView#setWebContentsDebuggingEnabled%28boolean%29) |
 
 資料を読むときの注意は次のとおりです。
 
