@@ -447,6 +447,37 @@ class AttachmentPolicyTest {
 
 `canAdd(5, 1)` では順番3が `0` になり、`1 <= 0` が false なので追加できません。
 
+この単体テストで分かるのは、追加できるかどうかの判定だけです。A01の「案内を表示」は、画面部品を表示するComponentテストで確かめます。`AttachmentSection` は説明用の画面部品です。
+
+```kotlin
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import org.junit.Rule
+import org.junit.Test
+
+class AttachmentLimitTest {
+    @get:Rule val rule = createComposeRule()
+
+    @Test fun sixthImageShowsGuidance() {
+        rule.setContent {
+            // 写真ピッカーは別の画面なので、「1枚選んだ」という結果だけを返す偽物に置き換える
+            AttachmentSection(initialCount = 5, pickPhotos = { onPicked -> onPicked(1) })
+        }
+
+        rule.onNodeWithTag("addPhoto").performClick()
+
+        // 判定の戻り値ではなく、利用者に見える案内を確かめる
+        rule.onNodeWithText("写真は5枚まで添付できます").assertIsDisplayed()
+        // 案内を出しながら6枚目を追加してしまう不具合も検出する
+        rule.onNodeWithTag("photoCount").assertTextEquals("5/5")
+    }
+}
+```
+
 ### 9-2. UIの状態復元テスト
 
 回転などで入力が消えないかは、状態の保存と復元を擬似的に起こして確かめます。`NoteEditor` は説明用の画面部品で、本文欄に `body` というタグがある想定です。
@@ -523,7 +554,26 @@ class NoteMigrationTest {
 }
 ```
 
-`AppDatabase` と `MIGRATION_1_2` は、アプリ側に定義がある前提です。スキーマの出力設定も必要です。
+`AppDatabase` と `MIGRATION_1_2` は、アプリ側に定義がある前提です。ほかに、次の準備が必要です([公式の手順](https://developer.android.com/training/data-storage/room/migrating-db-versions)。例はRoom 3系の名前で書かれています)。
+
+- **スキーマの出力設定**:版1と版2の両方のスキーマを出力しておきます。
+- **テスト用の依存関係**:`MigrationTestHelper` を含む `room-testing` を、Room本体と同じ版で追加します。
+- **スキーマの読み込み設定**:Room Gradle Pluginを使わない場合は、スキーマの出力先をテスト用のassetsに追加します。追加しないと、テストがスキーマを読み込めません。
+
+```kotlin
+// build.gradle.kts
+android {
+    sourceSets {
+        // Room Gradle Pluginを使わない場合だけ書く。テストが出力済みのスキーマを読めるようにするため
+        getByName("androidTest").assets.srcDir("$projectDir/schemas")
+    }
+}
+
+dependencies {
+    // roomVersion はRoom本体と共通の変数。版の食い違いを防ぐため
+    androidTestImplementation("androidx.room:room-testing:$roomVersion")
+}
+```
 
 ### 9-4. プロセス終了を手で確かめる
 
@@ -672,7 +722,7 @@ Android 17の変更には、**すべてのアプリに影響するもの**と、
 
 | ID | 観点 | 条件と操作 | 期待結果 | 根拠 | 優先度 | 階層・方法 |
 | --- | --- | --- | --- | --- | --- | --- |
-| A01 | 枚数の上限 | 5枚ある状態で追加 | 追加せず案内を表示 | 境界値 | 中 | Unit |
+| A01 | 枚数の上限 | 5枚ある状態で追加 | 追加せず案内を表示 | 境界値 | 中 | Unit(追加の可否)、Component(案内の表示) |
 | A02 | 選択の取り消し | 何も選ばず閉じる | 変化なし | 状態遷移 | 中 | Component |
 | A03 | 壊れた画像 | 読めないファイルを選ぶ | 落ちずに失敗を表示 | Data | 高 | Feature |
 | A04 | 大きい画像 | 高解像度を5枚 | 落ちずに操作できる | メモリ | 高 | Application |
