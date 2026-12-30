@@ -283,13 +283,15 @@ enum Displacement {
         bounds.contains(frame.insetBy(dx: 0.01, dy: 0.01))
     }
 
-    /// frame が regions のどれかに重なるとき、bounds 内に収まり、どの領域にも重ならない最小の移動量を返す。
-    /// どこへずらしても避けられない場合は nil を返し、別の置き方が必要だと呼び出し側へ伝える
+    /// frame が regions のどれかに重なるか bounds に収まらないとき、bounds 内に収まり、どの領域にも重ならない最小の移動量を返す。
+    /// どこへずらしても収められない場合は nil を返し、別の置き方が必要だと呼び出し側へ伝える
     static func offset(for frame: CGRect,
                        avoiding regions: [CGRect],
                        in bounds: CGRect) -> CGSize? {
-        // 重なりがなければ動かさない。不要な移動は利用者を迷わせるため
-        guard regions.contains(where: { frame.intersects($0) }) else { return .zero }
+        // 画面内に収まり、どの領域にも重ならなければ動かさない。不要な移動は利用者を迷わせるため
+        guard regions.contains(where: { frame.intersects($0) }) || !fits(frame, in: bounds) else {
+            return .zero
+        }
 
         // 領域ごとに、左右と上下へ避ける移動量を集める。0 は「その向きには動かさない」を表す。
         // 本のように開くと折り目は縦、ノートPCのように置くと横になるため。
@@ -355,7 +357,7 @@ struct FloatingActionLayer: View {
                 .filter { $0.isActive }
                 .map { $0.frame }
 
-            // 重ならなければ動かさない。nil なら、避けられる場所がない
+            // 画面内に収まり重なりもなければ動かさない。nil なら、収まる場所がない
             let shift = Displacement.offset(for: base, avoiding: regions, in: bounds)
 
             // 重ならなくても、狭い画面では本来の位置が収まらないことがある。
@@ -400,13 +402,16 @@ final class ActionContainerView: UIView {
     // 避けられる場所がなくなると true、戻ると false を渡す。生成側は同じ操作をツールバーに出す
     var onNeedsToolbar: ((Bool) -> Void)?
     private var checkedSize = CGSize.zero
+    private var checkedButtonSize = CGSize.zero
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        // 予約領域が変わらなくても、寸法が変わればボタンが収まるかも変わる。
-        // 毎回要求するとレイアウトが終わらなくなるため、寸法が変わったときだけ再判定する
-        if bounds.size != checkedSize {
+        let buttonSize = button.systemLayoutSizeFitting(UIView.layoutFittingCompressedSize)
+        // 予約領域が変わらなくても、自身の寸法やボタンの計測寸法が変われば収まるかも変わる。
+        // 毎回要求するとレイアウトが終わらなくなるため、どちらかの寸法が変わったときだけ再判定する
+        if bounds.size != checkedSize || buttonSize != checkedButtonSize {
             checkedSize = bounds.size
+            checkedButtonSize = buttonSize
             setNeedsUpdateConstraints()
         }
     }
@@ -431,7 +436,7 @@ final class ActionContainerView: UIView {
         }
 
         // 寄せた先がカメラに重なることも、右側の領域がボタンより狭いこともある。
-        // どの場合も、折り目とカメラのどちらかに重なるときだけずらす。nil なら避けられる場所がない
+        // どの場合も、折り目やカメラに重なるか画面に収まらないときにずらす。nil なら収まる場所がない
         let shift = Displacement.offset(for: base, avoiding: folds + cameras, in: bounds)
         constant.x += shift?.width ?? 0
         constant.y += shift?.height ?? 0
@@ -723,7 +728,8 @@ Xcode 27.3で、ヒンジ角度を設定できる`XCUIHinge`が追加されま�
 ```swift
 import SwiftUI
 
-// 画面全体を包むビューに付ける。使い方：RootView().background { FoldStateMarker() }
+// 画面全体を包むビューに付ける。デプロイ対象が iOS 27.1 未満なら #available で分岐する：
+// if #available(iOS 27.1, *) { RootView().background { FoldStateMarker() } } else { RootView() }
 // 分割ビューの列の中に置くと、内側画面でもcompactになり、閉じた状態と区別できない
 @available(iOS 27.1, *)
 struct FoldStateMarker: View {
@@ -934,12 +940,15 @@ flowchart TD
 - L1とL2は短時間で終わるため、先に置きます。
 - Duoの起動は時間がかかるため、専用ジョブに分けます。
 - 結果の保存は、失敗した場合にも必ず実行します。
+- **公開リポジトリの self-hosted ランナーでは、フォークからのプルリクエストのコードを実行してはいけません。** 下の例では `unit-snapshot` に `if` 条件を付け、同一リポジトリからの PR に限っています。フォークからのコードをどうしても実行する場合は、認証情報・他ジョブ・社内ネットワークから隔離されたエフェメラル（使い捨て）ランナーを必須とします。`duo-ui` は `needs: unit-snapshot` によりこの条件を引き継ぐため、依存関係を変更する場合に限り `duo-ui` にも同じ `if` 条件を付けてください。
 
 ```yaml
 name: adaptive-tests
 on: pull_request
 jobs:
   unit-snapshot:
+    # 公開リポジトリの self-hosted ランナーでフォーク元PRのコードを実行しない
+    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: [self-hosted, macOS, xcode-27-3]
     timeout-minutes: 20
     env:

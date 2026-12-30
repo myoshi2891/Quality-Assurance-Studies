@@ -577,24 +577,27 @@ final class ProfileSnapshotTests: XCTestCase {
 
 Xcode 27.3で `XCUIHinge` が追加され、UIテストからヒンジ角度を設定できるようになりました `[S5]`。角度の単位は**ラジアン**（＝πが180度にあたる単位）です `[S8]`。
 
-半開きにしても画面の幅は変わらず、本文は開閉の前から表示されています。そのため、本文の有無だけでは切り替えの完了を確認できません。折り目が有効かどうかを示す目印を、テストのときだけアプリ側に置きます。
+角度を変えても画面の切り替えはすぐには終わらず、半開きにしても画面の幅は変わりません。また、本文は開閉の前から表示されているため、本文の有無だけでは切り替えの完了を確認できません。閉じた状態・全開・半開きを区別する目印を、テストのときだけアプリ側に置きます。
 
 ```swift
 import SwiftUI
 
+// 画面全体を包むルートビューに付ける（分割ビューの列の中に置くと、開いていてもcompactになり閉じた状態と区別できない）
 // 使い方：NotesView().background { FoldStateMarker() }
 @available(iOS 27.1, *)
 struct FoldStateMarker: View {
+    @Environment(\.horizontalSizeClass) private var sizeClass
+
     var body: some View {
         // 通常の利用では置かない。VoiceOverに不要な要素を読ませないため
         if ProcessInfo.processInfo.arguments.contains("-uiTestFoldState") {
             GeometryReader { proxy in
-                // 折り目は半開きのときだけ有効になる
+                // 折り目は半開きのときだけ有効になる。閉と全開は横のサイズクラスで区別する
                 let isFolded = proxy.reservedRegions(kind: .division).contains { $0.isActive }
                 Color.clear
                     .accessibilityElement()
                     .accessibilityIdentifier("fold-state")
-                    .accessibilityLabel(isFolded ? "folded" : "flat")
+                    .accessibilityLabel(isFolded ? "folded" : sizeClass == .regular ? "open" : "closed")
             }
         }
     }
@@ -620,6 +623,11 @@ final class DuoUITests: XCTestCase {
         app.launchArguments = ["-uiTestFoldState"]
         app.launch()
 
+        let foldState = app.descendants(matching: .any)["fold-state"]
+        XCTAssertTrue(foldState.waitForExistence(timeout: 5))
+        // 外側画面（閉じた状態）へ切り替わるのを待ってからノートを選び、closedWidth を記録する
+        XCTAssertTrue(foldState.wait(for: \.label, toEqual: "closed", timeout: 15), "閉じた状態にならない")
+
         let note = app.staticTexts["note-3"]
         XCTAssertTrue(note.waitForExistence(timeout: 5))
         note.tap()
@@ -628,13 +636,12 @@ final class DuoUITests: XCTestCase {
         XCTAssertTrue(detail.waitForExistence(timeout: 5))
         let window = app.windows.firstMatch
         let closedWidth = window.frame.width
-        let foldState = app.descendants(matching: .any)["fold-state"]
 
         hinge.angle = .pi                     // 全開
         // 内側画面へ移ると幅が広がる。移る前の本文を見て合格するのを防ぐ
         let widened = NSPredicate { _, _ in window.frame.width > closedWidth }
         wait(for: [XCTNSPredicateExpectation(predicate: widened, object: nil)], timeout: 15)
-        XCTAssertTrue(foldState.wait(for: \.label, toEqual: "flat", timeout: 15), "全開にならない")
+        XCTAssertTrue(foldState.wait(for: \.label, toEqual: "open", timeout: 15), "全開にならない")
         XCTAssertTrue(detail.waitForExistence(timeout: 5), "開くと選択が失われた")
         XCTAssertTrue(detail.label.contains("3"))
 
