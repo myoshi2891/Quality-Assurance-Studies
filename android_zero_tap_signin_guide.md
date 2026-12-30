@@ -344,6 +344,12 @@ class RestoreKeyRepository(
         retryClear()
     }
 
+    // 鍵を作らないアカウントでログインしたときに使う。通常の認証状態は残し、復元キーだけを消す
+    suspend fun dropKey() {
+        pendingClear.set()  // 削除に失敗しても、前のアカウントの鍵で復元しないよう先に記録する
+        retryClear()
+    }
+
     suspend fun retryClear() {
         try {
             clearKey()
@@ -455,25 +461,68 @@ class RestoreBackupAgent : BackupAgent() {
 
     override fun onRestoreFinished() {
         super.onRestoreFinished()
+        val context = this
+        var pushRegistered = false
         // 戻るとプロセスが終了し得るため、非同期に投げっぱなしにしない
         runBlocking(Dispatchers.IO) {
             // システムの30秒制限より十分短くし、復元データが破棄される事態を避ける
             withTimeoutOrNull(15_000L) {
                 // 制限モードでは独自 Application が使えないため、依存を手で組み立てる
-                val repository = buildRestoreRepository(this@RestoreBackupAgent)
+                val repository = buildRestoreRepository(context)
                 if (repository.restore() == RestoreOutcome.SIGNED_IN) {
                     // 通知の登録先は自動では復元されない。失敗しても復元処理は落とさない
-                    runCatching { registerPushToken(this@RestoreBackupAgent) }
+                    pushRegistered = runCatching { registerPushToken(context) }.isSuccess
                 }
             }
+            // 15秒の上限の外で判断し、ログイン後に時間切れになった場合も再試行に回す
+            if (hasSession(context) && !pushRegistered) runCatching { schedulePushRetry(context) }
         }
     }
 }
 ```
 
-`buildRestoreRepository` と `registerPushToken` は、アプリ側で実装する関数です。HTTP クライアントのタイムアウトも15秒以下にします [S5]。
+`buildRestoreRepository`、`registerPushToken`、`hasSession` は、アプリ側で実装する関数です。HTTP クライアントのタイムアウトも15秒以下にします [S5]。
 
 Android 15 以下の Auto Backup は、常に制限モードで動きます。独自の `Application` サブクラスへのキャストや、`ContentProvider` の自動初期化（Firebase、App Startup など）に依存しないでください [S5]。Hilt を使うアプリは特に確認が必要です。
+
+登録に失敗したままだと、ユーザーがアプリを開くまで通知が届きません。そこで、失敗を記録し、WorkManager（`androidx.work:work-runtime-ktx` 2.8.0 以上）で再試行を予約します。
+
+```kotlin
+import android.content.Context
+import androidx.work.*
+import kotlinx.coroutines.CancellationException
+
+// 通知の登録が終わっていない目印。4.5 と同じく、バックアップされない場所に置く
+fun pushPendingMarker(context: Context) = NoBackupMarker(context, "push_registration_pending")
+
+suspend fun schedulePushRetry(context: Context) {
+    pushPendingMarker(context).set()  // 予約できなくても、後から予約し直せるよう先に記録する
+    // 制限モードでは WorkManager を使えず、getInstance() が例外を投げる
+    if (!WorkManager.isInitialized() && context.applicationContext !is Configuration.Provider) return
+    val request = OneTimeWorkRequestBuilder<PushRegistrationWorker>()
+        // 通信できるようになった時点で、アプリが開かれなくても実行する
+        .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+        .build()
+    WorkManager.getInstance(context)
+        .enqueueUniqueWork("push_registration", ExistingWorkPolicy.KEEP, request)
+        .await()  // 保存を待つ。待たずに戻ると、予約が残る前にプロセスが終了し得る
+}
+
+class PushRegistrationWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result = try {
+        // 実行までにログアウトしていたら、登録しない
+        if (hasSession(applicationContext)) registerPushToken(applicationContext)
+        pushPendingMarker(applicationContext).delete()
+        Result.success()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Result.retry()  // 目印を残し、間隔を空けて再試行する
+    }
+}
+```
+
+制限モードでは予約できず、目印だけが残ります [S5]。そこで `Application.onCreate()` でも目印を確認し、残っていれば、アプリ全体のスコープから `schedulePushRetry()` を呼んでください（筆者の推奨）。アプリのプロセスが次に通常モードで起動したときに、予約し直せます。Android 15 以下で第1段の登録に失敗した場合は、それまで通知が届きません。ZT-14 は、OS の版を分けて確認してください。
 
 ### 4.7 第2段: 起動画面
 
@@ -495,6 +544,7 @@ class LauncherViewModel(
     private val repository: RestoreKeyRepository,
     private val hasSession: () -> Boolean,
     private val registerPush: suspend () -> Unit,  // 4.6 の registerPushToken を呼ぶ処理を渡す
+    private val canUseRestoreKey: () -> Boolean,  // Step 3 の方針で鍵を作るアカウントか。法人アカウントなら false
 ) : ViewModel() {
     // 判定前は LOADING にして、ログイン画面のちらつきを防ぐ
     val state = MutableStateFlow(LaunchState.LOADING)
@@ -513,18 +563,25 @@ class LauncherViewModel(
             // ログイン済みの起動ごとに登録し、前回の失敗（第1段を含む）もここで再試行する。
             // 別のコルーチンで行い、応答が返らなくても下の鍵の作成を止めない
             launch { runCatching { registerPush() } }
-            // 復元後も新端末用の鍵を作り直す。失敗しても画面操作は妨げない
-            runCatching { repository.ensureKey() }
+            if (canUseRestoreKey()) {
+                // 復元後も新端末用の鍵を作り直す。失敗しても画面操作は妨げない
+                runCatching { repository.ensureKey() }
+            } else {
+                // 鍵を作らないと、前の個人アカウントの鍵が上書きされずに残るため、消しておく
+                runCatching { repository.dropKey() }
+            }
         }
     }
 }
 ```
 
+ログイン直後に `ensureKey()` を呼ぶ処理も、同じ `canUseRestoreKey()` で分けてください。法人アカウントだけに切り替えたときに鍵を消すのは、公式の案内です [S4]。
+
 上限の10秒は筆者の推奨です。実測した復元時間に合わせて調整してください。`withTimeoutOrNull` は、中断に対応した処理しか止められません。HTTP 通信も、スレッドを塞ぐ呼び出しではなく、中断できる `suspend` 関数で実装します。
 
 実運用では、`runCatching` が中断例外も捕捉する点に注意し、共通のエラー記録処理に置き換えてください。
 
-通知の登録は起動ごとに呼ばれるため、同じ登録先を何度送っても結果が変わらないようにサーバーを作ります。次の起動を待たずに再試行したい場合は、WorkManager でネットワーク接続を条件に予約してください（筆者の推奨）。
+通知の登録は起動ごとに呼ばれるため、同じ登録先を何度送っても結果が変わらないようにサーバーを作ります。第2段の登録の失敗も、次の起動を待たずに再試行したい場合は、4.6 の `schedulePushRetry()` を呼んでください（筆者の推奨）。
 
 ### 4.8 マニフェストと除外ルール
 

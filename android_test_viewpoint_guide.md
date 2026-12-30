@@ -600,6 +600,11 @@ adb shell pidof com.example.memo
 手作業の設定変更を減らし、同じ条件を再現するために使います。端末によって使えない場合があります。
 
 ```bash
+# 変更前の設定を控える。確認後に、その端末の元の値へ戻すため
+FONT_SCALE=$(adb shell settings get system font_scale | tr -d '\r')
+NIGHT_MODE=$(adb shell cmd uimode night | tr -d '\r' | sed 's/^Night mode: //')
+echo "font_scale=$FONT_SCALE night=$NIGHT_MODE"
+
 # 文字サイズを2倍にする。文字の切れや重なりを見つけるため
 adb shell settings put system font_scale 2.0
 
@@ -610,10 +615,17 @@ adb shell cmd uimode night yes
 adb install app-old.apk
 adb install -r app-new.apk
 
-# 確認後は元に戻す。次のテストに影響を残さないため
-adb shell settings put system font_scale 1.0
-adb shell cmd uimode night no
+# 確認後は控えた値に戻す。次のテストに影響を残さないため
+# null は未設定だったことを表す。1.0 を書き込まず、設定ごと消して元の状態にする
+if [ "$FONT_SCALE" = "null" ]; then
+  adb shell settings delete system font_scale
+else
+  adb shell settings put system font_scale "$FONT_SCALE"
+fi
+adb shell cmd uimode night "$NIGHT_MODE"
 ```
+
+控えた値は、同じターミナルを開いている間だけ残ります。途中で閉じても戻せるように、`echo` で表示した値も記録してください。
 
 📖 このセクションで登場した用語
 - rememberSaveable:画面の再作成後も値を残すComposeの仕組み
@@ -688,8 +700,10 @@ Android 17の変更には、**すべてのアプリに影響するもの**と、
 | targetSdk 37 | `MessageQueue` の実装刷新 [12] | 内部構造に依存するコードやテストが動くか |
 | targetSdk 37 | `static final` フィールドの変更不可 [10] | リフレクションで書き換える処理がないか |
 | targetSdk 37 | ローカルネットワーク権限の必須化 [10] | 許可と拒否の両方で、LAN内の機器と通信を確認 |
-| targetSdk 37 | 大画面で向きやサイズ変更の制限を回避できない [11] | 横向きや分割画面で崩れないか(幅600dp以上) |
+| targetSdk 37 | 大画面で向きやサイズ変更の制限を回避できない [11] | 横向きや分割画面で崩れないか(最小幅 `sw` が600dp以上の画面) |
 | targetSdk 37 | 証明書の透明性が既定で有効 [13] | すべての接続先とHTTPS通信できるか |
+
+`sw`(=smallest width。画面の短い辺の長さ)は、端末を回転しても変わりません。横向きにしたときの幅だけが600dpを超えるスマートフォンで試しても、この変更を確認したことにはなりません。
 
 テストツールも影響を受けます。公式は、Robolectricを4.17以上にすることなどを案内しています [12]。
 
@@ -700,7 +714,12 @@ Android 17の変更には、**すべてのアプリに影響するもの**と、
 | targetSdk 36 | 現状の基準 | 全アプリ向け変更の影響が分かる |
 | targetSdk 37 | 古いOSで壊れていないか分かる | targetSdk 37向け変更の影響が分かる |
 
-メモリ上限の影響を受けた終了は、`ApplicationExitInfo` の説明に `MemoryLimiter` が含まれるかで調べられます [13]。
+メモリ上限の影響を受けた終了は、`ApplicationExitInfo` で調べられます。見る場所は、Android 17の版によって異なります [9]。
+
+| Android 17の版 | 判定方法 |
+| --- | --- |
+| QPR2(APIレベル37.2)以降 | `getReason()` が `REASON_MEMORY_LIMITER` を返す。説明の文字列には頼らない |
+| 最初の版とQPR1(37.0、37.1) | `getReason()` が `REASON_OTHER` を返し、`getDescription()` に `MemoryLimiter:AnonSwap` が含まれる |
 
 **Google Playの要件**: 2026年8月31日以降、電話向けの新規アプリと更新はAndroid 16(APIレベル36)以上が必要です。延長申請の期限だった11月1日も過ぎています [15]。Wear OSやTVなどは必要な値が異なります。API 37必須化の日付は、今回の調査では確認できませんでした。
 
@@ -746,7 +765,7 @@ Android 17の変更には、**すべてのアプリに影響するもの**と、
 | --- | --- | --- | --- | --- |
 | B01 | 主要な流れ | 2×2の4通りで実行 | すべて同じ結果 | 高 |
 | B02 | テスト基盤 | ツール更新後に全テスト | 環境起因の失敗がない | 高 |
-| B03 | 大画面の向き | 幅600dp以上で回転 | 崩れず入力が残る | 高 |
+| B03 | 大画面の向き | 最小幅 `sw` が600dp以上の画面で回転 | 崩れず入力が残る | 高 |
 | B04 | 通信 | 全接続先へHTTPS | 証明書エラーがない | 高 |
 | B05 | メモリ | 画像の表示を繰り返す | 強制終了しない | 高 |
 | B06 | 旧OS | `minSdk` の端末で起動 | 従来どおり動く | 中 |

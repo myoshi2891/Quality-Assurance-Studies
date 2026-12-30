@@ -631,8 +631,12 @@ class TabletopTest {
     @get:Rule(order = 1) val rule = createAndroidComposeRule<ComponentActivity>()
     @get:Rule(order = 2) val windowRule = WindowLayoutInfoPublisherRule()
 
-    @Test fun halfOpenedHorizontal_showsTabletopControls() {
+    @Test fun halfOpenedHorizontal_switchesToTabletopControls() {
         rule.setContent { PlayerRoute() }
+
+        // 先に折り目がない状態を確認する。常にテーブルトップを表示する不具合を見逃さないため
+        rule.onNodeWithTag("standard_controls").assertIsDisplayed()
+        rule.onNodeWithTag("tabletop_controls").assertDoesNotExist()
 
         // 水平の折り目で半開きにする。これがテーブルトップの条件
         val fold = FoldingFeature(
@@ -648,6 +652,8 @@ class TabletopTest {
     }
 }
 ```
+
+`standard_controls` は `StandardPlayer`、`tabletop_controls` は `TabletopPlayer` の操作部に付けたタグです。
 
 テスト用の `FoldingFeature` は `androidx.window.testing.layout`、状態の型は `androidx.window.layout.FoldingFeature` です。名前が同じなので、片方を import の別名にしてください。
 
