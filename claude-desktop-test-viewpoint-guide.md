@@ -686,7 +686,7 @@ flowchart TD
 | Drive のファイルが見つからない | コネクタが会話でオンか。そのアカウントに閲覧権限があるか |
 | 内容が一部しかない | ファイルが大きすぎないか。分割して読ませる |
 | GitHub の非公開リポジトリが出ない | GitHub App の権限。組織の SSO 認可 |
-| 最新のコードが反映されない | Project の同期を実行する。ローカルは `git fetch` する |
+| 最新のコードが反映されない | Project の同期を実行する。ローカルは `git fetch` の後、`git switch` で対象のブランチに切り替え、`git pull --ff-only` で手元のファイルを更新する。`git fetch` だけでは `origin/main` などの参照が新しくなるだけで、Claude が読むファイルは変わらない |
 | PR の状態が確認できない | `gh auth status` を実行する |
 
 ---

@@ -187,7 +187,7 @@ GitHub公式の手順(取得時点)では、Claude DesktopからGitHubのリモ�
 1. Dockerを起動します。
 2. GitHubで、対象リポジトリだけに読み取り権限を持つfine-grained personal access tokenを作ります。
 3. Claude Desktopの「Settings」、「Desktop app」、Extensions横の「Manage」の順に開き、「Local MCP servers」の「Edit config」を選びます。古い解説の「Settings、Developer」とは位置が異なることがあります。
-4. 開いた `claude_desktop_config.json` に次を追記します。既存の設定がある場合は、外側の波かっこの中にカンマ区切りで足します。
+4. 開いた `claude_desktop_config.json` に次を追記します。すでに `mcpServers` がある場合は、その中に `github` の項目だけをカンマ区切りで足し、ほかのサーバーの設定は残します。`mcpServers` を2つ書くと、片方の設定が無視されるおそれがあります。`mcpServers` がない場合は、外側の波かっこの中に `mcpServers` ごと足します。
 
 ```json
 {
