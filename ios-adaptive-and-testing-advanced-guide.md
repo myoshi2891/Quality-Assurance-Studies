@@ -278,6 +278,11 @@ struct EditorView: View {
 import CoreGraphics
 
 enum Displacement {
+    /// frame が bounds に収まるかを返す。端に揃えた位置を、小数の計算誤差で「画面外」と判定しないよう、わずかに縮めて比べる
+    static func fits(_ frame: CGRect, in bounds: CGRect) -> Bool {
+        bounds.contains(frame.insetBy(dx: 0.01, dy: 0.01))
+    }
+
     /// frame が regions のどれかに重なるとき、bounds 内に収まり、どの領域にも重ならない最小の移動量を返す。
     /// どこへずらしても避けられない場合は nil を返し、別の置き方が必要だと呼び出し側へ伝える
     static func offset(for frame: CGRect,
@@ -287,9 +292,12 @@ enum Displacement {
         guard regions.contains(where: { frame.intersects($0) }) else { return .zero }
 
         // 領域ごとに、左右と上下へ避ける移動量を集める。0 は「その向きには動かさない」を表す。
-        // 本のように開くと折り目は縦、ノートPCのように置くと横になるため
+        // 本のように開くと折り目は縦、ノートPCのように置くと横になるため。
+        // 画面の端に揃える移動量も加える。本来の位置がはみ出していると、領域を避けるだけでは画面内に戻せないため
         let horizontal: [CGFloat] = [0] + regions.flatMap { [$0.minX - frame.maxX, $0.maxX - frame.minX] }
+            + [bounds.minX - frame.minX, bounds.maxX - frame.maxX]
         let vertical: [CGFloat] = [0] + regions.flatMap { [$0.minY - frame.maxY, $0.maxY - frame.minY] }
+            + [bounds.minY - frame.minY, bounds.maxY - frame.maxY]
         // 左右だけ、上下だけでは避けられない配置もあるため、両方を組み合わせた斜めの移動も候補にする
         let candidates = vertical.flatMap { dy in
             horizontal.map { dx in CGSize(width: dx, height: dy) }
@@ -301,7 +309,7 @@ enum Displacement {
                 let moved = frame.offsetBy(dx: shift.width, dy: shift.height)
                 // 領域の端に接するだけの位置を、小数の計算誤差で重なりと判定しないよう、わずかに縮める
                 let inner = moved.insetBy(dx: 0.01, dy: 0.01)
-                return bounds.contains(moved) && !regions.contains { inner.intersects($0) }
+                return fits(moved, in: bounds) && !regions.contains { inner.intersects($0) }
             }
             // 移動距離が最小の候補を選ぶ。大きく動く操作部品は見失われやすいため
             .min { abs($0.width) + abs($0.height) < abs($1.width) + abs($1.height) }
@@ -319,9 +327,11 @@ enum Displacement {
 | 右へ | x = +40 | はい | **採用** |
 | 上へ | y = -544 | いいえ | 除外 |
 | 下へ | y = +100 | いいえ | 除外 |
-| 斜めへ | 左右と上下の組み合わせ（4通り） | いいえ | 除外 |
+| 左端、右端へ | x = -430、+410 | はい | 距離430と410で不採用 |
+| 上端、下端へ | y = -500、+56 | はい | 折り目に重なるため除外 |
+| 斜めへ | 左右4通りと上下4通りの組み合わせ（16通り） | 8通りだけ、はい | 収まる候補も距離96以上で不採用 |
 
-カメラなどの領域がほかにもある場合は、その領域を避ける左右と上下の移動量も加えて組み合わせ、どれか1つの領域にでも重なる候補を除外します。左右だけ、上下だけでは避けられない場合も、斜めに動かせば収まる位置を見つけられます。すべての候補が除外された場合は、`nil` を返します。`.zero` を返すと、領域に重なったままなのに「動かす必要がない」と区別できないためです。
+カメラなどの領域がほかにもある場合は、その領域を避ける左右と上下の移動量も加えて組み合わせ、どれか1つの領域にでも重なる候補を除外します。左右だけ、上下だけでは避けられない場合も、斜めに動かせば収まる位置を見つけられます。画面の端に揃える候補は、本来の位置が画面からはみ出しているときに必要です。たとえば、右のカメラを避けるために左へ10、上へのはみ出しを戻すために下へ10動かす、という組み合わせを見つけられます。すべての候補が除外された場合は、`nil` を返します。`.zero` を返すと、領域に重なったままなのに「動かす必要がない」と区別できないためです。
 
 ### 5-4. SwiftUIへの接続
 
@@ -350,7 +360,7 @@ struct FloatingActionLayer: View {
 
             // 重ならなくても、狭い画面では本来の位置が収まらないことがある。
             // 動かさない場合（.zero）も含めて、最終的な位置が画面内かを確かめる
-            if let shift, bounds.contains(base.offsetBy(dx: shift.width, dy: shift.height)) {
+            if let shift, Displacement.fits(base.offsetBy(dx: shift.width, dy: shift.height), in: bounds) {
                 addButton
                     .labelStyle(.iconOnly)
                     .frame(width: size.width, height: size.height)
@@ -380,6 +390,7 @@ UIKitは、`updateConstraints()`内で読んだ予約領域を追跡し、変化
 ```swift
 @available(iOS 27.1, *)
 final class ActionContainerView: UIView {
+    // 幅や高さを指定する場合は、button 自身の制約（定数）にする。下の寸法の計算に含まれるようにするため
     let button = UIButton(type: .system)
     // 生成側で centerXAnchor と centerYAnchor に結び付けて渡す制約
     var centerX: NSLayoutConstraint?
@@ -405,8 +416,9 @@ final class ActionContainerView: UIView {
         // 折り目（.division）とカメラ（.occlusion）の両方を避ける
         let folds = reservedRegions(kind: .division).filter { $0.isActive }.map { $0.frame }
         let cameras = reservedRegions(kind: .occlusion).filter { $0.isActive }.map { $0.frame }
-        // button.frame は前回ずらした後の値なので使わず、本来の位置から計算する
-        let size = button.intrinsicContentSize
+        // button.frame は前回ずらした後の値なので使わず、本来の位置から計算する。
+        // 寸法は制約から求める。intrinsicContentSize は、幅や高さの制約を反映しないため
+        let size = button.systemLayoutSizeFitting(UIView.layoutFittingCompressedSize)
         var base = CGRect(x: bounds.midX - size.width / 2,
                           y: bounds.midY + baseCenterY - size.height / 2,
                           width: size.width, height: size.height)
@@ -427,7 +439,7 @@ final class ActionContainerView: UIView {
 
         // 重ならなくても、狭い画面では本来の位置が収まらないことがある。
         // 最終的な位置も確かめる。寸法が決まる前（空）は判定しない
-        let needsToolbar = !bounds.isEmpty && (shift == nil || !bounds.contains(placed))
+        let needsToolbar = !bounds.isEmpty && (shift == nil || !Displacement.fits(placed, in: bounds))
 
         centerX?.constant = constant.x
         centerY?.constant = constant.y
@@ -620,6 +632,16 @@ struct DisplacementTests {
         #expect(shift == CGSize(width: -40, height: -64))
     }
 
+    @Test("画面からはみ出した位置でも、画面内に戻しながら領域を避ける")
+    func overflowingBase() {
+        // 高さが足りず、ボタンの本来の位置が上に10はみ出している
+        let short = CGRect(x: 0, y: 0, width: 100, height: 50)
+        let camera = CGRect(x: 70, y: 0, width: 30, height: 50)
+        let button = CGRect(x: 20, y: -10, width: 60, height: 44)
+        let shift = Displacement.offset(for: button, avoiding: [camera], in: short)
+        #expect(shift == CGSize(width: -10, height: 10))
+    }
+
     @Test("横の折り目では縦移動する")
     func horizontalFold() {
         let fold = CGRect(x: 0, y: 280, width: 900, height: 40)
@@ -742,8 +764,13 @@ final class DuoPoseUITests: XCTestCase {
         // 通信結果に左右されないよう固定データで起動する
         app.launchArguments = ["-uiTestFixtures", "-uiTestFoldState"]
         app.launch()
+        let foldState = app.descendants(matching: .any)["fold-state"]
+        XCTAssertTrue(foldState.waitForExistence(timeout: 10))
 
         hinge.angle = 0
+        // 外側画面へ切り替わるのを待つ。待たないと、内側画面のまま操作を始め、
+        // その幅を閉じた状態の幅（closedWidth）として記録してしまう
+        XCTAssertTrue(foldState.wait(for: \.label, toEqual: "closed", timeout: 15), "閉じた状態にならない")
         let row = app.staticTexts["book.1"]
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         // 開閉後に同じ本かを照合できるよう、一覧で選んだ題名を控える
@@ -767,7 +794,6 @@ final class DuoPoseUITests: XCTestCase {
         }
         wait(for: [XCTNSPredicateExpectation(predicate: widened, object: nil)],
              timeout: 15)
-        let foldState = app.descendants(matching: .any)["fold-state"]
         XCTAssertTrue(foldState.wait(for: \.label, toEqual: "open", timeout: 15), "全開にならない")
 
         // 入力の確認だけでは、別の本の詳細に替わっても気付けない
