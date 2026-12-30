@@ -238,7 +238,7 @@ SFDIPOTは汎用の考え方なので、Android特有の出来事は別の表で
 
 | 添付の合計枚数 | 区分 | 期待結果 |
 | --- | --- | --- |
-| 0 | 有効(下限) | 保存できる |
+| 0 | 有効(下限) | 本文があれば保存できる(本文も空なら保存ボタンは無効) |
 | 1 | 有効 | 保存できる |
 | 5 | 有効(上限) | 保存できる |
 | 6 | 無効(上限超え) | 追加されず、案内が出る |
@@ -611,9 +611,15 @@ adb shell settings put system font_scale 2.0
 # ダークテーマにする。背景と同じ色の文字を見つけるため
 adb shell cmd uimode night yes
 
-# 旧版を入れてデータを作った後、新版を上書きする。実際の更新と同じ経路を通すため
+# 旧版を入れて起動する。.MainActivity は、アプリの起動画面の名前に置き換える
 adb install app-old.apk
+adb shell am start -n com.example.memo/.MainActivity
+
+# ここで端末を操作し、旧版でメモを作って保存する。データがないと、移行の失敗に気づけないため
+
+# 新版を上書きして起動し、作ったメモが残っているか確かめる。実際の更新と同じ経路を通すため
 adb install -r app-new.apk
+adb shell am start -n com.example.memo/.MainActivity
 
 # 確認後は控えた値に戻す。次のテストに影響を残さないため
 # null は未設定だったことを表す。1.0 を書き込まず、設定ごと消して元の状態にする

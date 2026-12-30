@@ -728,17 +728,34 @@ Android Studio で、1:1 の折りたたみ、4:3 の折りたたみ、Pixel Fol
 実機を用意する前に問題を見つけるため、条件をコマンドで切り替えます。
 
 ```bash
+# 変更前の上書きの状態を控える。確認後に元へ戻すため
+COMPAT=$(adb shell dumpsys platform_compat | tr -d '\r' | grep -w UNIVERSAL_RESIZABLE_BY_DEFAULT)
+echo "$COMPAT"
 # Android 16 端末で、制限を無視する挙動を先行して確認する
 adb shell am compat enable UNIVERSAL_RESIZABLE_BY_DEFAULT com.example.app
+# 確認後は控えた状態に戻す。packageOverrides にアプリがなければ、上書きは未設定だったので消す
+case "$COMPAT" in
+  *[{\ ]com.example.app=true*) ;;  # もともと有効だったので、そのまま残す
+  *[{\ ]com.example.app=false*) adb shell am compat disable UNIVERSAL_RESIZABLE_BY_DEFAULT com.example.app ;;
+  *) adb shell am compat reset UNIVERSAL_RESIZABLE_BY_DEFAULT com.example.app ;;
+esac
 
 # 表示サイズを一時的に変え、区分の切り替わりを確認する
 adb shell wm size 802dpx802dp
 # 確認後は必ず戻す。残すと他のテストの結果に影響するため
 adb shell wm size reset
 
+# 変更前のフォント倍率を控える。確認後に、その端末の元の値へ戻すため
+FONT_SCALE=$(adb shell settings get system font_scale | tr -d '\r')
+echo "font_scale=$FONT_SCALE"
 # フォント倍率を上げて、文字の欠けを確認する
 adb shell settings put system font_scale 2.0
-adb shell settings put system font_scale 1.0
+# 確認後は控えた値に戻す。null は未設定だったことを表すため、1.0 を書き込まず設定ごと消す
+if [ "$FONT_SCALE" = "null" ]; then
+  adb shell settings delete system font_scale
+else
+  adb shell settings put system font_scale "$FONT_SCALE"
+fi
 
 # 折りたたみエミュレータを開閉する
 adb emu fold
@@ -748,6 +765,8 @@ adb emu unfold
 adb shell input keyevent KEYCODE_HOME
 adb shell am kill com.example.app
 ```
+
+控えた値は、同じターミナルを開いている間だけ残ります。途中で閉じても戻せるように、`echo` で表示した値も記録してください。
 
 最後の2行の後に、最近使ったアプリの一覧から戻り、入力内容や選択状態が復元されることを確認してください。
 

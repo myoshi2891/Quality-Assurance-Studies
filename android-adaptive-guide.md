@@ -448,6 +448,7 @@ flowchart TD
 // app/build.gradle.kts
 dependencies {
     testImplementation("junit:junit:4.13.2") // ローカル単体テストのため
+    implementation(platform(libs.androidx.compose.bom)) // debugImplementation にも効かせ、下の ui-test-manifest の版を決めるため
     androidTestImplementation(platform(libs.androidx.compose.bom)) // 版の食い違いを防ぐため
     androidTestImplementation("androidx.compose.ui:ui-test-junit4") // Compose の画面操作のため
     debugImplementation("androidx.compose.ui:ui-test-manifest") // テスト用の空の Activity が必要なため

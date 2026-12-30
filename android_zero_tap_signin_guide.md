@@ -475,13 +475,18 @@ class RestoreBackupAgent : BackupAgent() {
                 }
             }
             // 15秒の上限の外で判断し、ログイン後に時間切れになった場合も再試行に回す
-            if (hasSession(context) && !pushRegistered) runCatching { schedulePushRetry(context) }
+            if (hasSession(context) && !pushRegistered) {
+                // 予約が時間切れになっても後から予約し直せるよう、上限の外で先に記録する
+                runCatching { pushPendingMarker(context).set() }
+                // 予約の保存待ちにも別の上限を設け、合計を30秒より短い20秒に抑える
+                runCatching { withTimeoutOrNull(5_000L) { schedulePushRetry(context) } }
+            }
         }
     }
 }
 ```
 
-`buildRestoreRepository`、`registerPushToken`、`hasSession` は、アプリ側で実装する関数です。HTTP クライアントのタイムアウトも15秒以下にします [S5]。
+`buildRestoreRepository`、`registerPushToken`、`hasSession` は、アプリ側で実装する関数です。HTTP クライアントのタイムアウトも15秒以下にします [S5]。再試行の予約の上限5秒は、筆者の推奨です。どちらの上限も、中断に対応した処理にしか効きません（4.7 を参照）。
 
 Android 15 以下の Auto Backup は、常に制限モードで動きます。独自の `Application` サブクラスへのキャストや、`ContentProvider` の自動初期化（Firebase、App Startup など）に依存しないでください [S5]。Hilt を使うアプリは特に確認が必要です。
 
