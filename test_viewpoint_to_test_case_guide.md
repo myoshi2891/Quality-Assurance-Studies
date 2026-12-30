@@ -1,4 +1,5 @@
 # テスト観点からテストケースを作る実践ガイド
+
 ## 新機能追加・保守対応をステップバイステップで学ぶ(初学者向け)
 
 - 情報の基準日:2026年12月29日
@@ -776,7 +777,9 @@ def test_code_format(code, expected):
 実行コマンドは次のとおりです。
 
 ```bash
-pip install pytest   # テスト実行ツールを導入する
+# pytest はテスト実行ツール。tzdata は時刻帯のデータで、Windowsなど
+# OSに時刻帯のデータがない環境でも ZoneInfo("Asia/Tokyo") を使えるようにする
+pip install pytest tzdata
 pytest -q            # -q は結果を短く表示し、失敗を見つけやすくする
 ```
 
