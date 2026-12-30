@@ -394,8 +394,11 @@ struct PlayerScreen: View {
 ```swift
 GeometryReader { proxy in
     // iOS 27.1以降のAPI。実際に使う場合は #available で囲む
-    let folds = proxy.reservedRegions(kind: .division)
-    CustomCanvas(foldFrames: folds.map(\.frame)) // CustomCanvasは自作の描画ビュー
+    // 折り目もカメラも、無効なときは避ける必要がないため、有効な領域だけを使う
+    let folds = proxy.reservedRegions(kind: .division).filter { $0.isActive }
+    let cameras = proxy.reservedRegions(kind: .occlusion).filter { $0.isActive }
+    // CustomCanvasは自作の描画ビュー。折り目では内容を分け、カメラには重要な操作を重ねない
+    CustomCanvas(foldFrames: folds.map(\.frame), cameraFrames: cameras.map(\.frame))
 }
 ```
 
