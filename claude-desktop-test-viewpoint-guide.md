@@ -219,10 +219,10 @@ Issue や PR を多く参照するチームは、GitHub 公式の MCP サーバ�
 `${GITHUB_PAT}` は、セッションの環境変数の値に置き換わります。次の順に準備します。
 
 1. 組織のポリシーで利用できるかを、管理者へ確認します。
-2. GitHub で fine-grained personal access token を作ります。対象リポジトリだけに限定し、読み取り権限だけを付け、有効期限を短くします。
+2. GitHub で fine-grained personal access token を作ります。対象リポジトリだけに限定し、リポジトリの権限は `Contents`、`Issues`、`Pull requests` の3つを読み取り(Read-only)にして、有効期限を短くします。
 3. トークンを `GITHUB_PAT` としてセッションに渡します。`.mcp.json`、`.claude/settings.json`、`~/.zshrc` などのファイルには直接書きません。
-   - **Code タブ**: 環境の選択欄で、自分のコンピューターの項目にカーソルを合わせて歯車を開きます。`GITHUB_PAT=トークン` を1行で入力し、保存します。値は暗号化されて端末に保存されます。歯車が表示されない場合は、次のターミナルの方法を使います。
-   - **ターミナル(macOS、Linux)**: 下のコマンドで入力し、同じターミナルから起動します。入力した値は画面にもコマンド履歴にも残らず、ターミナルを閉じると消えます。
+   - **Code タブ**: 環境の選択欄で、自分のコンピューターの項目にカーソルを合わせて歯車を開きます。`GITHUB_PAT=トークン` を1行で入力し、保存します。値は暗号化されて端末に保存されます。歯車が表示されない場合は、環境の選択欄で「New environment」から自分のコンピューターの環境を作り、「Environment variables」に同じ1行を入力して、その環境からセッションを始めます([公式の手順](https://code.claude.com/docs/en/desktop#set-environment-variables-for-local-sessions))。
+   - **ターミナル(CLI 用。macOS、Linux)**: 下のコマンドで入力し、同じターミナルから CLI を起動します。この値は、デスクトップ版の Code タブのセッションには渡りません。入力した値は画面にもコマンド履歴にも残らず、ターミナルを閉じると消えます。
 4. 新しいセッションを始め、`.mcp.json` の `github` サーバーを使うか聞かれたら、接続先の URL を確かめて承認します。
 5. 接続を確認します。ターミナルでは、下の `claude mcp list` で `github` が `Connected` になることを確かめます。Code タブでは、「GitHub MCP サーバーを使って、対象リポジトリの Issue を1件だけ表示してください」と頼みます。
 

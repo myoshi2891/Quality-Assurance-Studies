@@ -185,7 +185,7 @@ Google Driveの「01_要件」にあるクーポン機能の要件書を探し�
 GitHub公式の手順(取得時点)では、Claude DesktopからGitHubのリモートMCPサーバーへの接続は未対応で、**Dockerを使うローカル起動**が案内されています。Dockerとの相性問題が報告されているという注記もあります。
 
 1. Dockerを起動します。
-2. GitHubで、対象リポジトリだけに読み取り権限を持つfine-grained personal access tokenを作ります。
+2. GitHubで、fine-grained personal access tokenを作ります。対象リポジトリだけに限定し、リポジトリの権限は `Contents`、`Issues`、`Pull requests` の3つを読み取り(Read-only)にします。
 3. Claude Desktopの「Settings」、「Desktop app」、Extensions横の「Manage」の順に開き、「Local MCP servers」の「Edit config」を選びます。古い解説の「Settings、Developer」とは位置が異なることがあります。
 4. 開いた `claude_desktop_config.json` に次を追記します。すでに `mcpServers` がある場合は、その中に `github` の項目だけをカンマ区切りで足し、ほかのサーバーの設定は残します。`mcpServers` を2つ書くと、片方の設定が無視されるおそれがあります。`mcpServers` がない場合は、外側の波かっこの中に `mcpServers` ごと足します。
 
