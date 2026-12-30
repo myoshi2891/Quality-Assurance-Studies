@@ -227,7 +227,7 @@ git switch -c test-design/coupon-limit
 ```
 
 2. Claude Desktopの「Code」タブを開き、そのフォルダを選びます。
-3. 権限モードは、調査中は **Plan**(変更せずに調べて計画する)を選びます。編集を始めるときは **Manual**(操作ごとに承認)から始めます。
+3. 権限モードは、調査中は **Plan**(変更せずに調べて計画する)を選びます。編集を始めるときは **Manual**(操作ごとに承認)から始めます。ただし、Manualでも `allow` ルールに一致するコマンドは承認なしで実行され、`Bash(python *)` のような広い許可ルールがあると任意のコードが承認なしで実行されるおそれがあります。編集を始める前に、`.claude/settings.json`、`.claude/settings.local.json`、`~/.claude/settings.json` の `allow` 項目を確認し、任意のプログラムを実行できるルールは削除するか `ask` に変更します。
 4. 「Bypass permissions」は使いません。
 
 ---
