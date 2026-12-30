@@ -725,7 +725,9 @@ Android Studio で、1:1 の折りたたみ、4:3 の折りたたみ、Pixel Fol
 
 ### 11.2 adb コマンド
 
-実機を用意する前に問題を見つけるため、条件をコマンドで切り替えます。
+実機を用意する前に問題を見つけるため、条件をコマンドで切り替えます。設定変更と復元のコマンドを続けて実行すると設定がすぐ戻ってしまうため、変更後にアプリを手動で確認してから復元コマンドを実行してください。
+
+#### 互換性上書き（Android 16 での制限無視の確認）
 
 ```bash
 # 変更前の上書きの状態を控える。確認後に元へ戻すため
@@ -733,37 +735,64 @@ COMPAT=$(adb shell dumpsys platform_compat | tr -d '\r' | grep -w UNIVERSAL_RESI
 echo "$COMPAT"
 # Android 16 端末で、制限を無視する挙動を先行して確認する
 adb shell am compat enable UNIVERSAL_RESIZABLE_BY_DEFAULT com.example.app
+```
+
+ここでアプリを操作し、回転やウィンドウサイズ変更の挙動を確認します。確認が終わったら、次のコマンドで元の状態に戻します。
+
+```bash
 # 確認後は控えた状態に戻す。packageOverrides にアプリがなければ、上書きは未設定だったので消す
 case "$COMPAT" in
   *[{\ ]com.example.app=true*) ;;  # もともと有効だったので、そのまま残す
   *[{\ ]com.example.app=false*) adb shell am compat disable UNIVERSAL_RESIZABLE_BY_DEFAULT com.example.app ;;
   *) adb shell am compat reset UNIVERSAL_RESIZABLE_BY_DEFAULT com.example.app ;;
 esac
+```
 
+#### 表示サイズの上書き
+
+```bash
 # 変更前の表示サイズ上書きを控える。確認後に元の状態へ戻すため
 WM_OVERRIDE=$(adb shell wm size | tr -d '\r' | sed -n 's/^Override size: //p')
 echo "wm_override=${WM_OVERRIDE:-none}"
 # 表示サイズを一時的に変え、区分の切り替わりを確認する
 adb shell wm size 802dpx802dp
+```
+
+ここでアプリを操作し、画面区分の切り替わりやレイアウト崩れを確認します。確認が終わったら、次のコマンドで元の状態に戻します。
+
+```bash
 # 確認後は控えた状態に戻す。もともと上書きがなかった場合だけ reset する
 if [ -n "$WM_OVERRIDE" ]; then
   adb shell wm size "$WM_OVERRIDE"
 else
   adb shell wm size reset
 fi
+```
 
+#### フォント倍率の変更
+
+```bash
 # 変更前のフォント倍率を控える。確認後に、その端末の元の値へ戻すため
 FONT_SCALE=$(adb shell settings get system font_scale | tr -d '\r')
 echo "font_scale=$FONT_SCALE"
 # フォント倍率を上げて、文字の欠けを確認する
 adb shell settings put system font_scale 2.0
+```
+
+ここでアプリを操作し、文字の欠けやボタンの重なりを確認します。確認が終わったら、次のコマンドで元の状態に戻します。
+
+```bash
 # 確認後は控えた値に戻す。null は未設定だったことを表すため、1.0 を書き込まず設定ごと消す
 if [ "$FONT_SCALE" = "null" ]; then
   adb shell settings delete system font_scale
 else
   adb shell settings put system font_scale "$FONT_SCALE"
 fi
+```
 
+#### 折りたたみ開閉とプロセス終了後の復元
+
+```bash
 # 折りたたみエミュレータを開閉する
 adb emu fold
 adb emu unfold

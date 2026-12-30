@@ -265,6 +265,8 @@ sealed interface VerifyResult {
     data object Rejected : VerifyResult
 }
 
+data class SignInResult(val accountId: String, val session: String)
+
 // サーバー通信の抽象。通信失敗は例外、恒久的な拒否は Rejected で区別する
 interface RestoreServer {
     suspend fun creationOptions(): String  // ログイン中のセッションが必要。無ければ例外
@@ -328,15 +330,35 @@ class RestoreKeyRepository(
     // 途中で終わったログアウトの続きを済ませる。起動時に、保存済みのセッションを使う前に呼ぶ
     suspend fun resumeSignOut() = lock.withLock { if (signingOut.exists()) signOutLocked() }
 
-    // 手動ログインの成功後に呼ぶ。セッションは必ずここで保存し、続けて ensureKey() か dropKey() を呼ぶ
-    suspend fun signIn(accountId: String, session: String) = lock.withLock {
+    // 手動ログインに使う。端末に残る keyId 一覧をログイン要求へ渡し、サーバー側で新しいセッションの発行と
+    // 同一トランザクション内に他アカウントの鍵を即時失効する。続けて ensureKey() か dropKey() を呼ぶ
+    suspend fun signIn(
+        authenticate: suspend (deviceKeyIds: List<String>) -> SignInResult,
+    ): SignInResult = lock.withLock {
         // 途中で終わったログアウトを先に済ませる。後で再開すると、新しいセッションまで消してしまうため
         if (signingOut.exists()) signOutLocked()
         val records = keyRecords.all()
+        // 別の失効通信をログイン前に挟まない（失効通信の失敗でログイン自体が失敗するのを避けるため）。
+        // サーバーは認証したアカウント以外の keyId をセッション発行と同時に即時失効するため、
+        // セッション保存の直後にプロセスが終了して ensureKey() が走らなくても、移行先で前のアカウントは復元されない
+        val result = authenticate(records.map { it.keyId })
+        val otherKeys = records.filter { it.accountId != result.accountId }
         // 端末の鍵がこのアカウントのものだと分からなければ、保存の前に記録する。保存の直後に終了しても、
-        // 前のアカウントの鍵で復元しないため。記録できなければ例外で中止し、セッションを保存しない
-        if (records.isEmpty() || records.any { it.accountId != accountId }) pendingClear.set()
-        sessions.save(session)
+        // 前のアカウントの鍵でローカル復元しないため。記録できなければ例外で中止し、セッションを保存しない
+        if (records.isEmpty() || otherKeys.isNotEmpty()) pendingClear.set()
+        // ログイン要求の応答待ち中にログアウトが始まっていたら、セッションを保存しない
+        if (!signingOut.exists()) sessions.save(result.session)
+        // サーバー側で失効済みの他アカウント記録を片付ける（失敗してもサーバー失効済みで、次回も再整理できる）
+        if (otherKeys.isNotEmpty()) {
+            try {
+                keyRecords.remove(otherKeys)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // 次のログイン済み起動の ensureKey() / dropKey() で再整理する
+            }
+        }
+        result
     }
 
     private suspend fun ensureKeyLocked(accountId: String) {
@@ -480,7 +502,7 @@ class RestoreKeyRepository(
 
 `signOut()` は、画面遷移でキャンセルされないアプリ全体のスコープから呼びます [S5]。セッションの削除も `signOut()` に任せ、別の場所で先に消さないでください。手動ログインは、`signOut()` が終わってから始めます。途中でプロセスが終了すると `signingOut` が残るので、次の起動で `resumeSignOut()` を呼び、続きを済ませます（4.7 を参照）。
 
-手動ログインで受け取ったセッションは、`signIn()` で保存します。別の場所で直接保存すると、`ensureKey()` を呼ぶ前にアプリが終了したときに、アカウントの切り替えが記録されません。その後に新しいセッションが失われると、`restore()` が前のアカウントで復元してしまいます。`signIn()` が例外を投げた場合、セッションは保存されていません。ログインの失敗として扱い、やり直せるようにしてください。
+手動ログインは、`signIn()` を通して実行し、セッションもここで保存します。`signIn()` は `KeyRecordStore` に残る `keyId` 一覧をログイン要求へ渡し、サーバー側で新しいセッションの発行と同一トランザクション内に他アカウントの復元キーを即時失効します。別の失効 API をログイン前に呼ぶ方式では失効通信の失敗でログイン自体が失敗しますが、ログイン要求へ統合すれば、B のセッションが確定した時点で A のサーバー鍵はすでに拒否されます。そのため、セッション保存の直後・`ensureKey()` の実行前にアプリが終了し、そのまま端末移行しても A は復元されません。別の場所で直接セッションを保存すると、`pendingClear` もサーバー失効も漏れます。`signIn()` が例外を投げた場合、セッションは保存されていません。ログインの失敗として扱い、やり直せるようにしてください。
 
 起動画面の `restore()` は未ログインのときだけ動くため、その画面のボタンからログアウトが始まることはありません。重なり得るのは、次の経路です。
 
@@ -493,7 +515,7 @@ class RestoreKeyRepository(
 
 一方、作成に成功すると、端末の古い鍵は上書きされます。サーバーに登録する前にアプリが終了すると、端末にはサーバーが知らない鍵だけが残ります。作成の応答も失われるため、次の起動で鍵を作り直して登録します。`replacing` は、この作り直しが必要かを見分ける目印です。`replacing` が残っている間は、間引かずに `ensureKey()` を実行してください。
 
-また、端末の `pendingClear` はバックアップされないため、別アカウントへ切り替えた後に「古い鍵の削除」と「新しい鍵の作成」の両方が失敗すると、移行先で前のアカウントが復元される恐れがあります。そこで `ensureKey()` と `dropKey()` では、新しい鍵の作成や登録の前に、`KeyRecordStore` に残した識別子（`keyId`）で、前のアカウントの鍵の失効をサーバーに依頼します。一方、ログアウト単独の `signOut()` では失効を依頼しないため、ログアウト TTL による移行中の新端末の復元は妨げません。
+また、端末の `pendingClear` はバックアップされないため、別アカウントへ切り替えた後に「古い鍵の削除」と「新しい鍵の作成」の両方が失敗すると、移行先で前のアカウントが復元される恐れがあります。手動ログイン時は上記のとおり `signIn()` から渡した `keyId` をサーバー側でセッション発行と同時に失効します。さらに `ensureKey()` と `dropKey()` でも、新しい鍵の作成や登録の前に、`KeyRecordStore` に残っている他アカウントの `keyId` の失効をサーバーに依頼します（`signIn()` 後の記録削除失敗や、手動ログイン以外の切替経路への備え）。一方、ログアウト単独の `signOut()` では失効を依頼しないため、ログアウト TTL による移行中の新端末の復元は妨げません。
 
 この失効は、通信断などで失敗することがあります。再試行が成功するまで、前のアカウントの鍵は有効なまま残ります。端末の鍵の削除にも失敗していると、その間に移行した端末では、前のアカウントが復元される恐れがあります。再試行するのは、次にログイン済みで起動したとき（またはログインした直後）の `ensureKey()` か `dropKey()` だけです。未ログインの起動では再試行しません。
 
@@ -713,7 +735,7 @@ class LauncherViewModel(
 }
 ```
 
-手動ログインでは、`signIn()` でセッションを保存してから、同じ `canUseRestoreKey()` で `ensureKey()` と `dropKey()` を呼び分けてください。法人アカウントだけに切り替えたときに鍵を消すのは、公式の案内です [S4]。
+手動ログインでは、`signIn()` を通してログインとセッション保存を行ってから、同じ `canUseRestoreKey()` で `ensureKey()` と `dropKey()` を呼び分けてください。法人アカウントだけに切り替えたときに鍵を消すのは、公式の案内です [S4]。
 
 上限の10秒は筆者の推奨です。実測した復元時間に合わせて調整してください。`withTimeoutOrNull` は、中断に対応した処理しか止められません。HTTP 通信も、スレッドを塞ぐ呼び出しではなく、中断できる `suspend` 関数で実装します。
 
@@ -795,7 +817,7 @@ class LauncherViewModel(
 | origin | `android:apk-key-hash:` 形式。本番は Play App Signing の証明書だけを許可 |
 | 孤立した鍵 | アンインストールは通知されないため、期限やローテーションで掃除する |
 | 紛失・盗難、パスワード変更 | サーバー側で `credId` を即時失効し、401 を返す |
-| 同一端末での別アカウント切替 | 登録時に端末が送る `keyId` を鍵と一緒に保存し、別アカウント有効化時に `keyId` で古い鍵だけを失効（ログアウト TTL とは分離）。依頼が失敗すると古い鍵は有効なまま残り、端末が次のログイン済みの起動で再試行する。未登録の `keyId` の失効も成功とし、後から届いた登録は拒否する |
+| 同一端末での別アカウント切替 | 登録時に端末が送る `keyId` を鍵と一緒に保存する。手動ログイン要求でも端末の `keyId` 一覧を受け取り、新しいセッションの発行と同一トランザクションで他アカウントの鍵だけを即時失効する（ログアウト TTL とは分離）。未登録の `keyId` も失効済みとして記録し、後から届いた登録は拒否する。手動ログイン以外の経路や再整理向けには `revoke` も用意し、失敗時は次のログイン済み起動で再試行する |
 
 **重要**: `uv = false` を受け入れるのは、復元キー専用のエンドポイントだけです。パスキーや追加認証（ステップアップ）の経路では拒否します。種別はクライアントの申告ではなく、DB の値で判断します [S5]。
 
@@ -945,6 +967,7 @@ class FakeServer(
 ) : RestoreServer {
     var responseLost = false  // 登録は済んだのに、応答が届かない状況を再現する
     val registeredKeys = mutableListOf<String>()
+    val registeredOwners = mutableMapOf<String, String>()
     val revokedKeys = mutableListOf<String>()
     override suspend fun creationOptions() = "{}"
     override suspend fun register(responseJson: String, keyId: String) {
@@ -952,6 +975,11 @@ class FakeServer(
         if (registerFails) throw IOException("register failed")
         registeredKeys += keyId
         if (responseLost) throw IOException("response lost")
+    }
+    fun signIn(accountId: String, session: String, deviceKeyIds: List<String>): SignInResult {
+        // 新しいセッションの発行と同一トランザクションで、他アカウントの鍵（未登録を含む）を即時失効する
+        revokedKeys += deviceKeyIds.filter { registeredOwners[it] != accountId }
+        return SignInResult(accountId, session)
     }
     override suspend fun revoke(keyIds: List<String>) {
         if (offline) throw IOException("offline")
@@ -1175,17 +1203,23 @@ class RestoreKeyRepositoryTest {
     }
 
     @Test fun `別アカウントの手動ログイン直後に終了しても前の鍵で復元しない`() = runTest {
-        repo().ensureKey("user-a")
-        repo().signIn("user-b", "session-b")  // この直後に終了し、ensureKey() は呼ばれない
+        val server = FakeServer()
+        repo(s = server).ensureKey("user-a")
+        server.registeredKeys.forEach { server.registeredOwners[it] = "user-a" }
+        // B のログイン要求に A の keyId が渡り、セッション確定と同時にサーバーで失効される（ensureKey は呼ばれない）
+        repo(s = server).signIn { ids -> server.signIn("user-b", "session-b", ids) }
+        assertEquals(server.registeredKeys, server.revokedKeys)  // そのまま移行しても A の鍵はサーバーで拒否される
         sessions.clear()  // その後、B のセッションだけが失われる
-        assertEquals(RestoreOutcome.NO_KEY, repo().restore())
+        assertEquals(RestoreOutcome.NO_KEY, repo(s = server).restore())
         assertNull(sessions.current)
     }
 
     @Test fun `切り替えを記録できなければ手動ログインのセッションを保存しない`() = runTest {
         repo().ensureKey("user-a")
         pending.setFails = true
-        assertFailsWith<IOException> { repo().signIn("user-b", "session-b") }
+        assertFailsWith<IOException> {
+            repo().signIn { SignInResult("user-b", "session-b") }
+        }
         assertNull(sessions.current)
     }
 }
