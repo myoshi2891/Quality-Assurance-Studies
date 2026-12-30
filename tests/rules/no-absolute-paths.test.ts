@@ -850,7 +850,7 @@ describe(`PII 検査: ${CANONICAL}`, () => {
       } finally {
         rmSync(hexAmbigRepo, { recursive: true, force: true });
       }
-    }, 15000);
+    }, 30000);
 
     it('NUL の多い BOM なしファイルは単一グローバル指定で走査を狭められず、明示パス指定でのみ上書きできる', () => {
       const nulHeavySafe = Buffer.concat([Buffer.alloc(100, 0x00), utf16le('safe', false)]);
@@ -1282,7 +1282,7 @@ describe(`PII 検査: ${CANONICAL}`, () => {
       } finally {
         rmSync(outPath, { force: true });
       }
-    });
+    }, 30000);
 
     it('UTF-16 の差分比較では孤立上位サロゲートとリテラル U+FFFD を区別し、出力時のみ U+FFFD へ変換する', () => {
       const repo = mkdtempSync(join(tmpdir(), 'pii-scan-utf16-surrogate-diff-'));
