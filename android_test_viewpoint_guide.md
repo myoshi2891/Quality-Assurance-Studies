@@ -621,8 +621,12 @@ adb shell am start -n com.example.memo/.MainActivity
 
 # ここで端末を操作し、旧版でメモを作って保存する。データがないと、移行の失敗に気づけないため
 
-# 新版を上書きして起動し、作ったメモが残っているか確かめる。実際の更新と同じ経路を通すため
+# 新版を上書きする。実際の更新と同じ経路を通すため
+# Success で完了したことと、入った版が新版であることを確認する。失敗すると旧版とメモが残り、移行できたように見えるため
 adb install -r app-new.apk
+adb shell dumpsys package com.example.memo | grep -E "versionCode|versionName"
+
+# 上の2点を確認できたあとだけ新版を起動し、旧版で作ったメモが残っているか確かめる
 adb shell am start -n com.example.memo/.MainActivity
 
 # 確認後は控えた値に戻す。次のテストに影響を残さないため
