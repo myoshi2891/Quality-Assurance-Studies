@@ -222,7 +222,9 @@ struct ProfileView: View {
 /// 使える幅から列数を決める
 func columnCount(for width: CGFloat, minItemWidth: CGFloat = 160) -> Int {
     // 最初のレイアウトで幅が0になることがあるため、最低1列を保証する
-    guard width.isFinite, width > 0 else { return 1 }
+    // 最小幅も確かめる。0や非数で割ると結果が無限大や非数になり、Intへの変換で異常終了するため
+    guard width.isFinite, width > 0,
+          minItemWidth.isFinite, minItemWidth > 0 else { return 1 }
     return max(1, Int(width / minItemWidth))
 }
 ```

@@ -597,7 +597,13 @@ final class CouponUITests: XCTestCase {
         let app = XCUIApplication()
         // 通信を固定の応答に置き換える合図。アプリ側の実装が必要。
         // 本物のサーバーに頼ると、回線の状態で結果が揺れるため。
-        app.launchArguments = ["-uiTestStubAPI"]
+        // 言語と地域も固定する。端末の地域設定によって「2.500 ¥」のように金額の表記が変わり、
+        // 下の「¥2,500」との比較が、金額は正しいのに失敗するため。
+        app.launchArguments = [
+            "-uiTestStubAPI",
+            "-AppleLanguages", "(ja)",
+            "-AppleLocale", "ja_JP"
+        ]
         app.launch()
 
         // 表示文言ではなく識別子で探す。翻訳や文言変更で壊れないようにするため。

@@ -110,6 +110,7 @@ td a{overflow-wrap:anywhere;word-break:break-word}
 .copy-btn{background:transparent;border:1px solid var(--border);color:var(--text-faint);border-radius:6px;padding:2px 10px;font:600 12px var(--font);cursor:pointer}
 .copy-btn:hover{color:#fff;border-color:var(--accent)}
 .code-block pre{margin:0;padding:14px 16px;overflow-x:auto;font:400 13.5px/1.75 var(--mono);color:#d6e2f7;tab-size:4}
+.code-block pre:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .code-block pre code{background:none;border:none;padding:0;color:inherit;font:inherit;overflow-wrap:normal}
 .tk-c{color:#6f87a8;font-style:italic}.tk-s{color:#9fe3b3}.tk-k{color:#ff9ac1}.tk-a{color:#ffcf7d}.tk-n{color:#f2a97e}.tk-t{color:#8fd4ff}
 
@@ -1249,7 +1250,7 @@ Apple シリコンであることと macOS のバージョンを見ます。Inte
 を入れられないため、別のビルド用マシンを用意してください。Apple シリコン搭載 Mac で macOS が 26.6
 より古い場合は、「システム設定」の「一般」にある「ソフトウェアアップデート」で更新します。</p><p><strong>手順2：Xcode 27.2 をインストールします。</strong> Apple 公式ページの案内では、Xcode は Mac App Store
 から入れます。ベータ版を試したい場合は、Apple Developer の「ダウンロード」ページを使います<span class="tag tag-official">公式</span>。</p><p><strong>手順3：初回起動します。</strong> Xcode
-を開くと、追加コンポーネントの導入を求められます。画面の指示に従って許可し、完了まで待ちます。</p><p><strong>手順4：ターミナルで確認します。</strong> 次のコマンドで、使っている Xcode と SDK の版を確かめます。</p><div class="code-block"><div class="code-head"><span class="code-lang">ターミナル</span><button class="copy-btn" type="button">コピー</button></div><pre class="lang-bash"><code><span class="tk-c"># 今使っている Xcode の版とビルド番号を表示する。</span>
+を開くと、追加コンポーネントの導入を求められます。画面の指示に従って許可し、完了まで待ちます。</p><p><strong>手順4：ターミナルで確認します。</strong> 次のコマンドで、使っている Xcode と SDK の版を確かめます。</p><div class="code-block"><div class="code-head"><span class="code-lang">ターミナル</span><button class="copy-btn" type="button">コピー</button></div><pre tabindex="0" class="lang-bash"><code><span class="tk-c"># 今使っている Xcode の版とビルド番号を表示する。</span>
 <span class="tk-c"># 27.2 なら「Xcode 27.2」と対応するビルド番号が表示される想定。</span>
 <span class="tk-c"># 想定とずれている場合は、別の版の Xcode を参照している可能性が高い。</span>
 <span class="tk-k">xcodebuild</span> <span class="tk-n">-version</span>
@@ -1266,7 +1267,7 @@ Apple シリコンであることと macOS のバージョンを見ます。Inte
 <span class="tk-k">swift</span> <span class="tk-n">--version</span></code></pre></div><div class="callout callout-warn"><div class="callout-title">⚠️ 注意</div><p><code>xcrun --sdk iphoneos --show-sdk-version</code> が示すのは、ローカルのコマンドラインで現在選ばれている SDK です。提出要件（iOS
 27 SDK 以降）を満たしているかは、実際に提出するアーカイブのビルドに使われた SDK（アーカイブ直下の <code>Info.plist</code>
 ではなく、ビルド済みアプリ内の <code>Products/Applications/&lt;App&gt;.app/Info.plist</code> に記録される <code>DTSDKName</code>
-や、Xcode・CI・Xcode Cloud のビルド設定）で確認してください。</p></div><p><strong>手順5：Xcode が複数入っている場合は、使う版を切り替えます。</strong></p><div class="code-block"><div class="code-head"><span class="code-lang">ターミナル</span><button class="copy-btn" type="button">コピー</button></div><pre class="lang-bash"><code><span class="tk-c"># 現在選ばれている Xcode の場所を表示する。</span>
+や、Xcode・CI・Xcode Cloud のビルド設定）で確認してください。</p></div><p><strong>手順5：Xcode が複数入っている場合は、使う版を切り替えます。</strong></p><div class="code-block"><div class="code-head"><span class="code-lang">ターミナル</span><button class="copy-btn" type="button">コピー</button></div><pre tabindex="0" class="lang-bash"><code><span class="tk-c"># 現在選ばれている Xcode の場所を表示する。</span>
 <span class="tk-c"># ここが古い Xcode を指していると、上のコマンドも古い版の値を返してしまう。</span>
 <span class="tk-k">xcode-select</span> <span class="tk-n">-p</span>
 
@@ -1535,7 +1536,7 @@ iOS」という3つの数字の違いを説明します。この違いが分か�
 のバイナリを確認する場合は、対応版の TestFlight がすでに利用できるかを確認し、利用できない場合は Ad Hoc 配布（UDID
 登録済み端末向けに書き出した <code>.ipa</code> を Finder や Apple Configurator
 などでインストールする方法）を代替手段として使ってください。</p><h3 id="45-コードで見る利用可否の分岐">4.5 コードで見る：利用可否の分岐</h3><p>次のコードは、iOS 26 で導入された Liquid Glass（半透明のガラス風デザイン）を使い、古い OS
-では従来の素材表示に切り替える例です。出典の記事<span class="tag tag-dev">開発者：Kodeco</span>にある書き方を、学習用に整理したものです。</p><div class="code-block"><div class="code-head"><span class="code-lang">Swift</span><button class="copy-btn" type="button">コピー</button></div><pre class="lang-swift"><code><span class="tk-k">import</span> <span class="tk-t">SwiftUI</span>
+では従来の素材表示に切り替える例です。出典の記事<span class="tag tag-dev">開発者：Kodeco</span>にある書き方を、学習用に整理したものです。</p><div class="code-block"><div class="code-head"><span class="code-lang">Swift</span><button class="copy-btn" type="button">コピー</button></div><pre tabindex="0" class="lang-swift"><code><span class="tk-k">import</span> <span class="tk-t">SwiftUI</span>
 
 <span class="tk-k">extension</span> <span class="tk-t">View</span> {
     <span class="tk-a">#if</span> !os(visionOS)
@@ -2203,7 +2204,7 @@ new、Apple ニュースルーム</span></td>
 </tr>
 </tbody>
 </table></div><p>Foundation Models を呼ぶ最小の形は、次のとおりです。iOS 26 で導入された基本の書き方で、iOS 27 の追加機能は公式の「What's new in the
-Foundation Models framework」を参照してください。</p><div class="code-block"><div class="code-head"><span class="code-lang">Swift</span><button class="copy-btn" type="button">コピー</button></div><pre class="lang-swift"><code><span class="tk-k">import</span> <span class="tk-t">FoundationModels</span>
+Foundation Models framework」を参照してください。</p><div class="code-block"><div class="code-head"><span class="code-lang">Swift</span><button class="copy-btn" type="button">コピー</button></div><pre tabindex="0" class="lang-swift"><code><span class="tk-k">import</span> <span class="tk-t">FoundationModels</span>
 
 <span class="tk-c">// 端末内の言語モデルに質問を送り、文字列の回答を受け取る関数。</span>
 <span class="tk-c">// async（非同期）にするのは、モデルの応答に時間がかかり、</span>
@@ -2280,7 +2281,7 @@ Foundation Models framework」を参照してください。</p><div class="code
 </table></div><p><code>@State</code> の変更は、初学者が最初に出会いやすい項目です。リリースノートの説明を、学習用に整理します。なお、次の例で使う
 <code>@Observable</code>（<code>Observation</code> フレームワーク）は <strong>iOS 17 以降</strong>が必要です。iOS 15 や iOS 16
 をデプロイメントターゲットに含めるアプリでは <code>@Observable</code> を利用できないため、<code>ObservableObject</code> と
-<code>@StateObject</code> を使うなど別の実装が必要になります。</p><div class="code-block"><div class="code-head"><span class="code-lang">Swift</span><button class="copy-btn" type="button">コピー</button></div><pre class="lang-swift"><code><span class="tk-k">import</span> <span class="tk-t">SwiftUI</span>
+<code>@StateObject</code> を使うなど別の実装が必要になります。</p><div class="code-block"><div class="code-head"><span class="code-lang">Swift</span><button class="copy-btn" type="button">コピー</button></div><pre tabindex="0" class="lang-swift"><code><span class="tk-k">import</span> <span class="tk-t">SwiftUI</span>
 <span class="tk-k">import</span> <span class="tk-t">Observation</span>
 
 <span class="tk-a">@Observable</span>
@@ -2894,7 +2895,7 @@ Resources を含むアップロードが App Store Connect で拒否される</t
 と5つ並べる必要がありました。Swift 6.4 では <code>@available(anyAppleOS 26, *)</code> と1語で書けます。<code>#if os(anyAppleOS)</code>
 という条件コンパイルの書き方も使えます<span class="tag tag-dev">開発者：InfoQ、Kodeco</span>。特定の OS だけ除外する場合は、<code>@available(macOS, unavailable)</code>
 を併記します。</p><p><strong>(2) <code>@diagnose</code>：警告の扱いを関数ごとに変える</strong></p><p>これまでは、警告をエラー扱いにするビルド設定（<code>-warnings-as-errors</code>）が、モジュール全体に効いていました。1か所だけ例外にしたくても、設定全体を外すしかありませんでした。<code>@diagnose</code>
-を使うと、特定の関数だけ警告の扱いを変えられます<span class="tag tag-official">公式：swift.org、開発者：Kodeco</span>。</p><div class="code-block"><div class="code-head"><span class="code-lang">Swift</span><button class="copy-btn" type="button">コピー</button></div><pre class="lang-swift"><code><span class="tk-c">// 「非推奨の API を使っている」という警告を、この関数についてだけ無視する。</span>
+を使うと、特定の関数だけ警告の扱いを変えられます<span class="tag tag-official">公式：swift.org、開発者：Kodeco</span>。</p><div class="code-block"><div class="code-head"><span class="code-lang">Swift</span><button class="copy-btn" type="button">コピー</button></div><pre tabindex="0" class="lang-swift"><code><span class="tk-c">// 「非推奨の API を使っている」という警告を、この関数についてだけ無視する。</span>
 <span class="tk-c">// 全体の設定は変えないので、他の場所の警告はこれまでどおりエラー扱いのまま。</span>
 <span class="tk-c">// reason に理由を書くのは、後から読む人が「なぜ無視しているのか」を分かるようにするため。</span>
 <span class="tk-a">@diagnose</span>(<span class="tk-t">DeprecatedDeclaration</span>, <span class="tk-k">as</span>: ignored, reason: <span class="tk-s">"移行のテストが終わるまで一時的に許容する"</span>)
@@ -2903,7 +2904,7 @@ Resources を含むアップロードが App Store Connect で拒否される</t
 }</code></pre></div><p>無視ではなく警告に格下げしたい場合は <code>as: warning</code> を使います<span class="tag tag-dev">開発者：Kodeco</span>。</p><p><strong>(3) メンバーワイズ init の改善</strong></p><p>構造体（<code>struct</code>）には、保存プロパティを引数に取る初期化関数が自動で作られます。以前は、初期値付きの <code>private</code>
 プロパティがあると、この自動生成の <code>init</code> 全体が <code>private</code> になり、外から呼べませんでした。Swift 6.4
 では、初期値付きの <code>private</code> プロパティが <code>init</code> の引数から除かれ、<code>init</code> が
-<code>internal</code>（同じモジュール内から使える状態）になります<span class="tag tag-dev">開発者：Kodeco</span>。</p><div class="code-block"><div class="code-head"><span class="code-lang">Swift</span><button class="copy-btn" type="button">コピー</button></div><pre class="lang-swift"><code><span class="tk-k">struct</span> <span class="tk-t">Session</span> {
+<code>internal</code>（同じモジュール内から使える状態）になります<span class="tag tag-dev">開発者：Kodeco</span>。</p><div class="code-block"><div class="code-head"><span class="code-lang">Swift</span><button class="copy-btn" type="button">コピー</button></div><pre tabindex="0" class="lang-swift"><code><span class="tk-k">struct</span> <span class="tk-t">Session</span> {
     <span class="tk-k">var</span> userID: <span class="tk-t">String</span>
     <span class="tk-k">var</span> token: <span class="tk-t">String</span>
     <span class="tk-c">// 初期値付きの private プロパティ。</span>
@@ -2920,7 +2921,7 @@ Resources を含むアップロードが App Store Connect で拒否される</t
 などを呼び出すと子タスクはキャンセルされ、子タスク内で行っている後始末が中断される可能性があるため、スコープ全体の完了を無条件に保証するものではない点に注意してください。</p><p>次の例は、2つを組み合わせた iOS 27 以降向けの学習用コードです（<code>withTaskCancellationShield</code> は iOS 27 以降の API のため
 <code>@available(iOS 27, *)</code> を付けています。iOS 17 など古い OS を対象にする場合は <code>if #available(iOS 27, *)</code> で分岐し、旧
 OS 向けの後始末を用意してください）。関数名や型は説明用の架空のものです。構文の最終確認は、SE-0493・SE-0504 の提案文書と Xcode 27
-で行ってください<span class="tag tag-warn">要確認</span>。</p><div class="code-block"><div class="code-head"><span class="code-lang">Swift</span><button class="copy-btn" type="button">コピー</button></div><pre class="lang-swift"><code><span class="tk-c">// 一時データを管理する架空の型。</span>
+で行ってください<span class="tag tag-warn">要確認</span>。</p><div class="code-block"><div class="code-head"><span class="code-lang">Swift</span><button class="copy-btn" type="button">コピー</button></div><pre tabindex="0" class="lang-swift"><code><span class="tk-c">// 一時データを管理する架空の型。</span>
 <span class="tk-k">actor</span> <span class="tk-t">TempStore</span> {
     <span class="tk-k">func</span> cleanUp() <span class="tk-k">async</span> {
         <span class="tk-c">// 一時ファイルを削除する処理が入る想定</span>
@@ -3677,7 +3678,7 @@ Fireball</span></td>
 メニューから、新規プロジェクトを選びます。「iOS」の「App」を選び、Interface に「SwiftUI」、Language
 に「Swift」を指定します。メニューの名前は、Xcode の版によって少し変わることがあります。</p><p><strong>手順2：デプロイメントターゲットを確認します。</strong> プロジェクトの設定画面で、iOS
 のデプロイメントターゲットを見ます。このハンズオンの <code>@Observable</code> は iOS 17 以上が前提です。17
-以上になっていることを確認してください。</p><p><strong>手順3：コードを貼り付けます。</strong> <code>ContentView.swift</code> を、次の内容に置き換えます。</p><div class="code-block"><div class="code-head"><span class="code-lang">Swift</span><button class="copy-btn" type="button">コピー</button></div><pre class="lang-swift"><code><span class="tk-k">import</span> <span class="tk-t">SwiftUI</span>
+以上になっていることを確認してください。</p><p><strong>手順3：コードを貼り付けます。</strong> <code>ContentView.swift</code> を、次の内容に置き換えます。</p><div class="code-block"><div class="code-head"><span class="code-lang">Swift</span><button class="copy-btn" type="button">コピー</button></div><pre tabindex="0" class="lang-swift"><code><span class="tk-k">import</span> <span class="tk-t">SwiftUI</span>
 <span class="tk-k">import</span> <span class="tk-t">UIKit</span>
 <span class="tk-k">import</span> <span class="tk-t">Observation</span>
 
