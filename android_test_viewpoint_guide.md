@@ -560,13 +560,14 @@ class NoteMigrationTest {
 
 - **スキーマの出力設定**:版1と版2の両方のスキーマを出力しておきます。
 - **テスト用の依存関係**:`MigrationTestHelper` を含む `room-testing` を、Room本体と同じ版で追加します。
-- **スキーマの読み込み設定**:Room Gradle Pluginを使わない場合は、スキーマの出力先をテスト用のassetsに追加します。追加しないと、テストがスキーマを読み込めません。
+- **スキーマの読み込み設定**:スキーマの出力先を、テスト用のassetsに追加します。追加しないと、テストがスキーマを読み込めません。Room Gradle Pluginが自動で追加するのは、Room 2.7.0以降([2.7.0-alpha07で導入](https://developer.android.com/jetpack/androidx/releases/room#2.7.0-alpha07))だけです。Room 2.6.1などの2.6系では、プラグインを使っていても、次の設定が必要です。
 
 ```kotlin
 // build.gradle.kts
 android {
     sourceSets {
-        // Room Gradle Pluginを使わない場合だけ書く。テストが出力済みのスキーマを読めるようにするため
+        // テストが出力済みのスキーマを読めるようにするため。Room 2.7.0以降でRoom Gradle Pluginを使う場合だけ省略できる
+        // パスは、スキーマの出力先(プラグインではschemaDirectory)に合わせる
         getByName("androidTest").assets.srcDir("$projectDir/schemas")
     }
 }

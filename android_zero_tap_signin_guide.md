@@ -1042,7 +1042,7 @@ class FakeServer(
     private val registerFails: Boolean = false, // 登録だけ失敗する状況を再現する
     private val verifyGate: CompletableDeferred<Unit>? = null,  // verify() の応答を好きな時点まで待たせる
     private val registerGate: CompletableDeferred<Unit>? = null,  // 登録の応答を好きな時点まで待たせる
-    private val result: VerifyResult =
+    var result: VerifyResult =  // 届いた鍵の検証結果。失効済みの鍵なら、この値にかかわらず拒否する
         VerifyResult.SignedIn("session-a", KeyRecord("user-a", "key-old", restored = true)),
 ) : RestoreServer {
     var responseLost = false  // 登録は済んだのに、応答が届かない状況を再現する
@@ -1071,7 +1071,8 @@ class FakeServer(
     }
     override suspend fun verify(responseJson: String): VerifyResult {
         verifyGate?.await()
-        return result
+        val signedIn = result as? VerifyResult.SignedIn ?: return result
+        return if (signedIn.restoredKey.keyId in revokedKeys) VerifyResult.Rejected else signedIn
     }
 }
 
@@ -1119,6 +1120,11 @@ class RestoreKeyRepositoryTest {
 
     private fun repo(g: CredentialGateway = FakeGateway(), s: RestoreServer = FakeServer()) =
         RestoreKeyRepository(g, s, synced, pending, signingOut, cloudBacked, replacing, keyRecords, sessions)
+
+    // 移行直後の新端末を再現する。鍵だけが届き、バックアップされない目印と鍵の記録は無い
+    private fun newDevice(s: RestoreServer, sessions: SessionStore) = RestoreKeyRepository(
+        FakeGateway(), s, FakeMarker(), FakeMarker(), FakeMarker(), FakeMarker(), FakeMarker(), FakeKeyRecordStore(), sessions,
+    )
 
     @Test fun `暗号化不可ならD2D専用の鍵を作る`() = runTest {
         val gateway = FakeGateway(cloudOk = false)
@@ -1286,13 +1292,22 @@ class RestoreKeyRepositoryTest {
         val server = FakeServer()
         repo(s = server).ensureKey("user-a")
         server.registeredKeys.forEach { server.registeredOwners[it] = "user-a" }
+        // 移行先には A の鍵が届く。失効前なら復元できることを先に確かめ、最後の拒否が失効によるものだと分かるようにする
+        server.result = VerifyResult.SignedIn(
+            "session-a", KeyRecord("user-a", server.registeredKeys.single(), restored = true),
+        )
+        assertEquals(RestoreOutcome.SIGNED_IN, newDevice(server, FakeSessionStore()).restore())
         // B のログイン要求に A の keyId が渡り、セッション確定と同時にサーバーで失効される（ensureKey は呼ばれない）
         val outcome = repo(s = server).signIn { ids -> server.signIn("user-b", "session-b", ids) }
         assertEquals(SignInOutcome.SignedIn(SignInResult("user-b", "session-b")), outcome)
-        assertEquals(server.registeredKeys, server.revokedKeys)  // そのまま移行しても A の鍵はサーバーで拒否される
+        assertEquals(server.registeredKeys, server.revokedKeys)
         sessions.clear()  // その後、B のセッションだけが失われる
-        assertEquals(RestoreOutcome.NO_KEY, repo(s = server).restore())
+        assertEquals(RestoreOutcome.NO_KEY, repo(s = server).restore())  // この端末では pendingClear が復元を止める
         assertNull(sessions.current)
+        // そのまま移行した新端末には pendingClear が無い。A の鍵を拒否できるのはサーバーだけ
+        val newSessions = FakeSessionStore()
+        assertEquals(RestoreOutcome.REJECTED, newDevice(server, newSessions).restore())
+        assertNull(newSessions.current)
     }
 
     @Test fun `ログイン要求の応答待ち中に始まったログアウトではセッションを保存せず中断を返す`() = runTest {
