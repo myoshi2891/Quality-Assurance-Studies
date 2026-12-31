@@ -110,7 +110,7 @@ td a{overflow-wrap:anywhere;word-break:break-word}
 .copy-btn{background:transparent;border:1px solid var(--border);color:var(--text-faint);border-radius:6px;padding:2px 10px;font:600 12px var(--font);cursor:pointer}
 .copy-btn:hover{color:#fff;border-color:var(--accent)}
 .code-block pre{margin:0;padding:14px 16px;overflow-x:auto;font:400 13.5px/1.75 var(--mono);color:#d6e2f7;tab-size:4}
-.code-block pre:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.table-scroll:focus-visible,.mermaid-diagram:focus-visible,.code-block pre:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .code-block pre code{background:none;border:none;padding:0;color:inherit;font:inherit;overflow-wrap:normal}
 .tk-c{color:#6f87a8;font-style:italic}.tk-s{color:#9fe3b3}.tk-k{color:#ff9ac1}.tk-a{color:#ffcf7d}.tk-n{color:#f2a97e}.tk-t{color:#8fd4ff}
 
@@ -460,7 +460,7 @@ SDK（＝アプリを作るための部品・道具・説明書のセット）�
 <li>Swift 公式ブログ（swift.org）</li>
 <li>著名で国際的な開発者・専門メディアの記事（Antoine van der Lee、Matt Massicotte、Michael Tsai、John Gruber、Kodeco、InfoQ など）</li>
 <li>報道（MacRumors 系、9to5Mac、Mac Observer など）</li>
-</ol><h3 id="02-信頼度ラベル">0.2 信頼度ラベル</h3><p>文中の情報には、出どころを示すラベルを付けています。</p><div class="table-scroll"><table>
+</ol><h3 id="02-信頼度ラベル">0.2 信頼度ラベル</h3><p>文中の情報には、出どころを示すラベルを付けています。</p><div class="table-scroll" tabindex="0" role="region" aria-labelledby="02-信頼度ラベル"><table>
 <thead>
 <tr class="header">
 <th>ラベル</th>
@@ -499,7 +499,7 @@ SDK（＝アプリを作るための部品・道具・説明書のセット）�
 <li><strong class="term">リリースノート</strong>：新しい版で何が変わったか、どんな既知の不具合があるかを書いた文書</li>
 </ul></div></section><section class="chapter"><h2 id="1-sdk-とは何か基礎">1. SDK とは何か（基礎）</h2><div class="callout callout-lead"><div class="callout-title">💡 この章でやること</div><p>この章では、Xcode・SDK・Swift・iOS
 という4つの言葉の関係を整理します。この関係が分かると、後の章で出てくるバージョン表が読めるようになります。</p></div><h3 id="11-なぜ最初にこの話をするのか">1.1 なぜ最初にこの話をするのか</h3><p>iOS 開発の資料では「Xcode 27.2 は iOS 27.2 SDK を含み、Swift 6.4
-を使います」のように、似た名前が並びます。それぞれが別のものだと分からないまま読むと、バージョン表の意味が取れません。先に役割を分けて理解しておくためです。</p><h3 id="12-日常の例え家具の-diy自分で組み立てる家具">1.2 日常の例え：家具の DIY（自分で組み立てる家具）</h3><div class="table-scroll"><table>
+を使います」のように、似た名前が並びます。それぞれが別のものだと分からないまま読むと、バージョン表の意味が取れません。先に役割を分けて理解しておくためです。</p><h3 id="12-日常の例え家具の-diy自分で組み立てる家具">1.2 日常の例え：家具の DIY（自分で組み立てる家具）</h3><div class="table-scroll" tabindex="0" role="region" aria-labelledby="12-日常の例え家具の-diy自分で組み立てる家具"><table>
 <thead>
 <tr class="header">
 <th>開発の用語</th>
@@ -540,7 +540,7 @@ SDK（＝アプリを作るための部品・道具・説明書のセット）�
 </tr>
 </tbody>
 </table></div><p>「新しい説明書（SDK）を使うと、新しい部品（新機能）が使えるようになります。ただし、完成品を置く部屋（利用者の
-iOS）が古いと、新しい部品は動きません」。この点が、第4章で説明する「デプロイメントターゲット」の話につながります。</p><h3 id="13-全体の関係図">1.3 全体の関係図</h3><p>この図は、Mac からアプリが利用者に届くまでの流れを表しています。左から右へ読み進めてください。</p><div aria-label="図 1：フローチャート" class="mermaid-diagram" id="diagram-1" role="img"><svg id="mmd-1" width="1332.46875" xmlns="http://www.w3.org/2000/svg" class="flowchart" height="312" viewBox="0 15 1332.46875 312" role="graphics-document document" aria-roledescription="flowchart-v2">
+iOS）が古いと、新しい部品は動きません」。この点が、第4章で説明する「デプロイメントターゲット」の話につながります。</p><h3 id="13-全体の関係図">1.3 全体の関係図</h3><p>この図は、Mac からアプリが利用者に届くまでの流れを表しています。左から右へ読み進めてください。</p><div aria-label="図 1：フローチャート" class="mermaid-diagram" id="diagram-1" role="img" tabindex="0"><svg id="mmd-1" width="1332.46875" xmlns="http://www.w3.org/2000/svg" class="flowchart" height="312" viewBox="0 15 1332.46875 312" role="graphics-document document" aria-roledescription="flowchart-v2">
 <style>#mmd-1{font-family:"Noto Sans JP","Noto Sans CJK JP",sans-serif;font-size:16px;fill:#e8f0ff;}
 @keyframes edge-animation-frame{from{stroke-dashoffset:0;}
 }
@@ -740,7 +740,7 @@ iOS）が古いと、新しい部品は動きません」。この点が、第4�
 <li><strong class="term">シミュレータ</strong>：Mac 上で iPhone や iPad の動きを再現する仕組み</li>
 <li><strong class="term">実機</strong>：本物の iPhone や iPad のこと</li>
 </ul></div></section><section class="chapter"><h2 id="2-2026年12月3日時点の最新状況">2. 2026年12月3日時点の最新状況</h2><div class="callout callout-lead"><div class="callout-title">💡 この章でやること</div><p>この章では、「今日、どのバージョンを使えばよいか」を決めるための早見表と、ここまでの経緯を示します。</p></div><h3 id="21-なぜバージョン表を読むのか">2.1 なぜバージョン表を読むのか</h3><p>Xcode のバージョンごとに、使える macOS、含まれる SDK、動かせる iOS
-の範囲が決まっています。組み合わせを間違えると、インストールできない、アップロードを拒否される、といった問題が起きます。表で先に確認しておくと、この種の失敗を避けられます。</p><h3 id="22-xcode-バージョン早見表apple-公式ページより抜粋">2.2 Xcode バージョン早見表（Apple 公式ページより抜粋）</h3><p>出典：Apple Developer「SDKおよびシステム要件」<span class="tag tag-official">公式</span></p><div class="table-scroll"><table>
+の範囲が決まっています。組み合わせを間違えると、インストールできない、アップロードを拒否される、といった問題が起きます。表で先に確認しておくと、この種の失敗を避けられます。</p><h3 id="22-xcode-バージョン早見表apple-公式ページより抜粋">2.2 Xcode バージョン早見表（Apple 公式ページより抜粋）</h3><p>出典：Apple Developer「SDKおよびシステム要件」<span class="tag tag-official">公式</span></p><div class="table-scroll" tabindex="0" role="region" aria-labelledby="22-xcode-バージョン早見表apple-公式ページより抜粋"><table>
 <thead>
 <tr class="header">
 <th>Xcode</th>
@@ -807,7 +807,7 @@ iOS）が古いと、新しい部品は動きません」。この点が、第4�
 の「ソフトウェアリリース」ページにも「Xcode 27.1 (27A9275)」が掲載されています<span class="tag tag-official">公式</span>。</p><p>この食い違いは、表の更新が遅れていることが原因と考えられます<span class="tag tag-warn">要確認</span>。インストールするときは、Mac App Store か Apple Developer
 の「ダウンロード」ページで、表示される最新版を確認してください。</p><h3 id="24-swift-のバージョン">2.4 Swift のバージョン</h3><p>Xcode 27 系には Swift 6.4 が入っています<span class="tag tag-official">公式</span>。swift.org
 のインストールページには、取得時点で「6.4.3」と表示されていました<span class="tag tag-official">公式</span>。Xcode 付属のものを使う限り、自分で Swift
-を別にインストールする必要はありません。</p><h3 id="25-ここまでの経緯時系列">2.5 ここまでの経緯（時系列）</h3><p>この図は、2026年2月から2027年4月までの主な出来事を時間順に並べたものです。左から右へ読んでください。</p><div aria-label="図 2：フローチャート" aria-describedby="diagram-2-desc" class="mermaid-diagram" id="diagram-2" role="img"><svg id="mmd-2" width="3181.984375" xmlns="http://www.w3.org/2000/svg" class="flowchart" height="92" viewBox="0 15 3181.984375 92" role="graphics-document document" aria-roledescription="flowchart-v2">
+を別にインストールする必要はありません。</p><h3 id="25-ここまでの経緯時系列">2.5 ここまでの経緯（時系列）</h3><p>この図は、2026年2月から2027年4月までの主な出来事を時間順に並べたものです。左から右へ読んでください。</p><div aria-label="図 2：フローチャート" aria-describedby="diagram-2-desc" class="mermaid-diagram" id="diagram-2" role="img" tabindex="0"><svg id="mmd-2" width="3181.984375" xmlns="http://www.w3.org/2000/svg" class="flowchart" height="92" viewBox="0 15 3181.984375 92" role="graphics-document document" aria-roledescription="flowchart-v2">
 <style>#mmd-2{font-family:"Noto Sans JP","Noto Sans CJK JP",sans-serif;font-size:16px;fill:#e8f0ff;}
 @keyframes edge-animation-frame{from{stroke-dashoffset:0;}
 }
@@ -1014,7 +1014,7 @@ iOS）が古いと、新しい部品は動きません」。この点が、第4�
 <li><strong class="term">デバッグ</strong>：不具合の原因を調べて直す作業</li>
 <li><strong class="term">ビルド番号</strong>：同じ「27.1」でも内部で区別するための識別子（例：27A9275）</li>
 </ul></div></section><section class="chapter"><h2 id="3-step-1開発環境を用意する">3. Step 1：開発環境を用意する</h2><div class="callout callout-lead"><div class="callout-title">💡 この章でやること</div><p>この章では、Xcode 27.2 を Mac に入れて、正しく入ったかをコマンドで確かめるところまで進めます。</p></div><h3 id="31-なぜ先に確認するのか">3.1 なぜ先に確認するのか</h3><p>Xcode は容量が大きく、インストールに時間がかかります。入れてから「Mac の OS
-が古くて起動できない」と気づくと、半日分の手間が無駄になります。そのため、最初に条件を確認します。</p><h3 id="32-手順の全体像">3.2 手順の全体像</h3><p>この図は、環境づくりの判断の流れを表しています。上から下へ読み進めてください。</p><div aria-label="図 3：フローチャート" class="mermaid-diagram" id="diagram-3" role="img"><svg id="mmd-3" width="836.41015625" xmlns="http://www.w3.org/2000/svg" class="flowchart" height="1719.234375" viewBox="0 15 836.41015625 1719.234375" role="graphics-document document" aria-roledescription="flowchart-v2">
+が古くて起動できない」と気づくと、半日分の手間が無駄になります。そのため、最初に条件を確認します。</p><h3 id="32-手順の全体像">3.2 手順の全体像</h3><p>この図は、環境づくりの判断の流れを表しています。上から下へ読み進めてください。</p><div aria-label="図 3：フローチャート" class="mermaid-diagram" id="diagram-3" role="img" tabindex="0"><svg id="mmd-3" width="836.41015625" xmlns="http://www.w3.org/2000/svg" class="flowchart" height="1719.234375" viewBox="0 15 836.41015625 1719.234375" role="graphics-document document" aria-roledescription="flowchart-v2">
 <style>#mmd-3{font-family:"Noto Sans JP","Noto Sans CJK JP",sans-serif;font-size:16px;fill:#e8f0ff;}
 @keyframes edge-animation-frame{from{stroke-dashoffset:0;}
 }
@@ -1273,7 +1273,7 @@ Apple シリコンであることと macOS のバージョンを見ます。Inte
 
 <span class="tk-c"># 使う Xcode を切り替える。パスは自分の環境に合わせて書き換える。</span>
 <span class="tk-c"># sudo が必要なのは、Mac 全体の設定を変更するため。</span>
-<span class="tk-a">sudo</span> <span class="tk-k">xcode-select</span> <span class="tk-n">-s</span> <span class="tk-s">/Applications/Xcode.app/Contents/Developer</span></code></pre></div><h3 id="34-つまずきやすい点">3.4 つまずきやすい点</h3><div class="table-scroll"><table>
+<span class="tk-a">sudo</span> <span class="tk-k">xcode-select</span> <span class="tk-n">-s</span> <span class="tk-s">/Applications/Xcode.app/Contents/Developer</span></code></pre></div><h3 id="34-つまずきやすい点">3.4 つまずきやすい点</h3><div class="table-scroll" tabindex="0" role="region" aria-labelledby="34-つまずきやすい点"><table>
 <thead>
 <tr class="header">
 <th>症状</th>
@@ -1317,7 +1317,7 @@ iOS」という3つの数字の違いを説明します。この違いが分か�
 <li><strong>ビルドに使う SDK</strong>：キッチンにある最新の調理器具。新しい器具があるほど、新しい料理を作れます。</li>
 <li><strong>デプロイメントターゲット</strong>：お客さんの条件。「少し古い食卓のお客さんにも出したい」と決めると、古い食卓でも出せる料理に限る必要があります。</li>
 <li><strong>利用者の端末の iOS</strong>：実際のお客さんの食卓。ここで料理が成立するかどうかが最終判断です。</li>
-</ul><h3 id="43-3つの数字の関係図">4.3 3つの数字の関係図</h3><p>この図は、3つの数字がどの場面で効くのかを表しています。上から下へ読み進めてください。</p><div aria-label="図 4：フローチャート" class="mermaid-diagram" id="diagram-4" role="img"><svg id="mmd-4" width="713.71875" xmlns="http://www.w3.org/2000/svg" class="flowchart" height="755.71875" viewBox="0 15 713.71875 755.71875" role="graphics-document document" aria-roledescription="flowchart-v2">
+</ul><h3 id="43-3つの数字の関係図">4.3 3つの数字の関係図</h3><p>この図は、3つの数字がどの場面で効くのかを表しています。上から下へ読み進めてください。</p><div aria-label="図 4：フローチャート" class="mermaid-diagram" id="diagram-4" role="img" tabindex="0"><svg id="mmd-4" width="713.71875" xmlns="http://www.w3.org/2000/svg" class="flowchart" height="755.71875" viewBox="0 15 713.71875 755.71875" role="graphics-document document" aria-roledescription="flowchart-v2">
 <style>#mmd-4{font-family:"Noto Sans JP","Noto Sans CJK JP",sans-serif;font-size:16px;fill:#e8f0ff;}
 @keyframes edge-animation-frame{from{stroke-dashoffset:0;}
 }
@@ -1500,7 +1500,7 @@ iOS」という3つの数字の違いを説明します。この違いが分か�
 <li>「デプロイメントターゲット」：Xcode の設定で決める「最低でもこの iOS では動かす」という線</li>
 <li>「新しい API を使うか」（ひし形）：新機能を使う場合は、古い iOS で呼ばれないよう分岐が必要です</li>
 <li>「利用可否の分岐を書く」：<code>#available</code> や <code>@available</code> というコードの書き方を使います</li>
-</ul><h3 id="44-xcode-27-での具体的な数字">4.4 Xcode 27 での具体的な数字</h3><p>Apple 公式の表から、Xcode 27 系の数字を読み取ります<span class="tag tag-official">公式</span>。</p><div class="table-scroll"><table>
+</ul><h3 id="44-xcode-27-での具体的な数字">4.4 Xcode 27 での具体的な数字</h3><p>Apple 公式の表から、Xcode 27 系の数字を読み取ります<span class="tag tag-official">公式</span>。</p><div class="table-scroll" tabindex="0" role="region" aria-labelledby="44-xcode-27-での具体的な数字"><table>
 <thead>
 <tr class="header">
 <th>項目</th>
@@ -1567,7 +1567,7 @@ iOS」という3つの数字の違いを説明します。この違いが分か�
         }
         <span class="tk-a">#endif</span>
     }
-}</code></pre></div><h3 id="46-sdk-を選ぶときの判断の目安">4.6 SDK を選ぶときの判断の目安</h3><div class="table-scroll"><table>
+}</code></pre></div><h3 id="46-sdk-を選ぶときの判断の目安">4.6 SDK を選ぶときの判断の目安</h3><div class="table-scroll" tabindex="0" role="region" aria-labelledby="46-sdk-を選ぶときの判断の目安"><table>
 <thead>
 <tr class="header">
 <th>やりたいこと</th>
@@ -1605,7 +1605,7 @@ iOS」という3つの数字の違いを説明します。この違いが分か�
 <li><strong class="term">TestFlight</strong>：Apple が提供する、テスト版アプリを関係者に配る仕組み</li>
 </ul></div></section><section class="chapter"><h2 id="5-step-3app-store-提出要件2027年4月に向けて">5. Step 3：App Store 提出要件（2027年4月に向けて）</h2><div class="callout callout-lead"><div class="callout-title">💡 この章でやること</div><p>この章では、アプリを App Store に出すために「どの SDK
 でビルドすべきか」を、過去から今後まで整理します。期限を知らないと、提出直前にアップロードを拒否されるためです。</p></div><h3 id="51-なぜ提出要件を確認するのか">5.1 なぜ提出要件を確認するのか</h3><p>App Store Connect（アプリを App Store に出すための Apple の管理サイト）は、古い SDK
-でビルドしたアプリを受け付けなくなる時期があります。要件を満たさないと、修正版のリリースも止まります。切り替えは多くの年で春ごろに行われており（2024年4月29日、2026年4月28日など）、毎年この確認が必要です<span class="tag tag-official">公式：近日適用開始の要件</span>。</p><h3 id="52-要件の一覧">5.2 要件の一覧</h3><div class="table-scroll"><table>
+でビルドしたアプリを受け付けなくなる時期があります。要件を満たさないと、修正版のリリースも止まります。切り替えは多くの年で春ごろに行われており（2024年4月29日、2026年4月28日など）、毎年この確認が必要です<span class="tag tag-official">公式：近日適用開始の要件</span>。</p><h3 id="52-要件の一覧">5.2 要件の一覧</h3><div class="table-scroll" tabindex="0" role="region" aria-labelledby="52-要件の一覧"><table>
 <thead>
 <tr class="header">
 <th>開始時期</th>
@@ -1636,7 +1636,7 @@ iOS」という3つの数字の違いを説明します。この違いが分か�
 </tr>
 </tbody>
 </table></div><p>2027年4月からの「iOS 15 以降」は Apple の提出ページの抜粋でも確認できる公式要件です<span class="tag tag-official">公式</span>。2026年9月9日からの「iOS 13 以降」は報道（Mac
-Observer）が Apple の提出ページを引用したものです。いずれも提出前に Apple の「アプリの提出」ページで最新情報を再確認してください。</p><h3 id="53-提出判断の流れ">5.3 提出判断の流れ</h3><p>この図は、「自分のアプリを今出せるか」を判断する流れを表しています。上から下へ読み進めてください。</p><div aria-label="図 5：フローチャート" class="mermaid-diagram" id="diagram-5" role="img"><svg id="mmd-5" width="1101.74609375" xmlns="http://www.w3.org/2000/svg" class="flowchart" height="1368.328125" viewBox="0 15 1101.74609375 1368.328125" role="graphics-document document" aria-roledescription="flowchart-v2">
+Observer）が Apple の提出ページを引用したものです。いずれも提出前に Apple の「アプリの提出」ページで最新情報を再確認してください。</p><h3 id="53-提出判断の流れ">5.3 提出判断の流れ</h3><p>この図は、「自分のアプリを今出せるか」を判断する流れを表しています。上から下へ読み進めてください。</p><div aria-label="図 5：フローチャート" class="mermaid-diagram" id="diagram-5" role="img" tabindex="0"><svg id="mmd-5" width="1101.74609375" xmlns="http://www.w3.org/2000/svg" class="flowchart" height="1368.328125" viewBox="0 15 1101.74609375 1368.328125" role="graphics-document document" aria-roledescription="flowchart-v2">
 <style>#mmd-5{font-family:"Noto Sans JP","Noto Sans CJK JP",sans-serif;font-size:16px;fill:#e8f0ff;}
 @keyframes edge-animation-frame{from{stroke-dashoffset:0;}
 }
@@ -1823,7 +1823,7 @@ Observer）が Apple の提出ページを引用したものです。いずれ�
 </ul><h3 id="54-正確な日付は未公表">5.4 正確な日付は未公表</h3><p>2027年4月の「何日から」は、Apple が公表していません。Apple Developer Forums では、利用者が「3月時点で Xcode 26
 を使えるか」と質問し、Apple の担当者が「将来の SDK
 要件の正確な日付は、正式な発表前には開示できない」と回答しています<span class="tag tag-official">公式フォーラム</span>。</p><p>そのため、このガイドでは「4月」としか書けません。春休みに慌てないために、2027年2月ごろまでに Xcode 27
-系でのビルドとテストを済ませておくことをおすすめします。あと約4か月あります。</p><h3 id="55-ios-27-sdk-で追加される提出時の注意">5.5 iOS 27 SDK で追加される提出時の注意</h3><p>2026年9月9日の Apple ニュースでは、提出に関する次の準備も案内されています<span class="tag tag-official">公式</span>。</p><div class="table-scroll"><table>
+系でのビルドとテストを済ませておくことをおすすめします。あと約4か月あります。</p><h3 id="55-ios-27-sdk-で追加される提出時の注意">5.5 iOS 27 SDK で追加される提出時の注意</h3><p>2026年9月9日の Apple ニュースでは、提出に関する次の準備も案内されています<span class="tag tag-official">公式</span>。</p><div class="table-scroll" tabindex="0" role="region" aria-labelledby="55-ios-27-sdk-で追加される提出時の注意"><table>
 <thead>
 <tr class="header">
 <th>項目</th>
@@ -1851,7 +1851,7 @@ Observer）が Apple の提出ページを引用したものです。いずれ�
 更新告知（ニュース）では「2027年4月以降に提出されるすべてのアプリおよびゲーム」に適用されるとしています<span class="tag tag-official">公式</span>。この2026年10月の更新告知は、iOS
 27.0 SDK でビルドしたアプリに対する免除規定を設けるものではないため、2027年4月以降の提出に向けて iPhone Duo
 向けスクリーンショットを準備してください。</p><h3 id="56-ios-27-sdk-でビルドしたアプリに必要な追加の条件">5.6 iOS 27 SDK でビルドしたアプリに必要な追加の条件</h3><p>iOS 27 SDK のリリースノートには、「最新 SDK
-でビルドしたアプリ」に影響する条件が書かれています<span class="tag tag-official">公式</span>。次の2つは、提出の拒否や起動失敗に直結するため、先に知っておいてください。</p><div class="table-scroll"><table>
+でビルドしたアプリ」に影響する条件が書かれています<span class="tag tag-official">公式</span>。次の2つは、提出の拒否や起動失敗に直結するため、先に知っておいてください。</p><div class="table-scroll" tabindex="0" role="region" aria-labelledby="56-ios-27-sdk-でビルドしたアプリに必要な追加の条件"><table>
 <thead>
 <tr class="header">
 <th>条件</th>
@@ -1878,7 +1878,7 @@ Observer）が Apple の提出ページを引用したものです。いずれ�
 <li><strong class="term">シーンベースのライフサイクル</strong>：iPad の複数ウィンドウなどに対応した、UIKit の新しいアプリ起動の仕組み</li>
 <li><strong class="term">Rosetta</strong>：Intel 向けアプリを Apple シリコンの Mac で動かす変換の仕組み</li>
 </ul></div></section><section class="chapter"><h2 id="6-step-4ios-27-sdk-の新機能ツアー">6. Step 4：iOS 27 SDK の新機能ツアー</h2><div class="callout callout-lead"><div class="callout-title">💡 この章でやること</div><p>この章では、iOS 27 SDK
-の新機能を「初学者が最初に知っておくべき順」に紹介します。全部を一度に覚える必要はありません。どこに何があるかを把握するための地図として読んでください。</p></div><h3 id="61-なぜ全体の地図が先なのか">6.1 なぜ全体の地図が先なのか</h3><p>新機能は数百あり、全部を追うと時間が足りません。「自分のアプリに関係がある領域はどこか」を先に見つけると、読む範囲を絞れます。</p><h3 id="62-新機能の地図">6.2 新機能の地図</h3><p>この図は、iOS 27 SDK の新機能を5つの領域に分けたものです。中央から外側へ、領域ごとに読んでください。</p><div aria-label="図 6：フローチャート" class="mermaid-diagram" id="diagram-6" role="img"><svg id="mmd-6" width="885.78125" xmlns="http://www.w3.org/2000/svg" class="flowchart" height="1288" viewBox="0 15 885.78125 1288" role="graphics-document document" aria-roledescription="flowchart-v2">
+の新機能を「初学者が最初に知っておくべき順」に紹介します。全部を一度に覚える必要はありません。どこに何があるかを把握するための地図として読んでください。</p></div><h3 id="61-なぜ全体の地図が先なのか">6.1 なぜ全体の地図が先なのか</h3><p>新機能は数百あり、全部を追うと時間が足りません。「自分のアプリに関係がある領域はどこか」を先に見つけると、読む範囲を絞れます。</p><h3 id="62-新機能の地図">6.2 新機能の地図</h3><p>この図は、iOS 27 SDK の新機能を5つの領域に分けたものです。中央から外側へ、領域ごとに読んでください。</p><div aria-label="図 6：フローチャート" class="mermaid-diagram" id="diagram-6" role="img" tabindex="0"><svg id="mmd-6" width="885.78125" xmlns="http://www.w3.org/2000/svg" class="flowchart" height="1288" viewBox="0 15 885.78125 1288" role="graphics-document document" aria-roledescription="flowchart-v2">
 <style>#mmd-6{font-family:"Noto Sans JP","Noto Sans CJK JP",sans-serif;font-size:16px;fill:#e8f0ff;}
 @keyframes edge-animation-frame{from{stroke-dashoffset:0;}
 }
@@ -2176,7 +2176,7 @@ Community</span>。</p><p><strong>iPhone アプリのサイズ変更</strong>：
 ミラーリングや、iPhone Duo の開閉が理由です。Xcode 27 の Live Previews
 にはサイズ変更用のハンドルが付き、画面サイズの変化をその場で試せます<span class="tag tag-official">公式：WWDC26「What's new in SwiftUI」</span>。</p><p><strong>メニューのアイコンが減る</strong>：iPadOS 27 と macOS 27
 のメニューバーでは、項目の画像（シンボル）が原則として非表示になります。残したい場合は、<code>labelStyle(_:)</code> に
-<code>.titleAndIcon</code> を指定します<span class="tag tag-official">公式：iOS 27 リリースノート</span>。</p><h3 id="64-ai-と-siri-連携">6.4 AI と Siri 連携</h3><div class="table-scroll"><table>
+<code>.titleAndIcon</code> を指定します<span class="tag tag-official">公式：iOS 27 リリースノート</span>。</p><h3 id="64-ai-と-siri-連携">6.4 AI と Siri 連携</h3><div class="table-scroll" tabindex="0" role="region" aria-labelledby="64-ai-と-siri-連携"><table>
 <thead>
 <tr class="header">
 <th>フレームワーク</th>
@@ -2237,7 +2237,7 @@ Foundation Models framework」を参照してください。</p><div class="code
 が必要になりました。</li>
 <li>Neural Engine のメモリ使用量が、システムではなくアプリ側の使用量として計上されます。Instruments の Allocations で確認できます。</li>
 </ul><p>Apple Intelligence の機能は、対応する地域・端末でのみ使えます<span class="tag tag-official">公式：Apple
-ニュースルーム</span>。端末内モデルが使えない場合の代替表示を、必ず用意してください。</p><h3 id="65-swiftui-の主な変更">6.5 SwiftUI の主な変更</h3><div class="table-scroll"><table>
+ニュースルーム</span>。端末内モデルが使えない場合の代替表示を、必ず用意してください。</p><h3 id="65-swiftui-の主な変更">6.5 SwiftUI の主な変更</h3><div class="table-scroll" tabindex="0" role="region" aria-labelledby="65-swiftui-の主な変更"><table>
 <thead>
 <tr class="header">
 <th>変更</th>
@@ -2318,7 +2318,7 @@ Foundation Models framework」を参照してください。</p><div class="code
     }
 }</code></pre></div><p>なお、<code>ContentBuilder</code> によるビルド時間の短縮について、Michael Tsai は Xcode 27 ベータ3で自分の Swift
 中心のプロジェクトをビルドし、Xcode 26.6 と比べて約0.3%しか速くならなかったと報告しています<span class="tag tag-dev">開発者：Michael
-Tsai</span>。効果はプロジェクトによって異なるため、自分の環境で計測してから判断してください。</p><h3 id="66-データ配信計測">6.6 データ・配信・計測</h3><div class="table-scroll"><table>
+Tsai</span>。効果はプロジェクトによって異なるため、自分の環境で計測してから判断してください。</p><h3 id="66-データ配信計測">6.6 データ・配信・計測</h3><div class="table-scroll" tabindex="0" role="region" aria-labelledby="66-データ配信計測"><table>
 <thead>
 <tr class="header">
 <th>領域</th>
@@ -2369,7 +2369,7 @@ Resources を含むアップロードが App Store Connect で拒否される</t
 <li><strong class="term">MDM</strong>：企業が従業員の端末をまとめて管理する仕組み</li>
 </ul></div></section><section class="chapter"><h2 id="7-step-5既存アプリを-ios-27-sdk-に移行するチェックリスト">7. Step 5：既存アプリを iOS 27 SDK に移行するチェックリスト</h2><div class="callout callout-lead"><div class="callout-title">💡 この章でやること</div><p>この章では、すでにあるアプリを Xcode 27
 でビルドし直すときに、何を順番に確認すればよいかを示します。この順に進めると、原因の切り分けがしやすくなります。</p></div><h3 id="71-なぜ順序が大事なのか">7.1 なぜ順序が大事なのか</h3><p>SDK
-を上げると、コンパイルエラー、警告、実行時の挙動の変化が一度に出ます。全部を同時に直そうとすると、どの修正が効いたのか分からなくなります。そのため、「ビルドが通る」→「警告を見る」→「動かして確かめる」の順に分けます。</p><h3 id="72-移行の流れ">7.2 移行の流れ</h3><p>この図は、移行作業の判断の流れを表しています。上から下へ読み進めてください。</p><div aria-label="図 7：フローチャート" class="mermaid-diagram" id="diagram-7" role="img"><svg id="mmd-7" width="796.23046875" xmlns="http://www.w3.org/2000/svg" class="flowchart" height="1411.546875" viewBox="0 15 796.23046875 1411.546875" role="graphics-document document" aria-roledescription="flowchart-v2">
+を上げると、コンパイルエラー、警告、実行時の挙動の変化が一度に出ます。全部を同時に直そうとすると、どの修正が効いたのか分からなくなります。そのため、「ビルドが通る」→「警告を見る」→「動かして確かめる」の順に分けます。</p><h3 id="72-移行の流れ">7.2 移行の流れ</h3><p>この図は、移行作業の判断の流れを表しています。上から下へ読み進めてください。</p><div aria-label="図 7：フローチャート" class="mermaid-diagram" id="diagram-7" role="img" tabindex="0"><svg id="mmd-7" width="796.23046875" xmlns="http://www.w3.org/2000/svg" class="flowchart" height="1411.546875" viewBox="0 15 796.23046875 1411.546875" role="graphics-document document" aria-roledescription="flowchart-v2">
 <style>#mmd-7{font-family:"Noto Sans JP","Noto Sans CJK JP",sans-serif;font-size:16px;fill:#e8f0ff;}
 @keyframes edge-animation-frame{from{stroke-dashoffset:0;}
 }
@@ -2649,7 +2649,7 @@ Resources を含むアップロードが App Store Connect で拒否される</t
 </ul></div></section><section class="chapter"><h2 id="8-step-6swift-64-入門">8. Step 6：Swift 6.4 入門</h2><div class="callout callout-lead"><div class="callout-title">💡 この章でやること</div><p>この章では、Xcode 27 に入っている Swift 6.4
 の変更点を、初学者が先に知っておくべき順に紹介します。コードの書き方が少し楽になる変更と、並行処理（同時に複数の仕事を進める仕組み）の安全性が上がる変更が中心です。</p></div><h3 id="81-なぜ-swift-の更新も見るのか">8.1 なぜ Swift の更新も見るのか</h3><p>SDK が「使える部品」を増やすのに対し、Swift の更新は「コードの書き方」を変えます。Swift 6.4 は Xcode 27 に同梱されるため、Xcode
 を上げると自動的に使えます。Kodeco
-の解説では、マクロや厳格な並行処理ほど派手ではないが、日々のコードが書きやすくなる小さな変更が積み重なった版だと評価されています<span class="tag tag-dev">開発者：Kodeco</span>。</p><h3 id="82-変更点の地図">8.2 変更点の地図</h3><p>この図は、Swift 6.4 の主な変更を3つに分けたものです。左から右へ読み進めてください。</p><div aria-label="図 8：フローチャート" class="mermaid-diagram" id="diagram-8" role="img"><svg id="mmd-8" width="730.953125" xmlns="http://www.w3.org/2000/svg" class="flowchart" height="1044" viewBox="0 15 730.953125 1044" role="graphics-document document" aria-roledescription="flowchart-v2">
+の解説では、マクロや厳格な並行処理ほど派手ではないが、日々のコードが書きやすくなる小さな変更が積み重なった版だと評価されています<span class="tag tag-dev">開発者：Kodeco</span>。</p><h3 id="82-変更点の地図">8.2 変更点の地図</h3><p>この図は、Swift 6.4 の主な変更を3つに分けたものです。左から右へ読み進めてください。</p><div aria-label="図 8：フローチャート" class="mermaid-diagram" id="diagram-8" role="img" tabindex="0"><svg id="mmd-8" width="730.953125" xmlns="http://www.w3.org/2000/svg" class="flowchart" height="1044" viewBox="0 15 730.953125 1044" role="graphics-document document" aria-roledescription="flowchart-v2">
 <style>#mmd-8{font-family:"Noto Sans JP","Noto Sans CJK JP",sans-serif;font-size:16px;fill:#e8f0ff;}
 @keyframes edge-animation-frame{from{stroke-dashoffset:0;}
 }
@@ -2947,7 +2947,7 @@ OS 向けの後始末を用意してください）。関数名や型は説明�
 にしない」と明示できます。コードを読む人に意図が伝わり、移行中の警告の整理に役立ちます<span class="tag tag-dev">開発者：Antoine van der Lee（Michael Tsai
 の記事経由）</span>。</p><p><strong>(4) その他</strong></p><p><code>Task</code> の初期化で、throw するタスクの戻り値を無視する書き方をコンパイラが警告する変更（SE-0520）、非同期の <code>Result</code>
 対応（SE-0530）、<code>@Observable</code> の細かな変更通知（SE-0506）も入りました<span class="tag tag-official">公式：swift.org、開発者：Antoine van der Lee（Michael
-Tsai の記事経由）</span>。</p><h3 id="85-ライブラリとツール">8.5 ライブラリとツール</h3><div class="table-scroll"><table>
+Tsai の記事経由）</span>。</p><h3 id="85-ライブラリとツール">8.5 ライブラリとツール</h3><div class="table-scroll" tabindex="0" role="region" aria-labelledby="85-ライブラリとツール"><table>
 <thead>
 <tr class="header">
 <th>変更</th>
@@ -2988,7 +2988,7 @@ Tsai の記事経由）</span>。</p><h3 id="85-ライブラリとツール">8.5
 </tr>
 </tbody>
 </table></div><p>SwiftLee Weekly の #346 では、パッケージの管理者に影響する Swift 6.4 の変更や、Xcode 27.2 beta で追加された新しい CLI
-が取り上げられています。ライブラリを公開している場合は、そちらも確認してください<span class="tag tag-dev">開発者：SwiftLee Weekly</span>。</p><h3 id="86-初学者の優先順位">8.6 初学者の優先順位</h3><div class="table-scroll"><table>
+が取り上げられています。ライブラリを公開している場合は、そちらも確認してください<span class="tag tag-dev">開発者：SwiftLee Weekly</span>。</p><h3 id="86-初学者の優先順位">8.6 初学者の優先順位</h3><div class="table-scroll" tabindex="0" role="region" aria-labelledby="86-初学者の優先順位"><table>
 <thead>
 <tr class="header">
 <th>優先度</th>
@@ -3029,7 +3029,7 @@ Tsai の記事経由）</span>。</p><h3 id="85-ライブラリとツール">8.5
 </ul></div></section><section class="chapter"><h2 id="9-step-7xcode-27-の-ai-エージェントと-device-hub">9. Step 7：Xcode 27 の AI エージェントと Device Hub</h2><div class="callout callout-lead"><div class="callout-title">💡 この章でやること</div><p>この章では、Xcode 27 の目玉である「コーディングエージェント」と、実機とシミュレータをまとめて扱う「Device
 Hub」を紹介します。初学者にとっても、使い方によっては学習の助けになります。</p></div><h3 id="91-コーディングエージェントとは">9.1 コーディングエージェントとは</h3><p>エージェント（＝指示を受けて、自分で手順を考えながらコードの作成や修正を進める AI）が、Xcode の中で動きます。Apple
 は、Anthropic・Google・OpenAI のモデルとエージェントを、開発者の作業に直接組み込めると発表しました<span class="tag tag-official">公式：Apple
-ニュースルーム、2026年6月8日</span>。</p><div class="table-scroll"><table>
+ニュースルーム、2026年6月8日</span>。</p><div class="table-scroll" tabindex="0" role="region" aria-labelledby="91-コーディングエージェントとは"><table>
 <thead>
 <tr class="header">
 <th>機能</th>
@@ -3065,7 +3065,7 @@ new</span></td>
 </tbody>
 </table></div><p>利用できる機能や地域は変わる場合があります。Apple
 の各ページには、機能は地域や言語によって提供状況が異なるという注記があります<span class="tag tag-official">公式</span>。</p><h3 id="92-エージェントとの付き合い方の流れ">9.2 エージェントとの付き合い方の流れ</h3><p>この図は、エージェントに作業を任せるときの安全な進め方を表しています。左から右へ読み進めてください。なお、この進め方はこのガイドの筆者による学習上の提案で、Apple
-の公式手順ではありません。</p><div aria-label="図 9：フローチャート" class="mermaid-diagram" id="diagram-9" role="img"><svg id="mmd-9" width="1599.84375" xmlns="http://www.w3.org/2000/svg" class="flowchart" height="236.51171875" viewBox="0 15 1599.84375 236.51171875" role="graphics-document document" aria-roledescription="flowchart-v2">
+の公式手順ではありません。</p><div aria-label="図 9：フローチャート" class="mermaid-diagram" id="diagram-9" role="img" tabindex="0"><svg id="mmd-9" width="1599.84375" xmlns="http://www.w3.org/2000/svg" class="flowchart" height="236.51171875" viewBox="0 15 1599.84375 236.51171875" role="graphics-document document" aria-roledescription="flowchart-v2">
 <style>#mmd-9{font-family:"Noto Sans JP","Noto Sans CJK JP",sans-serif;font-size:16px;fill:#e8f0ff;}
 @keyframes edge-animation-frame{from{stroke-dashoffset:0;}
 }
@@ -3241,7 +3241,7 @@ new</span></td>
 <li>「テストとプレビューで確認」：Xcode 27 ではエージェント自身も実行できますが、人間も結果を見ます</li>
 <li>「差分を自分で読んで理解」：初学者にとって、変更の内容を読むこと自体が学習になります</li>
 <li>「Git にコミット」：問題が見つかったときに、元に戻せるようにするためです</li>
-</ul><h3 id="93-device-hub">9.3 Device Hub</h3><p>Device Hub は、物理デバイスとシミュレータを1か所で扱う Xcode 27 の新機能です<span class="tag tag-official">公式：Xcode の What's new</span>。</p><div class="table-scroll"><table>
+</ul><h3 id="93-device-hub">9.3 Device Hub</h3><p>Device Hub は、物理デバイスとシミュレータを1か所で扱う Xcode 27 の新機能です<span class="tag tag-official">公式：Xcode の What's new</span>。</p><div class="table-scroll" tabindex="0" role="region" aria-labelledby="93-device-hub"><table>
 <thead>
 <tr class="header">
 <th>できること</th>
@@ -3266,7 +3266,7 @@ new</span></td>
 <td>Xcode 27.1 の Device Hub で iPhone Duo シミュレータを使い、開く・閉じる・回転・折りたたむを試せる</td>
 </tr>
 </tbody>
-</table></div><h3 id="94-そのほかの-xcode-27-の変更">9.4 そのほかの Xcode 27 の変更</h3><div class="table-scroll"><table>
+</table></div><h3 id="94-そのほかの-xcode-27-の変更">9.4 そのほかの Xcode 27 の変更</h3><div class="table-scroll" tabindex="0" role="region" aria-labelledby="94-そのほかの-xcode-27-の変更"><table>
 <thead>
 <tr class="header">
 <th>領域</th>
@@ -3302,7 +3302,7 @@ new</span></td>
 </ul></div></section><section class="chapter"><h2 id="10-step-8iphone-duo折りたたみ-iphoneへの対応">10. Step 8：iPhone Duo（折りたたみ iPhone）への対応</h2><div class="callout callout-lead"><div class="callout-title">💡 この章でやること</div><p>この章では、2026年10月23日に発売された折りたたみ式の iPhone Duo
 に、アプリをどう対応させるかを説明します。内側と外側の2つのディスプレイを持つため、これまでの iPhone とは画面の扱いが変わります。</p></div><h3 id="101-なぜ今対応を考えるのか">10.1 なぜ今、対応を考えるのか</h3><p>iPhone Duo は、iOS 27.1 を搭載して出荷される端末と報じられています<span class="tag tag-news">報道：9to5Mac</span>。iOS 27 SDK
 以降でビルドしたアプリは、サイズ変更に対応します。さらに iOS 27.1 SDK
-でビルドすると、画面全体を使う表示になります<span class="tag tag-official">公式</span>。対応の質で、画面の使われ方が変わります。</p><h3 id="102-sdk-ごとの動作の違い">10.2 SDK ごとの動作の違い</h3><p>この図は、アプリをビルドした SDK によって、iPhone Duo での表示がどう変わるかを表しています。上から下へ読み進めてください。</p><div aria-label="図 10：フローチャート" class="mermaid-diagram" id="diagram-10" role="img"><svg id="mmd-10" width="1104" xmlns="http://www.w3.org/2000/svg" class="flowchart" height="426.0625" viewBox="0 15 1104 426.0625" role="graphics-document document" aria-roledescription="flowchart-v2">
+でビルドすると、画面全体を使う表示になります<span class="tag tag-official">公式</span>。対応の質で、画面の使われ方が変わります。</p><h3 id="102-sdk-ごとの動作の違い">10.2 SDK ごとの動作の違い</h3><p>この図は、アプリをビルドした SDK によって、iPhone Duo での表示がどう変わるかを表しています。上から下へ読み進めてください。</p><div aria-label="図 10：フローチャート" class="mermaid-diagram" id="diagram-10" role="img" tabindex="0"><svg id="mmd-10" width="1104" xmlns="http://www.w3.org/2000/svg" class="flowchart" height="426.0625" viewBox="0 15 1104 426.0625" role="graphics-document document" aria-roledescription="flowchart-v2">
 <style>#mmd-10{font-family:"Noto Sans JP","Noto Sans CJK JP",sans-serif;font-size:16px;fill:#e8f0ff;}
 @keyframes edge-animation-frame{from{stroke-dashoffset:0;}
 }
@@ -3462,7 +3462,7 @@ new</span></td>
 を使います。iOS 26 で導入された同心の角の API が、iPhone Duo の画面形状に合わせて更新されています<span class="tag tag-official">公式</span>。</li>
 <li><strong>iPhone ミラーリングでも確認します。</strong> macOS 27 の iPhone
 ミラーリングで、ウィンドウを極端なサイズまで広げて試します<span class="tag tag-official">公式</span>。</li>
-</ol><h3 id="104-注意点">10.4 注意点</h3><div class="table-scroll"><table>
+</ol><h3 id="104-注意点">10.4 注意点</h3><div class="table-scroll" tabindex="0" role="region" aria-labelledby="104-注意点"><table>
 <thead>
 <tr class="header">
 <th>項目</th>
@@ -3504,7 +3504,7 @@ Fireball</span></td>
 <li><strong class="term">Group Lab</strong>：開発者の質問に Apple の技術者が答えるオンラインの場</li>
 </ul></div></section><section class="chapter"><h2 id="11-step-9はじめてのハンズオン">11. Step 9：はじめてのハンズオン</h2><div class="callout callout-lead"><div class="callout-title">💡 この章でやること</div><p>この章では、ここまでの知識を使い、Xcode 27 で最小のアプリを作って動かします。目的は、「SDK
 のバージョン」「サイズ変更」「<code>@State</code>」を、自分の手で確かめることです。</p></div><h3 id="111-なぜ手を動かすのか">11.1 なぜ手を動かすのか</h3><p>文章だけでは、SDK
-やデプロイメントターゲットの感覚がつかみにくいためです。小さなアプリで、数字が実際にどこに現れるかを見ると、理解が定着します。</p><h3 id="112-作業の流れ">11.2 作業の流れ</h3><p>この図は、ハンズオンの手順を表しています。上から下へ読み進めてください。</p><div aria-label="図 11：フローチャート" class="mermaid-diagram" id="diagram-11" role="img"><svg id="mmd-11" width="332" xmlns="http://www.w3.org/2000/svg" class="flowchart" height="812" viewBox="0 15 332 812" role="graphics-document document" aria-roledescription="flowchart-v2">
+やデプロイメントターゲットの感覚がつかみにくいためです。小さなアプリで、数字が実際にどこに現れるかを見ると、理解が定着します。</p><h3 id="112-作業の流れ">11.2 作業の流れ</h3><p>この図は、ハンズオンの手順を表しています。上から下へ読み進めてください。</p><div aria-label="図 11：フローチャート" class="mermaid-diagram" id="diagram-11" role="img" tabindex="0"><svg id="mmd-11" width="332" xmlns="http://www.w3.org/2000/svg" class="flowchart" height="812" viewBox="0 15 332 812" role="graphics-document document" aria-roledescription="flowchart-v2">
 <style>#mmd-11{font-family:"Noto Sans JP","Noto Sans CJK JP",sans-serif;font-size:16px;fill:#e8f0ff;}
 @keyframes edge-animation-frame{from{stroke-dashoffset:0;}
 }
@@ -3727,7 +3727,7 @@ new in SwiftUI」</span>。</p><p><strong>手順6：利用可否の分岐を追�
 17〜25）にして確認します（すでにこの範囲内であれば変更不要です。iOS 26 以上になっている場合だけこの範囲まで下げ、<code>@Observable</code>
 の前提である iOS 17 未満には下げないでください）。そのうえで iOS 17〜25 のシミュレータと iOS 26
 以降のシミュレータの両方で実行し、<code>#available</code> の両分岐（従来の素材表示と <code>glassCard()</code>）を確かめます（iOS 27
-シミュレータ上で実行するだけでは、デプロイメントターゲットが iOS 26 未満でも <code>glassCard()</code> 側が選ばれます）。</p><p><strong>手順7：Git に保存します。</strong> 動いた状態を記録しておくと、後で実験を戻せます。</p><h3 id="114-理解の確認">11.4 理解の確認</h3><div class="table-scroll"><table>
+シミュレータ上で実行するだけでは、デプロイメントターゲットが iOS 26 未満でも <code>glassCard()</code> 側が選ばれます）。</p><p><strong>手順7：Git に保存します。</strong> 動いた状態を記録しておくと、後で実験を戻せます。</p><h3 id="114-理解の確認">11.4 理解の確認</h3><div class="table-scroll" tabindex="0" role="region" aria-labelledby="114-理解の確認"><table>
 <thead>
 <tr class="header">
 <th>質問</th>
@@ -3977,7 +3977,7 @@ new in SwiftUI」</span>。</p><p><strong>手順6：利用可否の分岐を追�
 <li><strong class="term">一次情報</strong>：情報を出した本人（Apple、swift.org）が直接公開した情報</li>
 <li><strong class="term">二次情報</strong>：他の人が一次情報を引用・要約した情報</li>
 <li><strong class="term">CLI</strong>：コマンドラインインターフェース。文字で操作するツールのこと</li>
-</ul></div></section><section class="chapter"><h2 id="13-よくある質問と学習ロードマップ">13. よくある質問と学習ロードマップ</h2><div class="callout callout-lead"><div class="callout-title">💡 この章でやること</div><p>この章では、初学者がつまずきやすい質問に答え、次に何を学べばよいかの道筋を示します。</p></div><h3 id="131-よくある質問">13.1 よくある質問</h3><div class="table-scroll"><table>
+</ul></div></section><section class="chapter"><h2 id="13-よくある質問と学習ロードマップ">13. よくある質問と学習ロードマップ</h2><div class="callout callout-lead"><div class="callout-title">💡 この章でやること</div><p>この章では、初学者がつまずきやすい質問に答え、次に何を学べばよいかの道筋を示します。</p></div><h3 id="131-よくある質問">13.1 よくある質問</h3><div class="table-scroll" tabindex="0" role="region" aria-labelledby="131-よくある質問"><table>
 <thead>
 <tr class="header">
 <th>質問</th>
@@ -4014,7 +4014,7 @@ new in SwiftUI」</span>。</p><p><strong>手順6：利用可否の分岐を追�
 <td>第12章の Apple 公式 URL から、最新の情報を確認してください</td>
 </tr>
 </tbody>
-</table></div><h3 id="132-学習ロードマップ">13.2 学習ロードマップ</h3><p>この図は、このガイドを読み終えた後の学習の道筋を表しています。左から右へ読み進めてください。</p><div aria-label="図 12：フローチャート" class="mermaid-diagram" id="diagram-12" role="img"><svg id="mmd-12" width="2394.203125" xmlns="http://www.w3.org/2000/svg" class="flowchart" height="190" viewBox="0 15 2394.203125 190" role="graphics-document document" aria-roledescription="flowchart-v2">
+</table></div><h3 id="132-学習ロードマップ">13.2 学習ロードマップ</h3><p>この図は、このガイドを読み終えた後の学習の道筋を表しています。左から右へ読み進めてください。</p><div aria-label="図 12：フローチャート" class="mermaid-diagram" id="diagram-12" role="img" tabindex="0"><svg id="mmd-12" width="2394.203125" xmlns="http://www.w3.org/2000/svg" class="flowchart" height="190" viewBox="0 15 2394.203125 190" role="graphics-document document" aria-roledescription="flowchart-v2">
 <style>#mmd-12{font-family:"Noto Sans JP","Noto Sans CJK JP",sans-serif;font-size:16px;fill:#e8f0ff;}
 @keyframes edge-animation-frame{from{stroke-dashoffset:0;}
 }

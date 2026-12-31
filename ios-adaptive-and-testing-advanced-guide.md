@@ -280,9 +280,22 @@ struct EditorView: View {
 import CoreGraphics
 
 enum Displacement {
+    /// 小数の計算誤差として許す量。「収まるか」「重なるか」の判定と、候補作りで同じ値を使う
+    private static let tolerance: CGFloat = 0.01
+
     /// frame が bounds に収まるかを返す。端に揃えた位置を、小数の計算誤差で「画面外」と判定しないよう、わずかに縮めて比べる
     static func fits(_ frame: CGRect, in bounds: CGRect) -> Bool {
-        bounds.contains(frame.insetBy(dx: 0.01, dy: 0.01))
+        bounds.contains(frame.insetBy(dx: tolerance, dy: tolerance))
+    }
+
+    /// 1つの向きの移動量の候補を作る。0 は「その向きには動かさない」を表す。
+    /// 隙間がボタンよりわずかに狭いと、どちらの端に揃えても反対側で許容量を超え、両端の中間だけが判定を通ることがある。
+    /// この位置を見落とさないよう、差が許容量の2倍（両側の分）以内の2つの端については、中間も加える
+    private static func candidates(aligningTo edges: [CGFloat]) -> [CGFloat] {
+        let midpoints = edges.flatMap { a in
+            edges.filter { $0 > a && $0 - a <= tolerance * 2 }.map { (a + $0) / 2 }
+        }
+        return [0] + edges + midpoints
     }
 
     /// frame が regions のどれかに重なるか bounds に収まらないとき、bounds 内に収まり、どの領域にも重ならない最小の移動量を返す。
@@ -295,24 +308,24 @@ enum Displacement {
             return .zero
         }
 
-        // 領域ごとに、左右と上下へ避ける移動量を集める。0 は「その向きには動かさない」を表す。
+        // 領域ごとに、左右と上下へ避ける移動量を集める。
         // 本のように開くと折り目は縦、ノートPCのように置くと横になるため。
         // 画面の端に揃える移動量も加える。本来の位置がはみ出していると、領域を避けるだけでは画面内に戻せないため
-        let horizontal: [CGFloat] = [0] + regions.flatMap { [$0.minX - frame.maxX, $0.maxX - frame.minX] }
-            + [bounds.minX - frame.minX, bounds.maxX - frame.maxX]
-        let vertical: [CGFloat] = [0] + regions.flatMap { [$0.minY - frame.maxY, $0.maxY - frame.minY] }
-            + [bounds.minY - frame.minY, bounds.maxY - frame.maxY]
+        let horizontal = candidates(aligningTo: regions.flatMap { [$0.minX - frame.maxX, $0.maxX - frame.minX] }
+            + [bounds.minX - frame.minX, bounds.maxX - frame.maxX])
+        let vertical = candidates(aligningTo: regions.flatMap { [$0.minY - frame.maxY, $0.maxY - frame.minY] }
+            + [bounds.minY - frame.minY, bounds.maxY - frame.maxY])
         // 左右だけ、上下だけでは避けられない配置もあるため、両方を組み合わせた斜めの移動も候補にする
-        let candidates = vertical.flatMap { dy in
+        let shifts = vertical.flatMap { dy in
             horizontal.map { dx in CGSize(width: dx, height: dy) }
         }
 
-        return candidates
+        return shifts
             // 画面外へ出る候補と、別の領域に重なる候補を捨てる。押せないボタンを作らないため
             .filter { shift in
                 let moved = frame.offsetBy(dx: shift.width, dy: shift.height)
                 // 領域の端に接するだけの位置を、小数の計算誤差で重なりと判定しないよう、わずかに縮める
-                let inner = moved.insetBy(dx: 0.01, dy: 0.01)
+                let inner = moved.insetBy(dx: tolerance, dy: tolerance)
                 return fits(moved, in: bounds) && !regions.contains { inner.intersects($0) }
             }
             // 移動距離が最小の候補を選ぶ。大きく動く操作部品は見失われやすいため
@@ -662,6 +675,16 @@ struct DisplacementTests {
         let fold = CGRect(x: 430, y: 0, width: 40, height: 600)
         let button = CGRect(x: 10, y: 10, width: 60, height: 44)
         #expect(Displacement.offset(for: button, avoiding: [fold], in: bounds) == .zero)
+    }
+
+    @Test("隙間がわずかに狭くても、許容量に収まる中間の位置を見つける")
+    func toleratedGap() {
+        // 隙間は59.985。どちらの端に揃えても反対側へ0.015重なるが、中間なら両側とも0.0075で、許容量の0.01に収まる
+        let left = CGRect(x: 0, y: 0, width: 400, height: 600)
+        let right = CGRect(x: 459.985, y: 0, width: 440.015, height: 600)
+        let button = CGRect(x: 380, y: 500, width: 60, height: 44)
+        let shift = Displacement.offset(for: button, avoiding: [left, right], in: bounds)
+        #expect(shift != nil)
     }
 
     @Test("避けられる場所がなければ nil を返す")

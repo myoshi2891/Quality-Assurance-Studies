@@ -222,10 +222,12 @@ struct ProfileView: View {
 /// 使える幅から列数を決める
 func columnCount(for width: CGFloat, minItemWidth: CGFloat = 160) -> Int {
     // 最初のレイアウトで幅が0になることがあるため、最低1列を保証する
-    // 最小幅も確かめる。0や非数で割ると結果が無限大や非数になり、Intへの変換で異常終了するため
+    // 最小幅も確かめる。0以下や非数では、列数を計算できないため
     guard width.isFinite, width > 0,
           minItemWidth.isFinite, minItemWidth > 0 else { return 1 }
-    return max(1, Int(width / minItemWidth))
+    // 最小幅が極端に小さいと、割った結果が無限大になったりIntの範囲を超えたりし、Int(...)では異常終了する
+    // Int(exactly:)は、変換できない値ならnilを返す。小数もnilになるため、先に切り捨てる
+    return max(1, Int(exactly: (width / minItemWidth).rounded(.down)) ?? 1)
 }
 ```
 
@@ -534,6 +536,12 @@ import Testing
 ])
 func columns(width: Double, expected: Int) {
     #expect(columnCount(for: width) == expected)
+}
+
+@Test("列数をIntで表せなければ1列にする")
+func unrepresentableColumns() {
+    #expect(columnCount(for: .greatestFiniteMagnitude) == 1)                    // Intの範囲を超える
+    #expect(columnCount(for: 320, minItemWidth: .leastNonzeroMagnitude) == 1)   // 割った結果が無限大になる
 }
 ```
 
