@@ -341,8 +341,12 @@ class RestoreKeyRepository(
     suspend fun signIn(
         authenticate: suspend (deviceKeyIds: List<String>) -> SignInResult,
     ): SignInOutcome = lock.withLock {
-        // 途中で終わったログアウトを先に済ませる。後で再開すると、新しいセッションまで消してしまうため
-        if (signingOut.exists()) signOutLocked()
+        // 途中で終わったログアウトや、順番待ちの間に始まったログアウトがあれば、それだけを済ませて、ログインは中断する
+        // 続けてログインすると、signingOut は消えているので、待っている signOut() が動く前に終了したときに新しいセッションが残る
+        if (signingOut.exists()) {
+            signOutLocked()
+            return@withLock SignInOutcome.Cancelled
+        }
         val records = keyRecords.all()
         // 旧端末から届いた鍵（restored = true）は旧端末も使っているため、サーバー失効の対象に含めない
         val revocableKeys = records.filterNot { it.restored }
@@ -553,7 +557,7 @@ class RestoreKeyRepository(
 
 `signOut()` は、画面遷移でキャンセルされないアプリ全体のスコープから呼びます [S5]。セッションの削除も `signOut()` に任せ、別の場所で先に消さないでください。手動ログインは、`signOut()` が終わってから始めます。途中でプロセスが終了すると `signingOut` が残るので、次の起動で `resumeSignOut()` を呼び、続きを済ませます（4.7 を参照）。
 
-手動ログインは、`signIn()` を通して実行し、セッションもここで保存します。`signIn()` は、認証要求を送る前に `pendingClear` を永続化してから、`KeyRecordStore` に残るこの端末固有の `keyId` 一覧（旧端末と共有する `restored = true` の鍵を除く）をログイン要求へ渡し、サーバー側で新しいセッションの発行と同一トランザクション内に他アカウントの鍵を即時失効します。`pendingClear` の記録に失敗した場合は認証要求を送らずに中止するため、応答の喪失・プロセス終了・記録失敗のいずれが起きても、古いセッションや鍵の目印を `ensureKey()` が信用することはありません。別の失効 API をログイン前に呼ぶ方式では失効通信の失敗でログイン自体が失敗しますが、ログイン要求へ統合すれば、B のセッションが確定した時点で A の端末固有のサーバー鍵はすでに拒否されます。そのため、セッション保存の直後・`ensureKey()` の実行前にアプリが終了し、そのまま端末移行しても、A の端末固有の鍵では復元されません。一方、旧端末から届いた共有鍵（`restored = true`）は、旧端末も使っているためサーバーで失効せず、この端末の鍵だけを削除します。削除に失敗しても `pendingClear` が残るため、この端末では A を復元しません。ただし、`pendingClear` は移行先へ引き継がれないので、この端末から移行した新端末で A が復元されることは防げません（残るリスクは後述します）。別の場所で直接セッションを保存すると、`pendingClear` もサーバー失効も漏れます。`signIn()` が `SignInOutcome.Cancelled` を返した場合（応答待ち中にログアウトが始まった場合）や例外を投げた場合、セッションは保存されていません。ログイン済みとして進まず、中断または失敗として扱い、やり直せるようにしてください。
+手動ログインは、`signIn()` を通して実行し、セッションもここで保存します。`signIn()` は、認証要求を送る前に `pendingClear` を永続化してから、`KeyRecordStore` に残るこの端末固有の `keyId` 一覧（旧端末と共有する `restored = true` の鍵を除く）をログイン要求へ渡し、サーバー側で新しいセッションの発行と同一トランザクション内に他アカウントの鍵を即時失効します。`pendingClear` の記録に失敗した場合は認証要求を送らずに中止するため、応答の喪失・プロセス終了・記録失敗のいずれが起きても、古いセッションや鍵の目印を `ensureKey()` が信用することはありません。別の失効 API をログイン前に呼ぶ方式では失効通信の失敗でログイン自体が失敗しますが、ログイン要求へ統合すれば、B のセッションが確定した時点で A の端末固有のサーバー鍵はすでに拒否されます。そのため、セッション保存の直後・`ensureKey()` の実行前にアプリが終了し、そのまま端末移行しても、A の端末固有の鍵では復元されません。一方、旧端末から届いた共有鍵（`restored = true`）は、旧端末も使っているためサーバーで失効せず、この端末の鍵だけを削除します。削除に失敗しても `pendingClear` が残るため、この端末では A を復元しません。ただし、`pendingClear` は移行先へ引き継がれないので、この端末から移行した新端末で A が復元されることは防げません（残るリスクは後述します）。別の場所で直接セッションを保存すると、`pendingClear` もサーバー失効も漏れます。`signIn()` が `SignInOutcome.Cancelled` を返した場合（終わっていないログアウトを先に済ませた場合と、応答待ち中にログアウトが始まった場合）や例外を投げた場合、セッションは保存されていません。ログイン済みとして進まず、中断または失敗として扱い、やり直せるようにしてください。
 
 起動画面の `restore()` は未ログインのときだけ動くため、その画面のボタンからログアウトが始まることはありません。重なり得るのは、次の経路です。
 
@@ -1046,6 +1050,7 @@ class FakeServer(
         VerifyResult.SignedIn("session-a", KeyRecord("user-a", "key-old", restored = true)),
 ) : RestoreServer {
     var responseLost = false  // 登録は済んだのに、応答が届かない状況を再現する
+    var sessionAccountId = "user-a"  // ログイン中のセッションの持ち主。本物のサーバーと同じく、鍵の持ち主はここから決める
     val registeredKeys = mutableListOf<String>()
     val registeredOwners = mutableMapOf<String, String>()
     val revokedKeys = mutableListOf<String>()
@@ -1054,11 +1059,13 @@ class FakeServer(
         registerGate?.await()
         if (registerFails) throw IOException("register failed")
         registeredKeys += keyId
+        registeredOwners[keyId] = sessionAccountId
         if (responseLost) throw IOException("response lost")
     }
     fun signIn(accountId: String, session: String, deviceKeyIds: List<String>): SignInResult {
         // 新しいセッションの発行と同一トランザクションで、他アカウントの鍵（未登録を含む）を即時失効する
         revokedKeys += deviceKeyIds.filter { registeredOwners[it] != accountId }
+        sessionAccountId = accountId
         return SignInResult(accountId, session)
     }
     override suspend fun revoke(keyIds: List<String>) {
@@ -1230,6 +1237,7 @@ class RestoreKeyRepositoryTest {
         repo(s = server).ensureKey("user-a")  // 次の起動で作り直しても、結果が分からない鍵の記録は残る
         val keysOfA = server.registeredKeys.toList()
         assertEquals(2, keysOfA.size)
+        server.sessionAccountId = "user-b"
         repo(s = server).ensureKey("user-b")
         assertEquals(keysOfA, server.revokedKeys)
     }
@@ -1246,6 +1254,7 @@ class RestoreKeyRepositoryTest {
         val server = FakeServer()
         repo(s = server).restore()
         repo(s = server).ensureKey("user-a")
+        server.sessionAccountId = "user-b"
         repo(s = server).ensureKey("user-b")
         assertFalse("key-old" in server.revokedKeys)  // 失効すると、旧端末から次の移行ができない
     }
@@ -1288,10 +1297,33 @@ class RestoreKeyRepositoryTest {
         assertFalse(synced.exists() || signingOut.exists())
     }
 
+    @Test fun `ログインの順番待ち中に始まったログアウトが途中で終了してもセッションを残さない`() = runTest {
+        sessions.current = "session-a"
+        val gate = CompletableDeferred<Unit>()
+        val ensuring = launch { repo(s = FakeServer(registerGate = gate)).ensureKey("user-a") }
+        runCurrent()  // 登録の応答待ちまで進める
+        var authCalls = 0
+        val authenticate: suspend (List<String>) -> SignInResult = {
+            authCalls++
+            SignInResult("user-b", "session-b")
+        }
+        val signingIn = async { repo().signIn(authenticate) }  // ロックの順番を待つ
+        runCurrent()
+        val interrupted = launch { repo().signOut() }
+        runCurrent()
+        interrupted.cancel()  // ロックを得る前にログアウトが終了した状況を再現する
+        gate.complete(Unit)
+        ensuring.join()
+        assertEquals(SignInOutcome.Cancelled, signingIn.await())
+        assertEquals(0, authCalls)  // 認証要求も送らない
+        assertNull(sessions.current)
+        // ログアウトは済んでいるので、もう一度操作すればログインできる
+        assertEquals(SignInOutcome.SignedIn(SignInResult("user-b", "session-b")), repo().signIn(authenticate))
+    }
+
     @Test fun `別アカウントの手動ログイン直後に終了しても前の鍵で復元しない`() = runTest {
         val server = FakeServer()
         repo(s = server).ensureKey("user-a")
-        server.registeredKeys.forEach { server.registeredOwners[it] = "user-a" }
         // 移行先には A の鍵が届く。失効前なら復元できることを先に確かめ、最後の拒否が失効によるものだと分かるようにする
         server.result = VerifyResult.SignedIn(
             "session-a", KeyRecord("user-a", server.registeredKeys.single(), restored = true),
@@ -1347,7 +1379,6 @@ class RestoreKeyRepositoryTest {
     @Test fun `ログイン応答が失われても古い鍵の目印を信用せず作り直す`() = runTest {
         val server = FakeServer()
         repo(s = server).ensureKey("user-a")
-        server.registeredKeys.forEach { server.registeredOwners[it] = "user-a" }
         sessions.current = "session-a"
         assertFailsWith<IOException> {
             repo(s = server).signIn { ids ->
