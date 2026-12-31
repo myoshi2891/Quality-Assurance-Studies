@@ -175,7 +175,7 @@ flowchart TD
 
 `keyboard`、`keyboardHidden`、`navigation`、`touchscreen`、`colorMode`、`uiMode`（デスク接続の切り替えのみの場合）
 
-再起動してリソースを読み直す前提のコードは、`android:recreateOnConfigChanges` で明示的に指定する必要があります。画面サイズや向きの変更はこの一覧に含まれないため、状態保持の対策は引き続き必要です。
+再起動してリソースを読み直す前提のコードは、`android:recreateOnConfigChanges` で明示的に指定する必要があります。ただし、デスク接続の切り替え（`uiMode`）を同属性で再起動対象にオプトインできるかについては、Android 17 のリリースノートと `android:recreateOnConfigChanges` の属性リファレンスで記述が食い違っています。公式資料どうしの記述が一致するまでは確定した仕様とみなさず、`uiMode` を追加する前に対象 SDK で実際に受け付けられる値を確認してください。なお、画面サイズや向きの変更はこの一覧に含まれないため、状態保持の対策は引き続き必要です。
 
 ### 3.3 Android 18 Beta 1（2026年12月公開）[S6]
 

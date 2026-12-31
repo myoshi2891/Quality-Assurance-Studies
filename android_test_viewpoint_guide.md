@@ -515,7 +515,7 @@ class NoteEditorRestoreTest {
 
 ### 9-3. データ移行テスト
 
-旧版のデータを失うと取り返しがつかないため、優先度は「高」です。次はRoom 2系の書き方です。Room 3系はAPIが異なります [17]。
+旧版のデータを失うと取り返しがつかないため、優先度は「高」です。次の `MigrationTestHelper` コンストラクタは Room 2.4.0 以降が必要で、Room 2.0〜2.3 とは互換性がありません。Room 3系もAPIが異なります [17]。
 
 ```kotlin
 import androidx.room.testing.MigrationTestHelper

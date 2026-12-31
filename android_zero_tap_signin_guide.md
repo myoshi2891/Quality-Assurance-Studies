@@ -267,6 +267,11 @@ sealed interface VerifyResult {
 
 data class SignInResult(val accountId: String, val session: String)
 
+sealed interface SignInOutcome {
+    data class SignedIn(val result: SignInResult) : SignInOutcome
+    data object Cancelled : SignInOutcome
+}
+
 // サーバー通信の抽象。通信失敗は例外、恒久的な拒否は Rejected で区別する
 interface RestoreServer {
     suspend fun creationOptions(): String  // ログイン中のセッションが必要。無ければ例外
@@ -331,10 +336,10 @@ class RestoreKeyRepository(
     suspend fun resumeSignOut() = lock.withLock { if (signingOut.exists()) signOutLocked() }
 
     // 手動ログインに使う。端末に残る keyId 一覧をログイン要求へ渡し、サーバー側で新しいセッションの発行と
-    // 同一トランザクション内に他アカウントの鍵を即時失効する。続けて ensureKey() か dropKey() を呼ぶ
+    // 同一トランザクション内に他アカウントの鍵を即時失効する。SignedIn のときだけ続けて ensureKey() か dropKey() を呼ぶ
     suspend fun signIn(
         authenticate: suspend (deviceKeyIds: List<String>) -> SignInResult,
-    ): SignInResult = lock.withLock {
+    ): SignInOutcome = lock.withLock {
         // 途中で終わったログアウトを先に済ませる。後で再開すると、新しいセッションまで消してしまうため
         if (signingOut.exists()) signOutLocked()
         val records = keyRecords.all()
@@ -346,8 +351,6 @@ class RestoreKeyRepository(
         // 端末の鍵がこのアカウントのものだと分からなければ、保存の前に記録する。保存の直後に終了しても、
         // 前のアカウントの鍵でローカル復元しないため。記録できなければ例外で中止し、セッションを保存しない
         if (records.isEmpty() || otherKeys.isNotEmpty()) pendingClear.set()
-        // ログイン要求の応答待ち中にログアウトが始まっていたら、セッションを保存しない
-        if (!signingOut.exists()) sessions.save(result.session)
         // サーバー側で失効済みの他アカウント記録を片付ける（失敗してもサーバー失効済みで、次回も再整理できる）
         if (otherKeys.isNotEmpty()) {
             try {
@@ -358,7 +361,10 @@ class RestoreKeyRepository(
                 // 次のログイン済み起動の ensureKey() / dropKey() で再整理する
             }
         }
-        result
+        // ログイン要求の応答待ち中にログアウトが始まっていたら、セッションを保存せず中断として返す
+        if (signingOut.exists()) return@withLock SignInOutcome.Cancelled
+        sessions.save(result.session)
+        SignInOutcome.SignedIn(result)
     }
 
     private suspend fun ensureKeyLocked(accountId: String) {
@@ -502,7 +508,7 @@ class RestoreKeyRepository(
 
 `signOut()` は、画面遷移でキャンセルされないアプリ全体のスコープから呼びます [S5]。セッションの削除も `signOut()` に任せ、別の場所で先に消さないでください。手動ログインは、`signOut()` が終わってから始めます。途中でプロセスが終了すると `signingOut` が残るので、次の起動で `resumeSignOut()` を呼び、続きを済ませます（4.7 を参照）。
 
-手動ログインは、`signIn()` を通して実行し、セッションもここで保存します。`signIn()` は `KeyRecordStore` に残る `keyId` 一覧をログイン要求へ渡し、サーバー側で新しいセッションの発行と同一トランザクション内に他アカウントの復元キーを即時失効します。別の失効 API をログイン前に呼ぶ方式では失効通信の失敗でログイン自体が失敗しますが、ログイン要求へ統合すれば、B のセッションが確定した時点で A のサーバー鍵はすでに拒否されます。そのため、セッション保存の直後・`ensureKey()` の実行前にアプリが終了し、そのまま端末移行しても A は復元されません。別の場所で直接セッションを保存すると、`pendingClear` もサーバー失効も漏れます。`signIn()` が例外を投げた場合、セッションは保存されていません。ログインの失敗として扱い、やり直せるようにしてください。
+手動ログインは、`signIn()` を通して実行し、セッションもここで保存します。`signIn()` は `KeyRecordStore` に残る `keyId` 一覧をログイン要求へ渡し、サーバー側で新しいセッションの発行と同一トランザクション内に他アカウントの復元キーを即時失効します。別の失効 API をログイン前に呼ぶ方式では失効通信の失敗でログイン自体が失敗しますが、ログイン要求へ統合すれば、B のセッションが確定した時点で A のサーバー鍵はすでに拒否されます。そのため、セッション保存の直後・`ensureKey()` の実行前にアプリが終了し、そのまま端末移行しても A は復元されません。別の場所で直接セッションを保存すると、`pendingClear` もサーバー失効も漏れます。`signIn()` が `SignInOutcome.Cancelled` を返した場合（応答待ち中にログアウトが始まった場合）や例外を投げた場合、セッションは保存されていません。ログイン済みとして進まず、中断または失敗として扱い、やり直せるようにしてください。
 
 起動画面の `restore()` は未ログインのときだけ動くため、その画面のボタンからログアウトが始まることはありません。重なり得るのは、次の経路です。
 
@@ -1207,10 +1213,29 @@ class RestoreKeyRepositoryTest {
         repo(s = server).ensureKey("user-a")
         server.registeredKeys.forEach { server.registeredOwners[it] = "user-a" }
         // B のログイン要求に A の keyId が渡り、セッション確定と同時にサーバーで失効される（ensureKey は呼ばれない）
-        repo(s = server).signIn { ids -> server.signIn("user-b", "session-b", ids) }
+        val outcome = repo(s = server).signIn { ids -> server.signIn("user-b", "session-b", ids) }
+        assertEquals(SignInOutcome.SignedIn(SignInResult("user-b", "session-b")), outcome)
         assertEquals(server.registeredKeys, server.revokedKeys)  // そのまま移行しても A の鍵はサーバーで拒否される
         sessions.clear()  // その後、B のセッションだけが失われる
         assertEquals(RestoreOutcome.NO_KEY, repo(s = server).restore())
+        assertNull(sessions.current)
+    }
+
+    @Test fun `ログイン要求の応答待ち中に始まったログアウトではセッションを保存せず中断を返す`() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        val signingIn = async {
+            repo().signIn {
+                gate.await()
+                SignInResult("user-b", "session-b")
+            }
+        }
+        runCurrent()  // authenticate() の応答待ちまで進める
+        val signingOutJob = launch { repo().signOut() }
+        runCurrent()
+        gate.complete(Unit)  // ログアウトが始まった後に、ログイン応答が届く
+        assertEquals(SignInOutcome.Cancelled, signingIn.await())
+        signingOutJob.join()
+        assertEquals(0, sessions.saveCalls)
         assertNull(sessions.current)
     }
 
