@@ -310,17 +310,21 @@ if (0 != applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) {
 
 ### 5-3. iOSの接続
 
-iOS 16.4以降では、`isInspectable` の初期値が `false` のため、開発者が許可する必要があります `[S2]`。
+iOS 16.4以降のSDKでビルドしたアプリでは、`isInspectable` の初期値が `false` のため、開発者が明示的に許可する必要があります `[S2]`。
 
 ```swift
 #if DEBUG
-// iOS 16.4より前にはこの設定がないため、版を確認してから使う
+// iOS 16.4以降で追加された設定のため、版を確認してから有効にする
+// 注意: iOS 16.4以降のSDKでビルドしたアプリを iOS 16.3以前で動かすと、この分岐が飛ばされ、
+// 以下の手順ではWebViewをSafari Webインスペクタから検査できない
 if #available(iOS 16.4, *) {
     // 開発用ビルドだけ検査を許可し、公開版への混入を防ぐ
     webView.isInspectable = true
 }
 #endif
 ```
+
+iOS 16.4以降のSDKにリンクしたアプリを iOS 16.3以前の端末で実行した場合、上の `#available` 分岐は実行されず、Safari Webインスペクタによる以下の手順ではWebViewを検査できません。WebViewの中身をSafari Webインスペクタで調べるテストは **iOS 16.4以降の実機またはシミュレーター** で行ってください。iOS 16.3以前固有の不具合を調査する必要がある場合は、通信の確認にはプロキシツール（Charles や Proxyman など）を、JavaScript・Bridge・画面遷移の確認にはXcodeコンソールへのNative側ログ出力（`WKScriptMessageHandler` や `WKNavigationDelegate` のログ）を代替手段として用意します。
 
 手順は次のとおりです `[S2]`。
 
