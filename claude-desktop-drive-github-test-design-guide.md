@@ -873,7 +873,12 @@ zip -r test-design-review.zip test-design-review/
 unzip -l test-design-review.zip
 ```
 
-アップロードは「Plugins」画面の「Add」、「Upload plugin」から行えます(表示は環境で異なります)。Claude Codeだけに導入したスキルは、Claudeのアカウント側には反映されません。
+アップロードの入口は、サイドバーの表示によって次のどちらかです(表示は環境で異なります)。
+
+- 「Plugins」がある場合: 「Plugins」、「Add」、「Upload plugin」の順に選ぶ
+- 「Customize」がある場合: 「Customize」、「Skills」、「Add」、「Upload skill」の順に選ぶ
+
+Claude Codeだけに導入したスキルは、Claudeのアカウント側には反映されません。
 
 ---
 

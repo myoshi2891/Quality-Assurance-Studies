@@ -662,7 +662,10 @@ description: 要件や差分からテスト観点を作るときに使う。新�
 - 人の承認なしに状態を「承認」にする
 ```
 
-Chat でも使いたい場合は、Skill を Plugins の画面からアップロードできます。個人プランでは、コード実行とファイル作成の設定が必要です。
+Chat でも使いたい場合は、Skill をアップロードできます。個人プランでは、コード実行とファイル作成の設定が必要です。入口は、サイドバーの表示によって次のどちらかです(表示は環境で異なります)。
+
+- 「Plugins」がある場合: 「Plugins」、「Add」、「Upload plugin」の順に選ぶ
+- 「Customize」がある場合: 「Customize」、「Skills」、「Add」、「Upload skill」の順に選ぶ
 
 アップロードの前に、Skill のフォルダを ZIP にします。ZIP の最上位には、`SKILL.md` ではなくフォルダを置き、フォルダ名は `name` と同じにします([公式の手順](https://claude.com/docs/skills/how-to))。
 
