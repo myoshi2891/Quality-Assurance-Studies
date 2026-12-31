@@ -656,7 +656,7 @@ Android WebViewでは、版によってCSSの `env(safe-area-inset-*)` が正し
 | S10 | Mekka Okereke、Android Developers Blog | Play適応品質要件 | [https://developer.android.com/blog/posts/google-play-adaptive-quality-standards](https://developer.android.com/blog/posts/google-play-adaptive-quality-standards) |
 | S11 | Nathan Guigui、DEV | 2027年要件の解説 | [https://dev.to/nathanguigui/android-17-large-screens-and-foldables-what-google-play-will-require-from-your-app-in-2027-3iig](https://dev.to/nathanguigui/android-17-large-screens-and-foldables-what-google-play-will-require-from-your-app-in-2027-3iig) |
 | S12 | Jen Simmons、WebKit | Safari 27.1とiPhone Duo | [https://webkit.org/blog/18486/webkit-features-for-safari-27-1/](https://webkit.org/blog/18486/webkit-features-for-safari-27-1/) |
-| S13 | Alex Russell | WebViewと標準ブラウザの違い | [https://deploy-preview-32--infrequently.netlify.app/2021/07/hobsons-browser](https://deploy-preview-32--infrequently.netlify.app/2021/07/hobsons-browser) |
+| S13 | Alex Russell | WebViewと標準ブラウザの違い | [https://infrequently.org/2021/07/hobsons-browser/](https://infrequently.org/2021/07/hobsons-browser/) |
 | S14 | W3C | WebViewの課題 | [https://www.w3.org/blog/2022/making-webviews-work-for-the-web/](https://www.w3.org/blog/2022/making-webviews-work-for-the-web/) |
 | S15 | kirupa | WebViewの基礎 | [https://www.kirupa.com/apps/webview.htm](https://www.kirupa.com/apps/webview.htm) |
 | S16 | Ham Vocke、martinfowler.com | テストピラミッド | [https://martinfowler.com/articles/practical-test-pyramid.html](https://martinfowler.com/articles/practical-test-pyramid.html) |
@@ -670,7 +670,6 @@ Android WebViewでは、版によってCSSの `env(safe-area-inset-*)` が正し
 
 - S11、S15、S18、S19、S20は公式資料ではなく、個人やプロジェクトの情報です。重要な判断は公式資料と実機で確認してください。
 - S13、S14は2021年と2022年の資料です。基本的な考え方の根拠として参照しています。
-- S13は、検索で確認できたプレビュー版のURLです。
 
 📖 このセクションで登場した用語
 
