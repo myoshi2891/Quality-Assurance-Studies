@@ -740,11 +740,22 @@ struct FoldStateMarker: View {
         if ProcessInfo.processInfo.arguments.contains("-uiTestFoldState") {
             GeometryReader { proxy in
                 // 折り目は半開きのときだけ有効になる。閉と全開は、画面の幅の区分で見分ける
-                let isFolded = proxy.reservedRegions(kind: .division).contains { $0.isActive }
-                Color.clear
-                    .accessibilityElement()
-                    .accessibilityIdentifier("fold-state")
-                    .accessibilityLabel(isFolded ? "half" : sizeClass == .regular ? "open" : "closed")
+                let activeFold = proxy.reservedRegions(kind: .division).first { $0.isActive }
+                ZStack(alignment: .topLeading) {
+                    Color.clear
+                        .accessibilityElement()
+                        .accessibilityIdentifier("fold-state")
+                        .accessibilityLabel(activeFold != nil ? "half" : sizeClass == .regular ? "open" : "closed")
+                    if let fold = activeFold {
+                        // T04 でボタンの矩形と直接比べられるよう、有効な折り目の位置と寸法も目印として出す
+                        Color.clear
+                            .frame(width: fold.frame.width, height: fold.frame.height)
+                            .offset(x: fold.frame.minX, y: fold.frame.minY)
+                            .accessibilityElement()
+                            .accessibilityIdentifier("active-fold")
+                    }
+                }
+                .allowsHitTesting(false)
             }
         }
     }
@@ -811,8 +822,18 @@ final class DuoPoseUITests: XCTestCase {
         // 幅は変わらないため、折り目が有効になったことを目印で待つ。
         // 待たないと、全開のままの画面を確かめて合格にしてしまう
         XCTAssertTrue(foldState.wait(for: \.label, toEqual: "half", timeout: 15), "半開きにならない")
-        // 存在するだけでは不十分。折り目や画面外で押せない不具合を検出する
-        XCTAssertTrue(app.buttons["saveButton"].isHittable)
+        // T04: isHittable だけでは折り目との重なりを検出できないため、有効な折り目の矩形と直接比べる
+        let saveButton = app.buttons["saveButton"]
+        XCTAssertTrue(saveButton.waitForExistence(timeout: 5))
+        XCTAssertTrue(saveButton.isHittable)
+        let activeFold = app.descendants(matching: .any)["active-fold"]
+        XCTAssertTrue(activeFold.waitForExistence(timeout: 5), "有効な折り目領域が取得できない")
+        XCTAssertFalse(activeFold.frame.isEmpty, "折り目領域の寸法が空")
+        // 端に接するだけの位置を小数の計算誤差で重なりと誤判定しないよう、わずかに縮めて比べる
+        XCTAssertFalse(
+            saveButton.frame.insetBy(dx: 0.01, dy: 0.01).intersects(activeFold.frame),
+            "saveButton が折り目に重なっている: button=\(saveButton.frame), fold=\(activeFold.frame)"
+        )
         XCTAssertEqual(field.value as? String, "draft")
 
         // 失敗調査とレビューのため、画像を結果バンドルに残す
@@ -859,7 +880,9 @@ final class DuoAuditUITests: XCTestCase {
                     return
                 }
                 // テスト用の目印への指摘だけを除く
-                try app.performAccessibilityAudit { $0.element?.identifier == "fold-state" }
+                try app.performAccessibilityAudit {
+                    ["fold-state", "active-fold"].contains($0.element?.identifier ?? "")
+                }
             }
         }
     }
@@ -940,7 +963,8 @@ flowchart TD
 - L1とL2は短時間で終わるため、先に置きます。
 - Duoの起動は時間がかかるため、専用ジョブに分けます。
 - 結果の保存は、失敗した場合にも必ず実行します。
-- **公開リポジトリの self-hosted ランナーでは、フォークからのプルリクエストのコードを実行してはいけません。** 下の例では `unit-snapshot` に `if` 条件を付け、同一リポジトリからの PR に限っています。フォークからのコードをどうしても実行する場合は、認証情報・他ジョブ・社内ネットワークから隔離されたエフェメラル（使い捨て）ランナーを必須とします。`duo-ui` は `needs: unit-snapshot` によりこの条件を引き継ぐため、依存関係を変更する場合に限り `duo-ui` にも同じ `if` 条件を付けてください。
+- **公開リポジトリの self-hosted ランナーでは、フォークからのプルリクエストのコードを実行してはいけません。** 下の例では `unit-snapshot` に `if` 条件を付け、同一リポジトリからの PR に限っています。`duo-ui` は `needs: unit-snapshot` によりこの条件を引き継ぐため、依存関係を変更する場合に限り `duo-ui` にも同じ `if` 条件を付けてください。
+- ただし、スキップされたジョブは GitHub の必須チェック上で合格扱いになるため、`unit-snapshot` と `duo-ui` の両方を `needs` に持ち `if: always()` で必ず実行されるゲートジョブ（`adaptive-tests-gate`）を設け、**両方とも `success` のときだけ成功**させます。ブランチ保護やルールセットでは、このゲートジョブだけを必須チェックに設定します。さらに、フォークからの PR は `pull_request` で実行されるワークフロー定義自体を書き換えられるため、このゲートはフォーク PR から変更できない場所（GitHub Rulesets の必須ワークフローや、デフォルトブランチ側の信頼されたワークフローなど）に定義するか、あるいは認証情報・他ジョブ・社内ネットワークから隔離されたエフェメラル（使い捨て）ランナーでフォーク PR のテストを実行してください。
 
 ```yaml
 name: adaptive-tests
@@ -1025,6 +1049,23 @@ jobs:
         with:
           name: duo-results
           path: Duo.xcresult
+  adaptive-tests-gate:
+    # unit-snapshot と duo-ui のどちらかが失敗またはスキップされた場合も必ず実行し、
+    # 両方が success でなければ失敗させる。必須チェックはこのジョブだけに設定する。
+    # フォークPRから改変されないよう、Rulesets の必須ワークフロー等で定義する
+    if: always()
+    needs: [unit-snapshot, duo-ui]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require both jobs to succeed
+        env:
+          UNIT_RESULT: ${{ needs.unit-snapshot.result }}
+          DUO_RESULT: ${{ needs.duo-ui.result }}
+        run: |
+          if [ "$UNIT_RESULT" != "success" ] || [ "$DUO_RESULT" != "success" ]; then
+            echo "Required jobs did not succeed: unit-snapshot=$UNIT_RESULT, duo-ui=$DUO_RESULT"
+            exit 1
+          fi
 ```
 
 | 不安定さの原因 | 対策 | 根拠 |
@@ -1086,7 +1127,7 @@ jobs:
 | S5 | TN3192: UIRequiresFullScreenからの移行 | <https://developer.apple.com/documentation/technotes/tn3192-migrating-your-app-from-the-deprecated-uirequiresfullscreen-key> |
 | S6 | TN3208: 起動画面の要件 | <https://developer.apple.com/documentation/technotes/tn3208-preparing-your-apps-launch-screen-to-meet-app-store-requirements> |
 | S7 | UIViewReservedRegion | <https://developer.apple.com/documentation/uikit/uiviewreservedregion> |
-| S8 | reservedRegionsOfKind:options: | <https://developer.apple.com/documentation/uikit/uiview/reservedregionsofkind:options>: |
+| S8 | reservedRegionsOfKind:options: | <https://developer.apple.com/documentation/uikit/uiview/reservedregionsofkind:options:> |
 | S9 | スクリーンショット仕様 | <https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications> |
 | S11 | XCUIHinge | <https://developer.apple.com/documentation/xcuiautomation/xcuihinge> |
 | S16 | WWDC23: アクセシビリティ監査 | <https://developer.apple.com/videos/play/wwdc2023/10035/> |

@@ -606,8 +606,16 @@ final class CouponUITests: XCTestCase {
         field.typeText("SAVE2027")
         app.buttons["coupon.applyButton"].tap()
 
-        XCTAssertTrue(
-            app.staticTexts["coupon.appliedLabel"].waitForExistence(timeout: 5))
+        let appliedLabel = app.staticTexts["coupon.appliedLabel"]
+        XCTAssertTrue(appliedLabel.waitForExistence(timeout: 5))
+        // 階層に存在するだけでなく、画面上で見えていることを確かめる。
+        XCTAssertTrue(appliedLabel.isHittable)
+
+        // スタブの初期金額3,000円から500円引かれた表示金額を確かめる。
+        let totalLabel = app.staticTexts["cart.totalAmount"]
+        XCTAssertTrue(totalLabel.waitForExistence(timeout: 5))
+        XCTAssertTrue(totalLabel.isHittable)
+        XCTAssertEqual(totalLabel.label, "¥2,500")
 
         // 適用後の画面を監査する。問題があればテストが失敗する。
         try app.performAccessibilityAudit()
