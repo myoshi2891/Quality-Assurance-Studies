@@ -111,8 +111,12 @@ macOS / Linux / Windows（WSL）の場合 [S2]:
 
 ```bash
 curl -fsSL "https://get.maestro.mobile.dev" | bash
+# 今のターミナルでも maestro を使えるようにする（新しいターミナルを開く場合は不要）
+export PATH="$PATH:$HOME/.maestro/bin"
 maestro --version
 ```
+
+インストーラーはシェルの設定ファイルに `PATH` を追記しますが、実行中のターミナルには反映されません。`maestro: command not found` と表示されたら、上の `export` を実行するか、新しいターミナルを開いてください。
 
 Homebrewを使う場合:
 
@@ -266,7 +270,7 @@ flowchart TD
 
 ### 4-2. textとidは「正規表現・全体一致」
 
-`text` と `id` はどちらも正規表現として扱われ、**要素の文字列全体**に一致する必要があります[S8][S19]。
+`text` と `id` はどちらも正規表現として扱われ、**要素の文字列全体**に一致する必要があります[S8] [S19]。
 
 | やりたいこと | 書き方 |
 | --- | --- |
@@ -762,6 +766,22 @@ jobs:
 | `if: always()` | 失敗時こそ成果物が必要 [S24] |
 | 秘密情報はSecrets | ログやリポジトリへの漏えいを防ぐ |
 
+> **フォークとDependabotのPull Requestに注意**: これらの `pull_request` の実行には、ActionsのSecretsが渡されません[S28]。上の例では `MAESTRO_PASSWORD` が空になり、ログインが必要なFlowは失敗します。同じリポジトリのブランチから人が作成したPull Requestには影響しません。
+
+対処は次のどちらかです。
+
+- フォークとDependabotでは、ログインが不要なFlowだけを、Secretsを使わない別のジョブで実行する
+- Secretsを使うジョブを、次の条件で同じリポジトリのPull Requestに限定する
+
+```yaml
+jobs:
+  android-smoke:
+    # Dependabotのブランチは同じリポジトリにあるため、フォークの判定とは別に除外する
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
+```
+
+Secretsを渡す目的で、トリガーを `pull_request_target` に変えないでください。フォークのコードをビルドや実行すると、信頼できないコードにSecretsと書き込み権限を渡すことになります。
+
 iOSはシミュレーターを使うためmacOSランナーが必要です。
 
 ### 10-3. 並列実行（シャーディング）
@@ -799,7 +819,7 @@ maestro cloud --project-id="YOUR_PROJECT_ID" --app-file=app.apk --flows=.maestro
 
 ### 11-1. assertScreenshot
 
-保存した基準画像と現在の画面を比較します。一致率の既定のしきい値は95%で、`cropOn` により比較範囲を絞れます[S25][S26]。
+保存した基準画像と現在の画面を比較します。一致率の既定のしきい値は95%で、`cropOn` により比較範囲を絞れます[S25] [S26]。
 
 基準画像を作るFlow:
 
@@ -920,7 +940,7 @@ Maestro MCPでログイン画面を調査し、次の条件を満たすFlowを�
 
 ### 12-3. AIアサーション（実験的機能）
 
-`assertWithAI` は自然言語で画面を検証し、`assertNoDefectsWithAI` は文字切れや重なりなどを調べます。どちらも実験的機能で、**`optional` の既定値は `true`** です[S16][S17]。つまり、そのままでは失敗してもFlowは止まりません。
+`assertWithAI` は自然言語で画面を検証し、`assertNoDefectsWithAI` は文字切れや重なりなどを調べます。どちらも実験的機能で、**`optional` の既定値は `true`** です[S16] [S17]。つまり、そのままでは失敗してもFlowは止まりません。
 
 ```yaml
 appId: com.example.app
@@ -1061,3 +1081,4 @@ flowchart TD
 | S25 | 公式 | assertScreenshot | <https://docs.maestro.dev/reference/commands-available/assertscreenshot> |
 | S26 | 公式ブログ | ビジュアルテストの紹介 | <https://maestro.dev/blog/visual-testing> |
 | S27 | 公式 | 変更履歴の2.9.0（ダークモード） | <https://maestro.dev/blog/changelog> |
+| S28 | GitHub公式 | ワークフローを起動するイベント（フォークとDependabotのPull Requestの制限） | <https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows> |
