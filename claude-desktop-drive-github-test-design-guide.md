@@ -412,6 +412,7 @@ BASE=""
 # ブランチ名が空のまま fetch すると既定のブランチと比較してしまうため、空なら取得しない
 [ -n "$TARGET_BRANCH" ] && git fetch "$TARGET_REPO" "$TARGET_BRANCH" && BASE=$(git rev-parse FETCH_HEAD)
 # BASE が空のまま比較すると、エラーにならず差分なしに見える。以降は空なら止まる書き方にする
+# 表示された値は、下の依頼文にも使う
 echo "${BASE:?マージ先を取得できていません}"
 git status --short
 git log --oneline "${BASE:?}..HEAD"
