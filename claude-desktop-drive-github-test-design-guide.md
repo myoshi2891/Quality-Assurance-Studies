@@ -189,27 +189,27 @@ GitHub公式の手順(取得時点)では、Claude DesktopからGitHubのリモ�
 3. Claude Desktopの「Settings」、「Desktop app」、Extensions横の「Manage」の順に開き、「Local MCP servers」の「Edit config」を選びます。古い解説の「Settings、Developer」とは位置が異なることがあります。
 4. 開いた `claude_desktop_config.json` に次を追記します。すでに `mcpServers` がある場合は、その中に `github` の項目だけをカンマ区切りで足し、ほかのサーバーの設定は残します。`mcpServers` を2つ書くと、片方の設定が無視されるおそれがあります。`mcpServers` がない場合は、外側の波かっこの中に `mcpServers` ごと足します。
 
-```json
-{
-  "mcpServers": {
-    "github": {
-      "command": "docker",
-      "args": [
-        "run", "-i", "--rm",
-        "-e", "GITHUB_PERSONAL_ACCESS_TOKEN",
-        "-e", "GITHUB_READ_ONLY",
-        "-e", "GITHUB_TOOLSETS",
-        "ghcr.io/github/github-mcp-server"
-      ],
-      "env": {
-        "GITHUB_PERSONAL_ACCESS_TOKEN": "読み取り専用トークンに置き換える",
-        "GITHUB_READ_ONLY": "1",
-        "GITHUB_TOOLSETS": "repos,issues,pull_requests"
-      }
-    }
-  }
-}
-```
+   ```json
+   {
+     "mcpServers": {
+       "github": {
+         "command": "docker",
+         "args": [
+           "run", "-i", "--rm",
+           "-e", "GITHUB_PERSONAL_ACCESS_TOKEN",
+           "-e", "GITHUB_READ_ONLY",
+           "-e", "GITHUB_TOOLSETS",
+           "ghcr.io/github/github-mcp-server"
+         ],
+         "env": {
+           "GITHUB_PERSONAL_ACCESS_TOKEN": "読み取り専用トークンに置き換える",
+           "GITHUB_READ_ONLY": "1",
+           "GITHUB_TOOLSETS": "repos,issues,pull_requests"
+         }
+       }
+     }
+   }
+   ```
 
 5. Claude Desktopを完全に終了してから起動し直します。
 6. 「+」のコネクタ一覧で有効になっていることを確認します。
@@ -218,17 +218,30 @@ GitHub公式の手順(取得時点)では、Claude DesktopからGitHubのリモ�
 
 ### 6.3 方法C: Codeタブで手元のリポジトリを開く
 
-1. GitHubからリポジトリをクローンします。
+1. GitHub CLI(`gh`)を[公式サイト](https://cli.github.com/)の手順でインストールし、認証します。PRの取り込みと、マージ先の確認(11.1)に使います。
 
-```bash
-git clone https://github.com/your-org/your-repo.git
-cd your-repo
-git switch -c test-design/coupon-limit
-```
+   ```bash
+   # 画面の案内に従ってログインする
+   gh auth login
+   # 認証できたかを確認する
+   gh auth status
+   ```
 
-2. Claude Desktopの「Code」タブを開き、そのフォルダを選びます。
-3. 権限モードは、調査中は **Plan**(変更せずに調べて計画する)を選びます。編集を始めるときは **Manual**(操作ごとに承認)から始めます。ただし、Manualでも `allow` ルールに一致するコマンドは承認なしで実行され、`Bash(python *)` のような広い許可ルールがあると任意のコードが承認なしで実行されるおそれがあります。編集を始める前に、`.claude/settings.json`、`.claude/settings.local.json`、`~/.claude/settings.json` の `allow` 項目を確認し、任意のプログラムを実行できるルールは削除するか `ask` に変更します。
-4. 「Bypass permissions」は使いません。
+2. GitHubからリポジトリをクローンし、調べる変更が入ったブランチに切り替えます。クローンした直後は既定のブランチのままなので、切り替えないと、影響分析(11.1)の差分が空になります。
+
+   ```bash
+   git clone https://github.com/your-org/your-repo.git
+   cd your-repo
+   # 調べる変更が入ったPRに切り替える（123 は対象のPR番号に置き換える）
+   # PRがまだない場合は、git switch で変更のブランチに切り替える
+   gh pr checkout 123
+   # 作業用のブランチは、切り替えた後に作る
+   git switch -c test-design/coupon-limit
+   ```
+
+3. Claude Desktopの「Code」タブを開き、そのフォルダを選びます。
+4. 権限モードは、調査中は **Plan**(変更せずに調べて計画する)を選びます。編集を始めるときは **Manual**(操作ごとに承認)から始めます。ただし、Manualでも `allow` ルールに一致するコマンドは承認なしで実行され、`Bash(python *)` のような広い許可ルールがあると任意のコードが承認なしで実行されるおそれがあります。編集を始める前に、`.claude/settings.json`、`.claude/settings.local.json`、`~/.claude/settings.json` の `allow` 項目を確認し、任意のプログラムを実行できるルールは削除するか `ask` に変更します。
+5. 「Bypass permissions」は使いません。
 
 ---
 
@@ -366,16 +379,22 @@ flowchart TD
 
 ### 11.1 Codeタブで差分を確認する
 
-PRのマージ先ブランチ（`main` や `develop` など）は案件によって異なるため、先にPRの実際のターゲットブランチを確認して `git fetch` します。`origin/<ターゲットブランチ>...HEAD` はコミット済みの変更だけを対象とするため、未コミットの変更（ステージ済み・未ステージ・未追跡ファイル）もあわせて確認するか、`git status` で作業ツリーがきれいな状態であることを確認してから分析します。
+PRのマージ先ブランチ（`main` や `develop` など）は案件によって異なるため、先にPRの実際のマージ先(リポジトリとブランチ)を確認して `git fetch` します。`gh` の準備は6.3の手順1を参照してください。非公開リポジトリの `git fetch` で認証に失敗する場合は、`gh auth setup-git` を実行してからやり直します。`$BASE...HEAD` はコミット済みの変更だけを対象とするため、未コミットの変更（ステージ済み・未ステージ・未追跡ファイル）もあわせて確認するか、`git status` で作業ツリーがきれいな状態であることを確認してから分析します。
 
 ```bash
-# PR の実際のターゲットブランチを確認して取得する（123 は対象の PR 番号に置き換える）
+# PR の実際のマージ先を確認して取得する（123 は対象の PR 番号に置き換える）
+PR_URL=$(gh pr view 123 --json url -q .url)
+TARGET_REPO=${PR_URL%/pull/*}
 TARGET_BRANCH=$(gh pr view 123 --json baseRefName -q .baseRefName)
-git fetch origin "$TARGET_BRANCH"
+# フォークからのPRでは、origin がマージ先とは限らない。マージ先のリポジトリから直接取得する
+git fetch "$TARGET_REPO" "$TARGET_BRANCH"
+# 比較の基準になるコミットを控える。表示された値は、下の依頼文にも使う
+BASE=$(git rev-parse FETCH_HEAD)
+echo "$BASE"
 git status --short
-git log --oneline "origin/$TARGET_BRANCH..HEAD"
-git diff --stat "origin/$TARGET_BRANCH...HEAD"
-git diff "origin/$TARGET_BRANCH...HEAD"
+git log --oneline "$BASE..HEAD"
+git diff --stat "$BASE...HEAD"
+git diff "$BASE...HEAD"
 # 未コミットの実装変更（ステージ済み・未ステージ）も確認する
 git diff --cached
 git diff
@@ -383,7 +402,7 @@ git grep -n "calculate_discount"
 ```
 
 ```markdown
-このブランチと PR のターゲットブランチ（例: origin/<TARGET_BRANCH>）の差分、および未コミットの変更(ステージ済み・未ステージ・未追跡ファイル)について、影響分析をしてください。
+このブランチと PR のマージ先（コミット <BASE の値>）の差分、および未コミットの変更(ステージ済み・未ステージ・未追跡ファイル)について、影響分析をしてください。
 コードは変更しないでください。
 
 | 変更箇所 | 変更内容 | 呼び出し元と利用先 | 影響しうる機能 | 根拠(ファイルと行) | 確信度 |
@@ -968,29 +987,29 @@ flowchart TD
 
 | ID | 発行元 | 内容 | URL |
 |---|---|---|---|
-| S1 | Claudeヘルプセンター | GitHub連携の使い方と取得される情報 | https://support.claude.com/en/articles/10167454-use-the-github-integration |
-| S2 | Claudeヘルプセンター | Google Workspaceコネクタと制限 | https://support.claude.com/en/articles/10166901-use-google-workspace-connectors |
-| S3 | Claudeヘルプセンター | ローカルMCPサーバー | https://support.claude.com/en/articles/10949351 |
-| S4 | GitHub | GitHub MCPサーバーのClaude向け導入手順 | https://github.com/github/github-mcp-server/blob/main/docs/installation-guides/install-claude.md |
-| S5 | Anthropic | Claude Codeのベストプラクティス | https://code.claude.com/docs/ja/best-practices.md |
-| S6 | Anthropic | デスクトップ版のCodeタブ | https://code.claude.com/docs/en/desktop |
-| S7 | ISTQB | CTFLシラバス v4.0.1(テスト技法、保守テスト) | https://www.istqb.org/wp-content/uploads/2024/11/ISTQB_CTFL_Syllabus_v4.0.1.pdf |
+| S1 | Claudeヘルプセンター | GitHub連携の使い方と取得される情報 | <https://support.claude.com/en/articles/10167454-use-the-github-integration> |
+| S2 | Claudeヘルプセンター | Google Workspaceコネクタと制限 | <https://support.claude.com/en/articles/10166901-use-google-workspace-connectors> |
+| S3 | Claudeヘルプセンター | ローカルMCPサーバー | <https://support.claude.com/en/articles/10949351> |
+| S4 | GitHub | GitHub MCPサーバーのClaude向け導入手順 | <https://github.com/github/github-mcp-server/blob/main/docs/installation-guides/install-claude.md> |
+| S5 | Anthropic | Claude Codeのベストプラクティス | <https://code.claude.com/docs/ja/best-practices.md> |
+| S6 | Anthropic | デスクトップ版のCodeタブ | <https://code.claude.com/docs/en/desktop> |
+| S7 | ISTQB | CTFLシラバス v4.0.1(テスト技法、保守テスト) | <https://www.istqb.org/wp-content/uploads/2024/11/ISTQB_CTFL_Syllabus_v4.0.1.pdf> |
 
 **著名な開発者・テスト専門家の発信**
 
 | ID | 著者 | 内容 | URL |
 |---|---|---|---|
-| S8 | Simon Willison | エージェントによる手動テスト | https://simonwillison.net/guides/agentic-engineering-patterns/agentic-manual-testing/ |
-| S9 | Simon Willison | 最初にテストを実行する | https://simonwillison.net/guides/agentic-engineering-patterns/first-run-the-tests |
-| S10 | Simon Willison | 赤緑のTDD | https://simonwillison.net/guides/agentic-engineering-patterns/red-green-tdd/ |
-| S11 | Kent Beck | Augmented Coding(AIとのTDD) | https://newsletter.kentbeck.com/p/augmented-coding-beyond-the-vibes |
-| S12 | Birgitta Böckeler | エージェント内のTDDの実験的評価 | https://martinfowler.com/articles/exploring-gen-ai/tdd-in-the-agent-loop.html |
-| S13 | Addy Osmani | 理解の負債 | https://addyosmani.com/blog/comprehension-debt/ |
-| S14 | Michael Bolton | LLMによるテスト成果物への批判 | https://developsense.com/?p=12302 |
-| S15 | Simon Willison | 情報漏えいを招く3要素 | https://simonwillison.net/2025/jun/16/the-lethal-trifecta/ |
-| S16 | James Bach | Heuristic Test Strategy Model | https://www.satisfice.com/download/heuristic-test-strategy-model |
-| S17 | Cucumber | Example Mapping(Matt Wynne氏考案) | https://cucumber.io/blog/example-mapping-introduction |
-| S18 | Stack Overflow Blog | 振る舞いを記録する回帰テスト | https://stackoverflow.blog/2026/10/22/the-regression-tests-nobody-writes-capturing-how-software-actually-behaves/ |
+| S8 | Simon Willison | エージェントによる手動テスト | <https://simonwillison.net/guides/agentic-engineering-patterns/agentic-manual-testing/> |
+| S9 | Simon Willison | 最初にテストを実行する | <https://simonwillison.net/guides/agentic-engineering-patterns/first-run-the-tests> |
+| S10 | Simon Willison | 赤緑のTDD | <https://simonwillison.net/guides/agentic-engineering-patterns/red-green-tdd/> |
+| S11 | Kent Beck | Augmented Coding(AIとのTDD) | <https://newsletter.kentbeck.com/p/augmented-coding-beyond-the-vibes> |
+| S12 | Birgitta Böckeler | エージェント内のTDDの実験的評価 | <https://martinfowler.com/articles/exploring-gen-ai/tdd-in-the-agent-loop.html> |
+| S13 | Addy Osmani | 理解の負債 | <https://addyosmani.com/blog/comprehension-debt/> |
+| S14 | Michael Bolton | LLMによるテスト成果物への批判 | <https://developsense.com/?p=12302> |
+| S15 | Simon Willison | 情報漏えいを招く3要素 | <https://simonwillison.net/2025/jun/16/the-lethal-trifecta/> |
+| S16 | James Bach | Heuristic Test Strategy Model | <https://www.satisfice.com/download/heuristic-test-strategy-model> |
+| S17 | Cucumber | Example Mapping(Matt Wynne氏考案) | <https://cucumber.io/blog/example-mapping-introduction> |
+| S18 | Stack Overflow Blog | 振る舞いを記録する回帰テスト | <https://stackoverflow.blog/2026/10/22/the-regression-tests-nobody-writes-capturing-how-software-actually-behaves/> |
 
 ### 23.3 本文との対応
 
