@@ -699,7 +699,7 @@
         </style>
     </head>
     <body>
-        <button id="menu">目次</button>
+        <button id="menu" type="button" aria-controls="side" aria-expanded="false">目次</button>
         <nav id="side">
             <ul>
                 <li><a href="#s-1-アダプティブ対応とは">1. アダプティブ対応とは</a></li>
@@ -6143,9 +6143,15 @@
         </main>
         <script>
             const s = document.getElementById('side');
-            document.getElementById('menu').onclick = () => s.classList.toggle('open');
+            const menu = document.getElementById('menu');
+            // 表示と aria-expanded がずれないよう、開閉は必ずここを通す
+            function setOpen(open) {
+                s.classList.toggle('open', open);
+                menu.setAttribute('aria-expanded', String(open));
+            }
+            menu.onclick = () => setOpen(!s.classList.contains('open'));
             const links = [...s.querySelectorAll('a')];
-            links.forEach((a) => a.addEventListener('click', () => s.classList.remove('open')));
+            links.forEach((a) => a.addEventListener('click', () => setOpen(false)));
             const heads = links.map((a) =>
                 document.getElementById(decodeURIComponent(a.hash.slice(1))),
             );
