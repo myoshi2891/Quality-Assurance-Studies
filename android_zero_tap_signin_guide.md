@@ -269,8 +269,16 @@ sealed interface VerifyResult {
 
 data class SignInResult(val accountId: String, val session: String)
 
+sealed interface AuthResult {
+    data class SignedIn(val result: SignInResult) : AuthResult
+    // サーバーが認証を確定的に拒否し、deviceKeyIds の失効も行っていない場合だけ返す。
+    // 通信断・タイムアウト・応答喪失・5xx など拒否を確認できない失敗は例外を投げ、Rejected にしない
+    data object Rejected : AuthResult
+}
+
 sealed interface SignInOutcome {
     data class SignedIn(val result: SignInResult) : SignInOutcome
+    data object Rejected : SignInOutcome
     data object Cancelled : SignInOutcome
 }
 
@@ -283,6 +291,8 @@ interface RestoreServer {
     // 通信などに失敗したら例外を投げる。その間、古い鍵は有効なまま残る
     suspend fun revoke(keyIds: List<String>)
     suspend fun requestOptions(): String
+    // 復元契約: 復元で受け取った鍵は旧端末と共有しているため、旧端末の鍵が使われなくなるまで
+    // restored = true を維持する（verify() と restoreLocked() のどちらがフラグを立てるかに依存しない）
     suspend fun verify(responseJson: String): VerifyResult  // セッションは返すだけで、保存しない
 }
 
@@ -299,6 +309,14 @@ interface SyncMarker {
     fun delete()  // 消せずに残った場合は例外を投げる
 }
 
+// ログアウト要求を世代付きで端末に残す目印。バックアップされない場所に置くことが必須
+interface SignOutMarker {
+    fun isPending(): Boolean
+    fun currentGeneration(): String?
+    fun request(): String  // 新しい要求世代を発行して永続化し、その世代を返す
+    fun clearIfCurrent(generation: String)  // 現在の世代と一致する場合だけ消す。消せずに残った場合は例外を投げる
+}
+
 // この端末で扱い、まだ失効させていない鍵の一覧。登録できたか分からない鍵も残す。バックアップされない場所に置く
 interface KeyRecordStore {
     fun all(): List<KeyRecord>
@@ -313,7 +331,7 @@ class RestoreKeyRepository(
     private val server: RestoreServer,
     private val synced: SyncMarker,        // 鍵の登録が完了した目印
     private val pendingClear: SyncMarker,  // 鍵の削除が終わっていない目印
-    private val signingOut: SyncMarker,    // ログアウトが終わっていない目印
+    private val signingOut: SignOutMarker, // ログアウト要求を世代付きで記録する目印
     private val cloudBacked: SyncMarker,   // 登録済みの鍵がクラウド復元に対応している目印
     private val replacing: SyncMarker,     // 鍵の作成からサーバー登録までが終わっていない目印
     private val keyRecords: KeyRecordStore, // 後で失効できるように残す、鍵の持ち主と識別子
@@ -328,24 +346,26 @@ class RestoreKeyRepository(
     suspend fun dropKey(accountId: String) = lock.withLock { dropKeyLocked(accountId) }
 
     suspend fun signOut() {
-        // ロックを待つ前に記録する。verify() の応答を待っている restore() に、セッションを保存させないため
-        // pendingClear は、先に動いている ensureKey() が消すことがあるため、専用の目印に記録する
-        signingOut.set()
-        lock.withLock { signOutLocked() }
+        // ロックを待つ前に新しい要求世代を永続化する。verify() の応答待ちや実行中の signOutLocked() と重なっても、
+        // 先の完了が後から始まったログアウト要求の目印を消さないようにするため
+        signingOut.request()
+        lock.withLock {
+            if (signingOut.isPending()) signOutLocked()
+        }
     }
 
     // 途中で終わったログアウトの続きを済ませる。起動時に、保存済みのセッションを使う前に呼ぶ
-    suspend fun resumeSignOut() = lock.withLock { if (signingOut.exists()) signOutLocked() }
+    suspend fun resumeSignOut() = lock.withLock { if (signingOut.isPending()) signOutLocked() }
 
     // 手動ログインに使う。端末で作った鍵の keyId 一覧（旧端末と共有する restored 鍵を除く）をログイン要求へ渡し、
     // サーバー側で新しいセッションの発行と同一トランザクション内に他アカウントの鍵を即時失効する。
     // SignedIn のときだけ続けて ensureKey() か dropKey() を呼ぶ
     suspend fun signIn(
-        authenticate: suspend (deviceKeyIds: List<String>) -> SignInResult,
+        authenticate: suspend (deviceKeyIds: List<String>) -> AuthResult,
     ): SignInOutcome = lock.withLock {
         // 途中で終わったログアウトや、順番待ちの間に始まったログアウトがあれば、それだけを済ませて、ログインは中断する
         // 続けてログインすると、signingOut は消えているので、待っている signOut() が動く前に終了したときに新しいセッションが残る
-        if (signingOut.exists()) {
+        if (signingOut.isPending()) {
             signOutLocked()
             return@withLock SignInOutcome.Cancelled
         }
@@ -360,7 +380,23 @@ class RestoreKeyRepository(
         // 別の失効通信をログイン前に挟まない（失効通信の失敗でログイン自体が失敗するのを避けるため）。
         // サーバーは認証したアカウント以外の deviceKeyIds をセッション発行と同時に即時失効するため、
         // セッション保存の直後にプロセスが終了して ensureKey() が走らなくても、移行先で前のアカウントは復元されない
-        val result = authenticate(revocableKeys.map { it.keyId })
+        val result = when (val auth = authenticate(revocableKeys.map { it.keyId })) {
+            is AuthResult.SignedIn -> auth.result
+            AuthResult.Rejected -> {
+                // サーバーが認証を確定的に拒否し、鍵の失効も行っていない場合だけ pendingClear を戻して既存の鍵を保つ。
+                // 通信断や応答喪失など拒否を確認できない失敗は例外を投げ、pendingClear を残したままにする
+                if (!hadPendingClear && !signingOut.isPending()) {
+                    try {
+                        pendingClear.delete()
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        // 消せなくても、次の ensureKey() で安全に作り直される
+                    }
+                }
+                return@withLock if (signingOut.isPending()) SignInOutcome.Cancelled else SignInOutcome.Rejected
+            }
+        }
         val otherKeys = records.filter { it.accountId != result.accountId }
         val otherOwnedKeys = otherKeys.filterNot { it.restored }
         val otherRestoredKeys = otherKeys.filter { it.restored }
@@ -390,7 +426,7 @@ class RestoreKeyRepository(
             }
         }
         // ログイン要求の応答待ち中にログアウトが始まっていたら、セッションを保存せず中断として返す
-        if (signingOut.exists()) return@withLock SignInOutcome.Cancelled
+        if (signingOut.isPending()) return@withLock SignInOutcome.Cancelled
         sessions.save(result.session)
         // 同一アカウントへの再ログインで元々 pendingClear が無ければ、既存の鍵をそのまま使い続けられるよう目印を戻す
         if (!hadPendingClear && records.isNotEmpty() && otherKeys.isEmpty()) {
@@ -406,7 +442,7 @@ class RestoreKeyRepository(
     }
 
     private suspend fun ensureKeyLocked(accountId: String) {
-        if (signingOut.exists()) return  // ログアウトが始まっていたら、鍵を作らない
+        if (signingOut.isPending()) return  // ログアウトが始まっていたら、鍵を作らない
         val otherKeys = keyRecords.all().filter { it.accountId != accountId }
         val otherOwnedKeys = otherKeys.filterNot { it.restored }
         val otherRestoredKeys = otherKeys.filter { it.restored }
@@ -463,7 +499,7 @@ class RestoreKeyRepository(
 
     private suspend fun restoreLocked(): RestoreOutcome {
         // ログアウト直後の鍵で勝手に再ログインしないようにする
-        if (signingOut.exists()) return RestoreOutcome.NO_KEY
+        if (signingOut.isPending()) return RestoreOutcome.NO_KEY
         if (pendingClear.exists()) {
             retryClear()  // ログアウト状態の起動でも削除を再試行する
             return RestoreOutcome.NO_KEY
@@ -473,9 +509,10 @@ class RestoreKeyRepository(
                 ?: return RestoreOutcome.NO_KEY
             when (val verified = server.verify(assertion)) {
                 is VerifyResult.SignedIn -> {
-                    keyRecords.add(verified.restoredKey)
+                    // 復元契約: verify() の返却値にかかわらず、復元で得た鍵は restored = true を維持する
+                    keyRecords.add(verified.restoredKey.copy(restored = true))
                     // 応答を待つ間にログアウトが始まっていたら、受け取ったセッションを保存せずに捨てる
-                    if (signingOut.exists()) return RestoreOutcome.NO_KEY
+                    if (signingOut.isPending()) return RestoreOutcome.NO_KEY
                     sessions.save(verified.session)
                     RestoreOutcome.SIGNED_IN
                 }
@@ -495,6 +532,7 @@ class RestoreKeyRepository(
     }
 
     private suspend fun signOutLocked() {
+        val generation = signingOut.currentGeneration() ?: return
         // 鍵の削除に失敗しても、次の起動で再試行できるよう先に記録する
         pendingClear.set()
         sessions.clear()  // 先に終わった restore() が保存したセッションも消す
@@ -508,8 +546,8 @@ class RestoreKeyRepository(
         // ログアウト単独ではサーバー即時失効を呼ばない（移行中の新端末をログアウト TTL で救うため）
         // keyRecords も残し、後から別アカウントが有効になったときに古い鍵を失効できるようにする
         retryClear()
-        // セッションと認証状態を消した後で消す。鍵の削除に失敗した場合は、pendingClear が記録を引き継ぐ
-        signingOut.delete()
+        // 処理開始時の世代と一致する場合だけ消す。途中で別の signOut() が始まった場合は目印を残す
+        signingOut.clearIfCurrent(generation)
     }
 
     private suspend fun dropKeyLocked(accountId: String) {
@@ -559,7 +597,11 @@ class RestoreKeyRepository(
 
 `signOut()` は、画面遷移でキャンセルされないアプリ全体のスコープから呼びます [S5]。セッションの削除も `signOut()` に任せ、別の場所で先に消さないでください。手動ログインは、`signOut()` が終わってから始めます。途中でプロセスが終了すると `signingOut` が残るので、次の起動で `resumeSignOut()` を呼び、続きを済ませます（4.7 を参照）。
 
-手動ログインは、`signIn()` を通して実行し、セッションもここで保存します。`signIn()` は、認証要求を送る前に `pendingClear` を永続化してから、`KeyRecordStore` に残るこの端末固有の `keyId` 一覧（旧端末と共有する `restored = true` の鍵を除く）をログイン要求へ渡し、サーバー側で新しいセッションの発行と同一トランザクション内に他アカウントの鍵を即時失効します。`pendingClear` の記録に失敗した場合は認証要求を送らずに中止するため、応答の喪失・プロセス終了・記録失敗のいずれが起きても、古いセッションや鍵の目印を `ensureKey()` が信用することはありません。別の失効 API をログイン前に呼ぶ方式では失効通信の失敗でログイン自体が失敗しますが、ログイン要求へ統合すれば、B のセッションが確定した時点で A の端末固有のサーバー鍵はすでに拒否されます。そのため、セッション保存の直後・`ensureKey()` の実行前にアプリが終了し、そのまま端末移行しても、A の端末固有の鍵では復元されません。一方、旧端末から届いた共有鍵（`restored = true`）は、旧端末も使っているためサーバーで失効せず、この端末の鍵だけを削除します。削除に失敗しても `pendingClear` が残るため、この端末では A を復元しません。ただし、`pendingClear` は移行先へ引き継がれないので、この端末から移行した新端末で A が復元されることは防げません（残るリスクは後述します）。別の場所で直接セッションを保存すると、`pendingClear` もサーバー失効も漏れます。`signIn()` が `SignInOutcome.Cancelled` を返した場合（終わっていないログアウトを先に済ませた場合と、応答待ち中にログアウトが始まった場合）や例外を投げた場合、セッションは保存されていません。ログイン済みとして進まず、中断または失敗として扱い、やり直せるようにしてください。
+手動ログインは、`signIn()` を通して実行し、セッションもここで保存します。`signIn()` は、認証要求を送る前に `pendingClear` を永続化してから、`KeyRecordStore` に残るこの端末固有の `keyId` 一覧（旧端末と共有する `restored = true` の鍵を除く）をログイン要求へ渡し、サーバー側で新しいセッションの発行と同一トランザクション内に他アカウントの鍵を即時失効します。`pendingClear` の記録に失敗した場合は認証要求を送らずに中止するため、応答の喪失・プロセス終了・記録失敗のいずれが起きても、古いセッションや鍵の目印を `ensureKey()` が信用することはありません。別の失効 API をログイン前に呼ぶ方式では失効通信の失敗でログイン自体が失敗しますが、ログイン要求へ統合すれば、B のセッションが確定した時点で A の端末固有のサーバー鍵はすでに拒否されます。そのため、セッション保存の直後・`ensureKey()` の実行前にアプリが終了し、そのまま端末移行しても、A の端末固有の鍵では復元されません。一方、旧端末から届いた共有鍵（`restored = true`）は、旧端末も使っているためサーバーで失効せず、この端末の鍵だけを削除します。削除に失敗しても `pendingClear` が残るため、この端末では A を復元しません。ただし、`pendingClear` は移行先へ引き継がれないので、この端末から移行した新端末で A が復元されることは防げません（残るリスクは後述します）。別の場所で直接セッションを保存すると、`pendingClear` もサーバー失効も漏れます。`signIn()` が `SignInOutcome.Cancelled`（終わっていないログアウトを先に済ませた場合と、応答待ち中にログアウトが始まった場合）または `SignInOutcome.Rejected`（サーバーが認証を確定的に拒否した場合）を返したときや、例外を投げたときは、セッションは保存されていません。ログイン済みとして進まず、中断または失敗として扱い、やり直せるようにしてください。`authenticate()` は、サーバーが認証を確定的に拒否し `deviceKeyIds` の失効も行っていないと確認できた場合だけ `AuthResult.Rejected` を返します（この場合、`signIn()` は既存の鍵を保つため `pendingClear` を元に戻します）。通信断・タイムアウト・応答喪失・5xx のように拒否を確認できない失敗では例外を投げ、`pendingClear` を残したままにしてください。
+
+また、復元で受け取った鍵は旧端末と共有しているため、`RestoreServer.verify()` と `restoreLocked()` の契約として、旧端末の鍵が使われなくなるまで `restored = true` を維持します。`restoreLocked()` 側でも `restored = true` を必ず設定して記録するため、`verify()` の実装が既定値の `KeyRecord` を返しても、後続の `signIn()` で旧端末の鍵を誤って失効することはありません。
+
+さらに、`signOut()` が重なって呼ばれた場合に、先の完了が後から始まったログアウト要求の目印を消さないよう、`signingOut` には永続的な要求世代（`SignOutMarker`）を持たせます。実行中の `signOutLocked()` は開始時の世代と一致する場合だけ目印を消すため、途中に別の `signOut()` が重なってプロセスが停止しても、後から順番待ちしていた `signIn()` が目印なしでセッションを残すことを防ぎます。
 
 起動画面の `restore()` は未ログインのときだけ動くため、その画面のボタンからログアウトが始まることはありません。重なり得るのは、次の経路です。
 
@@ -637,6 +679,7 @@ class AndroidCredentialGateway(private val context: Context) : CredentialGateway
 import android.content.Context
 import java.io.File
 import java.io.IOException
+import java.util.UUID
 
 class NoBackupMarker(context: Context, name: String) : SyncMarker {
     // このディレクトリは Auto Backup の対象外
@@ -646,6 +689,33 @@ class NoBackupMarker(context: Context, name: String) : SyncMarker {
     override fun delete() {
         // File.delete() は失敗しても false を返すだけ。最初から無い場合は成功とみなす
         if (!file.delete() && file.exists()) throw IOException("Failed to delete marker: ${file.name}")
+    }
+}
+
+class NoBackupSignOutMarker(context: Context, name: String) : SignOutMarker {
+    private val dir = context.noBackupFilesDir
+    private val file = File(dir, name)
+    override fun isPending(): Boolean = synchronized(fileLock) { file.exists() }
+    override fun currentGeneration(): String? = synchronized(fileLock) {
+        if (file.exists()) file.readText() else null
+    }
+    override fun request(): String = synchronized(fileLock) {
+        val generation = UUID.randomUUID().toString()
+        val tmp = File(dir, "${file.name}.tmp")
+        tmp.writeText(generation)
+        if (!tmp.renameTo(file)) {
+            tmp.delete()
+            throw IOException("Failed to persist sign-out marker: ${file.name}")
+        }
+        generation
+    }
+    override fun clearIfCurrent(generation: String) = synchronized(fileLock) {
+        if (!file.exists() || file.readText() != generation) return
+        if (!file.delete() && file.exists()) throw IOException("Failed to delete marker: ${file.name}")
+    }
+    private companion object {
+        // 同一プロセス内で別インスタンスが作られても、世代の更新と削除を直列化する
+        val fileLock = Any()
     }
 }
 ```
@@ -1022,6 +1092,7 @@ class FakeGateway(
     private val createFails: Boolean = false, // 鍵作成自体の失敗を再現する
     private val clearFails: Boolean = false,  // 削除失敗を再現する
     private val diesAfterCreate: Boolean = false,  // 鍵を上書きした直後の終了を再現する
+    private val clearGate: CompletableDeferred<Unit>? = null,  // 鍵削除を好きな時点まで待たせる
 ) : CredentialGateway {
     val createCalls = mutableListOf<Boolean>()  // 呼び出し順も検証できるようにする
     var clearCalls = 0
@@ -1037,6 +1108,7 @@ class FakeGateway(
     override suspend fun get(requestJson: String): String? = if (hasLocalKey) "assertion" else null
     override suspend fun clearProviderState() = Unit
     override suspend fun clearRestoreKey() {
+        clearGate?.await()
         clearCalls++
         if (clearFails) throw IllegalStateException("clear failed")
         hasLocalKey = false
@@ -1064,11 +1136,11 @@ class FakeServer(
         registeredOwners[keyId] = sessionAccountId
         if (responseLost) throw IOException("response lost")
     }
-    fun signIn(accountId: String, session: String, deviceKeyIds: List<String>): SignInResult {
+    fun signIn(accountId: String, session: String, deviceKeyIds: List<String>): AuthResult {
         // 新しいセッションの発行と同一トランザクションで、他アカウントの鍵（未登録を含む）を即時失効する
         revokedKeys += deviceKeyIds.filter { registeredOwners[it] != accountId }
         sessionAccountId = accountId
-        return SignInResult(accountId, session)
+        return AuthResult.SignedIn(SignInResult(accountId, session))
     }
     override suspend fun revoke(keyIds: List<String>) {
         if (offline) throw IOException("offline")
@@ -1099,6 +1171,19 @@ class FakeMarker(private var present: Boolean = false) : SyncMarker {
     }
 }
 
+class FakeSignOutMarker(private var generation: String? = null) : SignOutMarker {
+    private var seq = 0L
+    var deleteFails = false
+    override fun isPending() = generation != null
+    override fun currentGeneration() = generation
+    override fun request(): String = "gen-${++seq}".also { generation = it }
+    override fun clearIfCurrent(generation: String) {
+        if (this.generation != generation) return
+        if (deleteFails) throw IOException("delete failed")
+        this.generation = null
+    }
+}
+
 class FakeKeyRecordStore : KeyRecordStore {
     var addFails = false  // 空き容量不足などで保存できない状況を再現する
     private val records = mutableListOf<KeyRecord>()
@@ -1121,7 +1206,7 @@ class FakeSessionStore : SessionStore {
 class RestoreKeyRepositoryTest {
     private val synced = FakeMarker()
     private val pending = FakeMarker()
-    private val signingOut = FakeMarker()
+    private val signingOut = FakeSignOutMarker()
     private val cloudBacked = FakeMarker()
     private val replacing = FakeMarker()
     private val keyRecords = FakeKeyRecordStore()
@@ -1132,7 +1217,7 @@ class RestoreKeyRepositoryTest {
 
     // 移行直後の新端末を再現する。鍵だけが届き、バックアップされない目印と鍵の記録は無い
     private fun newDevice(s: RestoreServer, sessions: SessionStore) = RestoreKeyRepository(
-        FakeGateway(), s, FakeMarker(), FakeMarker(), FakeMarker(), FakeMarker(), FakeMarker(), FakeKeyRecordStore(), sessions,
+        FakeGateway(), s, FakeMarker(), FakeMarker(), FakeSignOutMarker(), FakeMarker(), FakeMarker(), FakeKeyRecordStore(), sessions,
     )
 
     @Test fun `暗号化不可ならD2D専用の鍵を作る`() = runTest {
@@ -1293,10 +1378,10 @@ class RestoreKeyRepositoryTest {
         interrupted.cancel()  // ロックを得る前にプロセスが終了した状況を再現する
         gate.complete(Unit)
         ensuring.join()
-        assertTrue(signingOut.exists())  // ensureKey() が完了しても、ログアウトの記録は残る
+        assertTrue(signingOut.isPending())  // ensureKey() が完了しても、ログアウトの記録は残る
         repo().resumeSignOut()  // 次の起動を再現する
         assertNull(sessions.current)
-        assertFalse(synced.exists() || signingOut.exists())
+        assertFalse(synced.exists() || signingOut.isPending())
     }
 
     @Test fun `ログインの順番待ち中に始まったログアウトが途中で終了してもセッションを残さない`() = runTest {
@@ -1305,9 +1390,9 @@ class RestoreKeyRepositoryTest {
         val ensuring = launch { repo(s = FakeServer(registerGate = gate)).ensureKey("user-a") }
         runCurrent()  // 登録の応答待ちまで進める
         var authCalls = 0
-        val authenticate: suspend (List<String>) -> SignInResult = {
+        val authenticate: suspend (List<String>) -> AuthResult = {
             authCalls++
-            SignInResult("user-b", "session-b")
+            AuthResult.SignedIn(SignInResult("user-b", "session-b"))
         }
         val signingIn = async { repo().signIn(authenticate) }  // ロックの順番を待つ
         runCurrent()
@@ -1349,7 +1434,7 @@ class RestoreKeyRepositoryTest {
         val signingIn = async {
             repo().signIn {
                 gate.await()
-                SignInResult("user-b", "session-b")
+                AuthResult.SignedIn(SignInResult("user-b", "session-b"))
             }
         }
         runCurrent()  // authenticate() の応答待ちまで進める
@@ -1406,6 +1491,55 @@ class RestoreKeyRepositoryTest {
         sessions.clear()
         assertEquals(RestoreOutcome.NO_KEY, repo(gateway, server).restore())
         assertNull(sessions.current)
+    }
+
+    @Test fun `認証が確定的に拒否された場合はpendingClearを戻して既存の鍵を保つ`() = runTest {
+        val server = FakeServer()
+        repo(s = server).ensureKey("user-a")
+        val outcome = repo(s = server).signIn { AuthResult.Rejected }
+        assertEquals(SignInOutcome.Rejected, outcome)
+        assertFalse(pending.exists())
+        assertNull(sessions.current)
+        val gateway = FakeGateway()
+        repo(gateway, server).ensureKey("user-a")  // 既存の鍵が保たれているため作り直さない
+        assertEquals(emptyList(), gateway.createCalls)
+    }
+
+    @Test fun `verifyが既定値のKeyRecordを返してもsignInで旧端末の鍵を失効しない`() = runTest {
+        val gateway = FakeGateway()
+        // restored を明示しない既定値（restored = false）の KeyRecord を返す偽サーバー
+        val server = FakeServer(
+            result = VerifyResult.SignedIn("session-a", KeyRecord("user-a", "key-old")),
+        )
+        assertEquals(RestoreOutcome.SIGNED_IN, repo(gateway, server).restore())
+        val outcome = repo(gateway, server).signIn { ids -> server.signIn("user-b", "session-b", ids) }
+        assertEquals(SignInOutcome.SignedIn(SignInResult("user-b", "session-b")), outcome)
+        assertFalse("key-old" in server.revokedKeys)
+    }
+
+    @Test fun `重なったログアウトでは先の完了が後の要求の目印を消さず待機中のsignInも中断する`() = runTest {
+        sessions.current = "session-a"
+        val clearGate = CompletableDeferred<Unit>()
+        val firstSignOut = launch { repo(FakeGateway(clearGate = clearGate)).signOut() }
+        runCurrent()  // 先の signOut() が鍵削除の完了待ちに入った状態まで進める
+        var authCalls = 0
+        val queuedSignIn = async {
+            repo().signIn {
+                authCalls++
+                AuthResult.SignedIn(SignInResult("user-b", "session-b"))
+            }
+        }
+        runCurrent()  // signIn() がロックの順番待ちに入る
+        val secondSignOut = launch { repo().signOut() }
+        runCurrent()  // 後の signOut() が新しい要求世代を記録してロック待ちに入る
+        secondSignOut.cancel()  // 後の signOut() がロックを得る前に停止した状況を再現する
+        clearGate.complete(Unit)  // 先の signOut() が完了し、旧世代の clearIfCurrent() を呼ぶ
+        firstSignOut.join()
+        // 後の要求の目印が保たれていたため、順番待ちの signIn() は認証せず中断してログアウトを済ませる
+        assertEquals(SignInOutcome.Cancelled, queuedSignIn.await())
+        assertEquals(0, authCalls)
+        assertNull(sessions.current)
+        assertFalse(signingOut.isPending())
     }
 }
 ```
