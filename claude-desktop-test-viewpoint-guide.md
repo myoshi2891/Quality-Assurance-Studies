@@ -331,24 +331,28 @@ Google Drive とリポジトリから、この案件の情報源を集めてく�
 
 ### Step 5. 影響範囲を分析する
 
-改修と保守で特に重要です。Code タブを Plan モードにして進めます。`origin/main...HEAD` はコミット済みの変更だけを対象とするため、未コミットの変更（ステージ済み・未ステージ・未追跡ファイル）もあわせて確認するか、`git status` で作業ツリーがきれいな状態であることを確認してから分析します。
+改修と保守で特に重要です。Code タブを Plan モードにして進めます。PR のマージ先ブランチ（`main` や `develop` など）は案件によって異なるため、先に PR の実際のターゲットブランチを確認して `git fetch` します。`origin/<ターゲットブランチ>...HEAD` はコミット済みの変更だけを対象とするため、未コミットの変更（ステージ済み・未ステージ・未追跡ファイル）もあわせて確認するか、`git status` で作業ツリーがきれいな状態であることを確認してから分析します。
 
 ```bash
+# PR の実際のターゲットブランチを確認して取得する（123 は対象の PR 番号に置き換える）
+TARGET_BRANCH=$(gh pr view 123 --json baseRefName -q .baseRefName)
+git fetch origin "$TARGET_BRANCH"
+
 # 未コミットの変更や未追跡ファイルの有無を確認
 git status --short
 
 # コミット済みの変更ファイルの一覧と規模
-git diff --stat origin/main...HEAD
+git diff --stat "origin/$TARGET_BRANCH...HEAD"
 
 # コミット済みの変更内容
-git diff origin/main...HEAD
+git diff "origin/$TARGET_BRANCH...HEAD"
 
 # 未コミットの変更内容（ステージ済み・未ステージ）
 git diff --cached
 git diff
 
 # 変更の意図
-git log --oneline origin/main..HEAD
+git log --oneline "origin/$TARGET_BRANCH..HEAD"
 
 # 変更した関数の呼び出し元
 git grep -n "calculateOrderTotal"
@@ -358,7 +362,7 @@ gh pr view 123 --json title,body,files,comments
 ```
 
 ```markdown
-origin/main との差分、および未コミットの変更(ステージ済み・未ステージ・未追跡ファイル)を分析し、影響範囲を調べてください。コードは変更しないでください。
+PR のターゲットブランチ（例: origin/<TARGET_BRANCH>）との差分、および未コミットの変更(ステージ済み・未ステージ・未追跡ファイル)を分析し、影響範囲を調べてください。コードは変更しないでください。
 
 次の表にしてください。
 | 変更箇所 | 直接の影響 | 呼び出し元 | 共有データ | 既存テスト | テストがない箇所 |

@@ -366,14 +366,16 @@ flowchart TD
 
 ### 11.1 Codeタブで差分を確認する
 
-`origin/main...HEAD` はコミット済みの変更だけを対象とするため、未コミットの変更（ステージ済み・未ステージ・未追跡ファイル）もあわせて確認するか、`git status` で作業ツリーがきれいな状態であることを確認してから分析します。
+PRのマージ先ブランチ（`main` や `develop` など）は案件によって異なるため、先にPRの実際のターゲットブランチを確認して `git fetch` します。`origin/<ターゲットブランチ>...HEAD` はコミット済みの変更だけを対象とするため、未コミットの変更（ステージ済み・未ステージ・未追跡ファイル）もあわせて確認するか、`git status` で作業ツリーがきれいな状態であることを確認してから分析します。
 
 ```bash
-git fetch origin
+# PR の実際のターゲットブランチを確認して取得する（123 は対象の PR 番号に置き換える）
+TARGET_BRANCH=$(gh pr view 123 --json baseRefName -q .baseRefName)
+git fetch origin "$TARGET_BRANCH"
 git status --short
-git log --oneline origin/main..HEAD
-git diff --stat origin/main...HEAD
-git diff origin/main...HEAD
+git log --oneline "origin/$TARGET_BRANCH..HEAD"
+git diff --stat "origin/$TARGET_BRANCH...HEAD"
+git diff "origin/$TARGET_BRANCH...HEAD"
 # 未コミットの実装変更（ステージ済み・未ステージ）も確認する
 git diff --cached
 git diff
@@ -381,7 +383,7 @@ git grep -n "calculate_discount"
 ```
 
 ```markdown
-このブランチと origin/main の差分、および未コミットの変更(ステージ済み・未ステージ・未追跡ファイル)について、影響分析をしてください。
+このブランチと PR のターゲットブランチ（例: origin/<TARGET_BRANCH>）の差分、および未コミットの変更(ステージ済み・未ステージ・未追跡ファイル)について、影響分析をしてください。
 コードは変更しないでください。
 
 | 変更箇所 | 変更内容 | 呼び出し元と利用先 | 影響しうる機能 | 根拠(ファイルと行) | 確信度 |
@@ -736,7 +738,15 @@ def test_calculate_discount(subtotal: int, rank: str, expected: int) -> None:
     assert calculate_discount(subtotal, rank) == expected
 ```
 
+`pytest` は Python の標準ライブラリに含まれないため、実行前にインストールします。システムの Python 環境に影響を与えないよう、仮想環境を使うのが推奨です。
+
 ```bash
+# 仮想環境を作成して有効化する（Windows PowerShell は .venv\Scripts\Activate.ps1）
+python3 -m venv .venv
+source .venv/bin/activate
+
+# pytest をインストールしてテストを実行する
+python -m pip install pytest
 pytest -q
 ```
 
