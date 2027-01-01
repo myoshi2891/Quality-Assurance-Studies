@@ -51,7 +51,7 @@
   },
   "dependencies": {
     "@fontsource/bricolage-grotesque": "6.0.0",
-    "@fontsource/dm-sans": "5.3.0",
+    "@fontsource/dm-sans": "6.0.0",
     "@fontsource/jetbrains-mono": "5.3.0",
     "@fontsource/noto-sans-jp": "5.3.0",
     "@fontsource/source-serif-4": "5.3.1",
