@@ -164,6 +164,8 @@ maestro download-samples
 
 ### 2-2. 自分のアプリ用のFlowを書く
 
+最初のFlowを実行する前に、テスト対象のアプリをエミュレーター・シミュレーター・実機へ事前にインストールしておきます（`appId` の指定や `launchApp` の呼び出しだけでは、アプリはインストールされません）。
+
 `login_first.yaml` を作成します。`appId` はAndroidのパッケージ名、またはiOSのBundle IDです。
 
 ```yaml
@@ -402,6 +404,8 @@ Maestroは既定でFlowの実行順を保証しません。これは各Flowを�
 
 ### 6-1. 開始状態を毎回そろえる
 
+> **警告（`clearKeychain` の影響範囲）**: `clearKeychain` はテスト対象アプリだけでなく、そのシミュレーター上の**すべてのアプリ**のキーチェーンデータをリセットします。テスト専用のシミュレーターでのみ使用してください。影響を受けたシミュレーターのデータは、シミュレーターを作り直すことで元に戻せます。
+
 ```yaml
 appId: com.example.app
 ---
@@ -415,7 +419,7 @@ appId: com.example.app
 | 指定 | 効果 |
 | --- | --- |
 | `clearState` | アプリのデータを消去して起動 |
-| `clearKeychain` | iOSのキーチェーンを消去 |
+| `clearKeychain` | iOSシミュレーター上の全アプリのキーチェーンを消去 |
 | `permissions` | 権限ダイアログの状態を事前に指定 |
 
 ### 6-2. 前提データはAPIで作る
@@ -821,11 +825,20 @@ maestro cloud --project-id="YOUR_PROJECT_ID" --app-file=app.apk --flows=.maestro
 
 保存した基準画像と現在の画面を比較します。一致率の既定のしきい値は95%で、`cropOn` により比較範囲を絞れます[S25] [S26]。
 
-基準画像を作るFlow:
+基準画像を作るFlow（別画面から単独で実行しても動作するよう、アプリ起動と対象画面への遷移を含めます）:
 
 ```yaml
 appId: com.example.app
 ---
+- launchApp:
+    clearState: true
+- runFlow:
+    file: ../subflows/login.yaml
+    env:
+      EMAIL: "tester@example.com"
+      PASSWORD: ${MAESTRO_PASSWORD}
+- assertVisible:
+    id: "home_header"
 - takeScreenshot:
     path: home_header
     cropOn:
@@ -839,6 +852,15 @@ appId: com.example.app
 ```yaml
 appId: com.example.app
 ---
+- launchApp:
+    clearState: true
+- runFlow:
+    file: ../subflows/login.yaml
+    env:
+      EMAIL: "tester@example.com"
+      PASSWORD: ${MAESTRO_PASSWORD}
+- assertVisible:
+    id: "home_header"
 - assertScreenshot:
     path: ../baselines/home_header.png
     cropOn:
@@ -954,10 +976,10 @@ appId: com.example.app
 | 使い方の指針 | 内容 |
 | --- | --- |
 | 通常の検証を優先 | `assertVisible` で書けるものはAIに任せない |
-| 合否に使う場合 | `optional: false` を明示し、結果の安定性を事前に確認。CLI 2.14.0では複数Flowのスイート実行でAPIキーが渡されない制約があるため、合否に関わるFlowは1本ずつ個別に実行する |
+| 合否に使う場合 | `optional: false` を明示し、結果の安定性を事前に確認。CLI 2.14.0ではスイート実行経路でAPIキーが渡されない制約があるため、合否に関わるFlowは `--format=junit` や `--format=html` を付けずに1本ずつ個別に実行する |
 | データの取り扱い | 画面がLLMへ送信されるため、本番の個人情報を映さない |
 
-> **CLI 2.14.0のスイート実行の制約**: `.maestro/` のようなディレクトリを指定して複数のFlowをまとめて実行すると、APIキーが各Flowに渡されず、`optional: false` を指定したAIアサーションが `CloudApiKeyNotAvailable` で失敗する場合があります。合否判定に使うFlowは、1本ずつ個別に実行してください。
+> **CLI 2.14.0のスイート実行の制約**: `.maestro/` のようなディレクトリを指定して複数のFlowをまとめて実行した場合に加え、単一のFlowファイルを指定した場合でも `--format=junit` や `--format=html` を付けるとスイートとして実行されます。その結果、APIキーが各Flowに渡されず、`optional: false` を指定したAIアサーションが `CloudApiKeyNotAvailable` で失敗します。合否判定に使うFlowは、どちらのレポート形式も指定せず、1本ずつ個別に実行してください。
 
 利用にはAI機能の設定が必要です。最新の条件は公式ドキュメントで確認してください。
 
