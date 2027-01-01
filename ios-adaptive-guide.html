@@ -1,0 +1,1899 @@
+<!doctype html>
+<html lang="ja">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="color-scheme" content="light" />
+        <meta name="viewport" content="width=device-width,initial-scale=1" />
+        <title>iOSアダプティブ対応とテスト 初学者向け完全ガイド（iPhone Duo対応）</title>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link
+            href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap"
+            rel="stylesheet"
+        />
+        <style>
+            :root {
+                color-scheme: light;
+                --bg: #eef2f9;
+                --paper: #fff;
+                --ink: #172040;
+                --sub: #55607c;
+                --blue: #2947d1;
+                --tint: #eaeefe;
+                --fold: #0b7d74;
+                --foldtint: #e5f5f2;
+                --line: #dbe1ee;
+            }
+            * {
+                box-sizing: border-box;
+            }
+            html {
+                scroll-behavior: smooth;
+                scroll-padding-top: 16px;
+            }
+            body {
+                margin: 0;
+                background: var(--bg);
+                color: var(--ink);
+                font:
+                    16px/1.9 'Zen Kaku Gothic New',
+                    system-ui,
+                    sans-serif;
+            }
+            #bar {
+                position: fixed;
+                top: 0;
+                left: 0;
+                height: 4px;
+                width: 0;
+                background: var(--fold);
+                z-index: 9;
+            }
+            .wrap {
+                margin: auto;
+                padding: 28px 20px 64px;
+                display: grid;
+                grid-template-columns: minmax(0, 1fr);
+                gap: 24px;
+            }
+            header {
+                display: grid;
+                background: var(--paper);
+                border: 1px solid var(--line);
+                border-radius: 28px;
+                overflow: hidden;
+            }
+            .pane {
+                padding: 32px;
+            }
+            .side {
+                background: var(--tint);
+                border-top: 3px dashed var(--blue);
+                align-self: stretch;
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+            }
+            h1 {
+                font-size: clamp(1.7rem, 4.2vw, 2.7rem);
+                line-height: 1.35;
+                margin: 0;
+            }
+            header p {
+                margin: 6px 0;
+                color: var(--sub);
+            }
+            main {
+                background: var(--paper);
+                border: 1px solid var(--line);
+                border-radius: 20px;
+                padding: clamp(18px, 4vw, 48px);
+                min-width: 0;
+                counter-reset: ch;
+            }
+            h2 {
+                font-size: 1.55rem;
+                line-height: 1.45;
+                margin: 72px 0 18px;
+                padding-bottom: 10px;
+                border-bottom: 2px solid var(--ink);
+            }
+            main > h2:first-of-type {
+                margin-top: 24px;
+            }
+            h3 {
+                font-size: 1.15rem;
+                margin: 36px 0 10px;
+                padding-left: 12px;
+                border-left: 4px solid var(--blue);
+                line-height: 1.5;
+            }
+            a {
+                color: var(--blue);
+                overflow-wrap: anywhere;
+            }
+            strong {
+                background: linear-gradient(transparent 65%, #ccd6ff 65%);
+            }
+            .lead {
+                background: var(--tint);
+                border-radius: 10px;
+                padding: 12px 18px;
+            }
+            .terms {
+                background: var(--foldtint);
+                border-radius: 10px;
+                padding: 14px 20px;
+                margin: 24px 0;
+            }
+            .terms p {
+                margin: 0;
+                font-weight: 700;
+                color: var(--fold);
+            }
+            .terms ul {
+                margin: 4px 0 0;
+            }
+            nav {
+                background: var(--paper);
+                border: 1px solid var(--line);
+                border-radius: 16px;
+                padding: 14px 16px;
+                font-size: 0.9rem;
+            }
+            nav summary {
+                font-weight: 700;
+                cursor: pointer;
+            }
+            nav ul {
+                list-style: none;
+                margin: 8px 0 0;
+                padding: 0;
+            }
+            nav a {
+                display: block;
+                text-decoration: none;
+                color: var(--sub);
+                padding: 5px 10px;
+                border-radius: 8px;
+                line-height: 1.5;
+            }
+            nav a:hover {
+                background: var(--tint);
+            }
+            nav a[aria-current] {
+                background: var(--blue);
+                color: #fff;
+            }
+            a:focus-visible,
+            button:focus-visible,
+            summary:focus-visible {
+                outline: 3px solid var(--fold);
+                outline-offset: 2px;
+            }
+            .scroll {
+                overflow-x: auto;
+                margin: 18px 0;
+                border: 1px solid var(--line);
+                border-radius: 12px;
+            }
+            table {
+                border-collapse: collapse;
+                width: 100%;
+                min-width: 440px;
+                font-size: 0.95rem;
+            }
+            th,
+            td {
+                border-bottom: 1px solid var(--line);
+                padding: 10px 14px;
+                text-align: left;
+                vertical-align: top;
+            }
+            th {
+                background: var(--tint);
+            }
+            tbody tr:nth-child(even) {
+                background: #f8f9fd;
+            }
+            tbody tr:last-child td {
+                border: 0;
+            }
+            code {
+                font:
+                    0.87em 'JetBrains Mono',
+                    ui-monospace,
+                    monospace;
+                background: var(--tint);
+                border-radius: 5px;
+                padding: 1px 6px;
+            }
+            .code {
+                margin: 18px 0;
+                border: 1px solid var(--line);
+                border-radius: 12px;
+                overflow: hidden;
+                background: #fafbff;
+            }
+            figcaption {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                padding: 6px 14px;
+                background: var(--tint);
+                font-size: 0.85rem;
+                font-weight: 700;
+            }
+            button {
+                font: inherit;
+                border: 1px solid var(--line);
+                background: #fff;
+                color: var(--blue);
+                border-radius: 8px;
+                padding: 2px 12px;
+                cursor: pointer;
+            }
+            pre {
+                margin: 0;
+                padding: 16px;
+                overflow-x: auto;
+                line-height: 1.7;
+            }
+            pre code {
+                background: none;
+                padding: 0;
+            }
+            pre.mermaid {
+                margin: 20px 0;
+                border: 1px solid var(--line);
+                border-radius: 12px;
+                text-align: center;
+                background-color: #fbfcff;
+                background-image: radial-gradient(#d5dcee 1px, transparent 1px);
+                background-size: 18px 18px;
+            }
+            input[type='checkbox'] {
+                width: 17px;
+                height: 17px;
+                accent-color: var(--fold);
+            }
+            hr {
+                display: none;
+            }
+            .c,
+            .c1,
+            .cm {
+                color: #5b6b82;
+            }
+            .k,
+            .kd,
+            .kc,
+            .kr,
+            .kn {
+                color: #8a1f9e;
+                font-weight: 600;
+            }
+            .s,
+            .s1,
+            .s2,
+            .si {
+                color: #a8321c;
+            }
+            .mi,
+            .mf,
+            .m {
+                color: #1750b5;
+            }
+            .nc,
+            .nb,
+            .kt,
+            .bp {
+                color: #0a6b63;
+            }
+            .nd {
+                color: #8a5200;
+            }
+            @media (min-width: 760px) {
+                header {
+                    grid-template-columns: 1.6fr 1fr;
+                }
+                .side {
+                    border-top: 0;
+                    border-left: 3px dashed var(--blue);
+                }
+            }
+            @media (min-width: 960px) {
+                .wrap {
+                    grid-template-columns: 260px minmax(0, 1fr);
+                }
+                header {
+                    grid-column: 1/-1;
+                }
+                nav {
+                    position: sticky;
+                    top: 16px;
+                    align-self: start;
+                    max-height: calc(100vh - 32px);
+                    overflow: auto;
+                }
+            }
+            @media (prefers-reduced-motion: reduce) {
+                html {
+                    scroll-behavior: auto;
+                }
+            }
+            @media print {
+                body {
+                    background: #fff;
+                }
+                nav,
+                #bar,
+                button {
+                    display: none;
+                }
+                .wrap {
+                    display: block;
+                }
+                main {
+                    border: 0;
+                    padding: 0;
+                }
+                pre {
+                    white-space: pre-wrap;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <div class="wrap">
+            <div id="bar" aria-hidden="true"></div>
+            <header>
+                <div class="pane">
+                    <h1>iOSアダプティブ対応とテスト</h1>
+                    <p>初学者向け完全ガイド（iPhone Duo対応）</p>
+                </div>
+                <div class="pane side">
+                    <p>情報基準日 2026年12月31日</p>
+                    <p>SwiftUIやUIKitを学び始めたエンジニアとQAエンジニアへ</p>
+                </div>
+            </header>
+            <nav aria-label="目次">
+                <details open>
+                    <summary>目次</summary>
+                    <div class="toc">
+                        <ul>
+                            <li><a href="#1-アダプティブ対応とは">1. アダプティブ対応とは</a></li>
+                            <li><a href="#2-iphone-duoを理解する">2. iPhone Duoを理解する</a></li>
+                            <li><a href="#3-開発環境を整える">3. 開発環境を整える</a></li>
+                            <li>
+                                <a href="#4-step-1固定値と決めつけをなくす"
+                                    >4. STEP 1：固定値と決めつけをなくす</a
+                                >
+                            </li>
+                            <li>
+                                <a href="#5-step-2サイズクラスでレイアウトを切り替える"
+                                    >5. STEP 2：サイズクラスでレイアウトを切り替える</a
+                                >
+                            </li>
+                            <li>
+                                <a href="#6-step-3標準コンテナを使う"
+                                    >6. STEP 3：標準コンテナを使う</a
+                                >
+                            </li>
+                            <li>
+                                <a href="#7-step-4セーフエリアと折り目に対応する"
+                                    >7. STEP 4：セーフエリアと折り目に対応する</a
+                                >
+                            </li>
+                            <li>
+                                <a href="#8-step-5デザイン面の確認">8. STEP 5：デザイン面の確認</a>
+                            </li>
+                            <li><a href="#9-テスト戦略">9. テスト戦略</a></li>
+                            <li><a href="#10-手動テスト">10. 手動テスト</a></li>
+                            <li><a href="#11-自動テスト">11. 自動テスト</a></li>
+                            <li>
+                                <a href="#12-ciチェックリストよくある失敗"
+                                    >12. CI、チェックリスト、よくある失敗</a
+                                >
+                            </li>
+                            <li><a href="#13-参考資料">13. 参考資料</a></li>
+                        </ul>
+                    </div>
+                </details>
+            </nav>
+            <main>
+                <blockquote>
+                    <p>
+                        情報基準日：2026年12月31日
+                        対象読者：SwiftUIやUIKitを学び始めたエンジニア、QAエンジニア 本文の
+                        <code>[S1]</code> などは、末尾の「参考資料」の番号です。
+                    </p>
+                </blockquote>
+                <h2 id="1-アダプティブ対応とは">1. アダプティブ対応とは</h2>
+                <p class="lead">この章では「何を目指すのか」を説明します。</p>
+                <p>
+                    <strong>アダプティブ対応</strong
+                    >（＝使える画面の広さや状況に合わせて、アプリが自分で見た目を調整すること）は、水にたとえると分かりやすいです。水はコップにも皿にも、器の形に合わせて収まります。アプリの画面も同じように、器（ウィンドウ）に合わせて形を変えます。
+                </p>
+                <p>重要になった理由は、iPhoneアプリの画面サイズが固定ではなくなったからです。</p>
+                <div class="scroll">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>場面</th>
+                                <th>起きること</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>iPhoneミラーリング（Mac）、iPad上</td>
+                                <td>
+                                    iOS 27からiPhoneアプリの大きさを自由に変えられる
+                                    <code>[S3]</code>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>iPhone Duo</td>
+                                <td>開閉で外側と内側の画面が切り替わる <code>[S2]</code></td>
+                            </tr>
+                            <tr>
+                                <td>Split View（＝2つのアプリを並べる表示）</td>
+                                <td>アプリの使える幅が狭くなる <code>[S2]</code></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p>
+                    覚える原則は1つです。<strong
+                        >「どの端末か」ではなく「今どれだけ広いか」で判断します。</strong
+                    >
+                </p>
+                <aside class="terms">
+                    <p>用語</p>
+                    <ul>
+                        <li>ウィンドウ：アプリが描画できる領域</li>
+                        <li>iPhoneミラーリング：MacからiPhoneを操作する機能</li>
+                    </ul>
+                </aside>
+                <hr />
+                <h3 id="年末時点の状況">年末時点の状況</h3>
+                <div class="scroll">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>日付・時期</th>
+                                <th>内容</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>2026年12月14日</td>
+                                <td>
+                                    iOS 27.3の公開にあわせ、iPhone
+                                    Duoに最適化されたアプリが50万本を超えたと発表 <code>[S13]</code>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>2026年12月14日</td>
+                                <td>Xcode 27.3（27C47）が安定版として公開 <code>[S14]</code></td>
+                            </tr>
+                            <tr>
+                                <td>2027年4月から</td>
+                                <td>
+                                    App Storeへの提出にはiOS 27 SDKでのビルドが必要と解説されている
+                                    <code>[S15]</code>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p>
+                    つまり、対応を後回しにしても、次の更新でアプリはリサイズの対象になります
+                    <code>[S15]</code>。
+                </p>
+                <hr />
+                <h2 id="2-iphone-duoを理解する">2. iPhone Duoを理解する</h2>
+                <p class="lead">この章では、折りたたみiPhoneの状態を整理します。</p>
+                <p>
+                    iPhone
+                    Duoは外側と内側の2つのディスプレイを持ちます。2026年10月23日に発売され、iOS
+                    27.1で登場したと報じられています <code>[S10]</code>。
+                </p>
+                <h3 id="21-サイズクラス">2.1 サイズクラス</h3>
+                <p>
+                    <strong>サイズクラス</strong>（＝横と縦の広さを <code>compact</code>（狭い）と
+                    <code>regular</code>（広い）の2段階で表す指標）は次のとおりです
+                    <code>[S2]</code>。
+                </p>
+                <div class="scroll">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>状態</th>
+                                <th>横</th>
+                                <th>縦</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>外側ディスプレイ・縦向き</td>
+                                <td>compact</td>
+                                <td>regular</td>
+                            </tr>
+                            <tr>
+                                <td>外側ディスプレイ・横向き</td>
+                                <td>compact</td>
+                                <td>compact</td>
+                            </tr>
+                            <tr>
+                                <td>内側ディスプレイ</td>
+                                <td>regular</td>
+                                <td>regular</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p>内側をSplit Viewにした場合などは、決めつけずに実際の値で確認してください。</p>
+                <h3 id="22-状態の変化">2.2 状態の変化</h3>
+                <p>
+                    次の図は、利用者の操作による状態の移り変わりを表します。上から読んでください。
+                </p>
+                <pre class="mermaid">
+flowchart TD
+    CLOSED[&quot;閉じた状態 外側画面を使う&quot;] --&gt; PARTIAL[&quot;半開き 折り目が有効になる&quot;]
+    PARTIAL --&gt; OPEN[&quot;全開 内側画面を広く使う&quot;]
+    OPEN --&gt; SPLIT[&quot;Split View 2アプリを並べる&quot;]
+    OPEN --&gt; PARTIAL
+    PARTIAL --&gt; CLOSED
+    SPLIT --&gt; OPEN
+</pre
+                >
+                <ul>
+                    <li>「閉じた状態」：通常のiPhoneに近い使い方です</li>
+                    <li>「半開き」：中央の折り目を避ける配慮が必要です</li>
+                    <li>「全開」：サイドバーなどで多くの情報を見せられます</li>
+                    <li>「Split View」：使える幅が減り、余白が左右非対称になることがあります</li>
+                </ul>
+                <h3 id="23-ビルドするsdkで見え方が変わる">2.3 ビルドするSDKで見え方が変わる</h3>
+                <div class="scroll">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ビルドに使うSDK</th>
+                                <th>内側ディスプレイでの見え方</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>iOS 26以前</td>
+                                <td>なじみのある大きさと縦横比で表示 <code>[S2]</code></td>
+                            </tr>
+                            <tr>
+                                <td>iOS 27</td>
+                                <td>
+                                    表示領域が広がる（ステータスバー領域の左まで） <code>[S2]</code>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>iOS 27.1以降</td>
+                                <td>画面の端まで使い、標準のバーは縦に並ぶ <code>[S2]</code></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <aside class="terms">
+                    <p>用語</p>
+                    <ul>
+                        <li>SDK：アプリを作るための部品と道具のセット</li>
+                        <li>ステータスバー：時刻や電池残量の表示領域</li>
+                    </ul>
+                </aside>
+                <hr />
+                <h2 id="3-開発環境を整える">3. 開発環境を整える</h2>
+                <p class="lead">この章では、テストできる環境を用意します。</p>
+                <div class="scroll">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>道具</th>
+                                <th>できること</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Xcode 27.1</td>
+                                <td>iPhone Duoシミュレータが使える <code>[S2]</code></td>
+                            </tr>
+                            <tr>
+                                <td>Device Hub</td>
+                                <td>開く、閉じる、回転、折り曲げの操作 <code>[S2]</code></td>
+                            </tr>
+                            <tr>
+                                <td>リサイズモード</td>
+                                <td>端をドラッグして任意のサイズを試す <code>[S3]</code></td>
+                            </tr>
+                            <tr>
+                                <td>Xcode 27.3</td>
+                                <td>
+                                    UIテストでヒンジ角度を設定、Duoのプレビュー対応
+                                    <code>[S5]</code>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p>手順は次のとおりです。</p>
+                <ol>
+                    <li>
+                        Xcode 27.3をインストールします（macOS Tahoe 26.6以降が必要です
+                        <code>[S5]</code>）。
+                    </li>
+                    <li>
+                        必要に応じて Settings の Components から、iPhone
+                        Duo用のランタイム（＝シミュレータで動くOS本体）を追加します。
+                    </li>
+                    <li>実行先に iPhone Duo を選んで実行します。</li>
+                    <li>
+                        Device
+                        Hub下部のボタンで開閉します。Optionキーを押すと、角度を調整するスライダーが出ます
+                        <code>[S7]</code>。
+                    </li>
+                </ol>
+                <p>
+                    Xcodeには
+                    <strong>App Resizability</strong>
+                    というAI向けスキル（＝対応作業を支援する手順集）もあります
+                    <code>[S2]</code>。提案は必ず自分で確認してください。
+                </p>
+                <aside class="terms">
+                    <p>用語</p>
+                    <ul>
+                        <li>
+                            Device Hub：Xcode 27で導入された、シミュレータと実機をまとめて扱う画面
+                        </li>
+                        <li>ヒンジ：折り曲げる軸の部分</li>
+                    </ul>
+                </aside>
+                <hr />
+                <h2 id="4-step-1固定値と決めつけをなくす">4. STEP 1：固定値と決めつけをなくす</h2>
+                <p class="lead">この章では、崩れの原因になる書き方を直します。</p>
+                <h3 id="41-避ける書き方">4.1 避ける書き方</h3>
+                <div class="scroll">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>避ける</th>
+                                <th>理由</th>
+                                <th>代わりに使う</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><code>UIScreen.main.bounds</code></td>
+                                <td>画面が2つあると、どれを指すか曖昧になる <code>[S2]</code></td>
+                                <td>親ビューのサイズ、sceneのbounds</td>
+                            </tr>
+                            <tr>
+                                <td><code>userInterfaceIdiom</code> で分岐</td>
+                                <td>端末の種類は広さを表さない <code>[S2]</code></td>
+                                <td>サイズクラス</td>
+                            </tr>
+                            <tr>
+                                <td>画面の向きで分岐</td>
+                                <td>内側画面は対応向きの指定どおりにならない <code>[S2]</code></td>
+                                <td>サイズクラス</td>
+                            </tr>
+                            <tr>
+                                <td>幅を <code>393</code> などで固定</td>
+                                <td>別の画面で切れたり余ったりする</td>
+                                <td><code>maxWidth</code>、柔軟なレイアウト</td>
+                            </tr>
+                            <tr>
+                                <td>左右の余白が同じと仮定</td>
+                                <td>Duoは左右非対称になりやすい <code>[S2]</code></td>
+                                <td>左右を別々に扱う</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p>次のコマンドで、怪しい箇所を探せます。</p>
+                <figure class="code">
+                    <figcaption>
+                        <span>ターミナル</span><button type="button">コピー</button>
+                    </figcaption>
+                    <pre><code><span class="c1"># 直す候補を洗い出す。ヒットしても全部が誤りではないため、1件ずつ目で確認する</span>
+grep<span class="w"> </span>-rnE<span class="w"> </span><span class="s2">"UIScreen\.main|userInterfaceIdiom|interfaceOrientation"</span><span class="w"> </span>--include<span class="o">=</span><span class="s2">"*.swift"</span><span class="w"> </span>.
+</code></pre>
+                </figure>
+                <h3 id="42-修正例">4.2 修正例</h3>
+                <figure class="code">
+                    <figcaption><span>Swift</span><button type="button">コピー</button></figcaption>
+                    <pre><code><span class="kd">import</span><span class="w"> </span><span class="nc">SwiftUI</span>
+
+<span class="kd">struct</span><span class="w"> </span><span class="nc">BannerView</span><span class="p">:</span><span class="w"> </span><span class="n">View</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">var</span><span class="w"> </span><span class="nv">body</span><span class="p">:</span><span class="w"> </span><span class="n">some</span><span class="w"> </span><span class="n">View</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">Image</span><span class="p">(</span><span class="s">"banner"</span><span class="p">)</span>
+<span class="w">            </span><span class="p">.</span><span class="n">resizable</span><span class="p">()</span><span class="w">                    </span><span class="c1">// 付けないと元の画像サイズで固定される</span>
+<span class="w">            </span><span class="p">.</span><span class="n">scaledToFit</span><span class="p">()</span><span class="w">                  </span><span class="c1">// 縦横比を保ち、ゆがみを防ぐ</span>
+<span class="w">            </span><span class="p">.</span><span class="n">frame</span><span class="p">(</span><span class="n">maxWidth</span><span class="p">:</span><span class="w"> </span><span class="mi">600</span><span class="p">)</span><span class="w">           </span><span class="c1">// 広い画面で大きくなりすぎるのを防ぐ</span>
+<span class="w">            </span><span class="p">.</span><span class="n">frame</span><span class="p">(</span><span class="n">maxWidth</span><span class="p">:</span><span class="w"> </span><span class="p">.</span><span class="n">infinity</span><span class="p">)</span><span class="w">     </span><span class="c1">// 上限を保ったまま中央に配置する</span>
+<span class="w">            </span><span class="p">.</span><span class="n">padding</span><span class="p">(.</span><span class="n">horizontal</span><span class="p">)</span><span class="w">           </span><span class="c1">// 端に張り付かないようにする</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre>
+                </figure>
+                <aside class="terms">
+                    <p>用語</p>
+                    <ul>
+                        <li>scene：アプリの画面1枚分を管理する単位</li>
+                        <li>idiom：iPhoneかiPadかといった端末の分類</li>
+                    </ul>
+                </aside>
+                <hr />
+                <h2 id="5-step-2サイズクラスでレイアウトを切り替える">
+                    5. STEP 2：サイズクラスでレイアウトを切り替える
+                </h2>
+                <p class="lead">この章では、狭いときは縦、広いときは横に並べます。</p>
+                <p>次の図は、並べ方を決める流れです。</p>
+                <pre class="mermaid">
+flowchart TD
+    START[&quot;画面を描く&quot;] --&gt; CHECK{&quot;横のサイズクラスは regular か&quot;}
+    CHECK --&gt;|はい| WIDE[&quot;横並びで表示&quot;]
+    CHECK --&gt;|いいえ| NARROW[&quot;縦並びで表示&quot;]
+</pre
+                >
+                <ul>
+                    <li>「画面を描く」：サイズが変わるたびにここから再評価されます</li>
+                    <li>ひし形：<code>horizontalSizeClass</code> を調べます</li>
+                    <li>「横並び」「縦並び」：同じ部品の置き方だけを変えます</li>
+                </ul>
+                <h3 id="51-swiftui">5.1 SwiftUI</h3>
+                <figure class="code">
+                    <figcaption><span>Swift</span><button type="button">コピー</button></figcaption>
+                    <pre><code><span class="kd">struct</span><span class="w"> </span><span class="nc">ProfileView</span><span class="p">:</span><span class="w"> </span><span class="n">View</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="c1">// システムが渡す値を読む。値が変わると画面が自動で描き直される</span>
+<span class="w">    </span><span class="p">@</span><span class="n">Environment</span><span class="p">(</span><span class="err">\</span><span class="p">.</span><span class="n">horizontalSizeClass</span><span class="p">)</span><span class="w"> </span><span class="kd">private</span><span class="w"> </span><span class="kd">var</span><span class="w"> </span><span class="nv">sizeClass</span>
+<span class="w">    </span><span class="p">@</span><span class="n">State</span><span class="w"> </span><span class="kd">private</span><span class="w"> </span><span class="kd">var</span><span class="w"> </span><span class="nv">memo</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s">""</span>
+
+<span class="w">    </span><span class="kd">var</span><span class="w"> </span><span class="nv">body</span><span class="p">:</span><span class="w"> </span><span class="n">some</span><span class="w"> </span><span class="n">View</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="c1">// AnyLayoutを使う理由：if文でHStackとVStackを作り分けると</span>
+<span class="w">        </span><span class="c1">// 中の部品が別物とみなされ、入力中の状態が失われることがある</span>
+<span class="w">        </span><span class="kd">let</span><span class="w"> </span><span class="nv">layout</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="n">sizeClass</span><span class="w"> </span><span class="p">==</span><span class="w"> </span><span class="p">.</span><span class="n">regular</span>
+<span class="w">            </span><span class="p">?</span><span class="w"> </span><span class="n">AnyLayout</span><span class="p">(</span><span class="n">HStackLayout</span><span class="p">(</span><span class="n">alignment</span><span class="p">:</span><span class="w"> </span><span class="p">.</span><span class="n">top</span><span class="p">,</span><span class="w"> </span><span class="n">spacing</span><span class="p">:</span><span class="w"> </span><span class="mi">24</span><span class="p">))</span>
+<span class="w">            </span><span class="p">:</span><span class="w"> </span><span class="n">AnyLayout</span><span class="p">(</span><span class="n">VStackLayout</span><span class="p">(</span><span class="n">spacing</span><span class="p">:</span><span class="w"> </span><span class="mi">16</span><span class="p">))</span>
+
+<span class="w">        </span><span class="n">layout</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">Image</span><span class="p">(</span><span class="n">systemName</span><span class="p">:</span><span class="w"> </span><span class="s">"person.circle"</span><span class="p">)</span>
+<span class="w">                </span><span class="p">.</span><span class="n">font</span><span class="p">(.</span><span class="n">system</span><span class="p">(</span><span class="n">size</span><span class="p">:</span><span class="w"> </span><span class="mi">80</span><span class="p">))</span>
+<span class="w">            </span><span class="n">TextField</span><span class="p">(</span><span class="s">"メモ"</span><span class="p">,</span><span class="w"> </span><span class="n">text</span><span class="p">:</span><span class="w"> </span><span class="err">$</span><span class="n">memo</span><span class="p">)</span>
+<span class="w">                </span><span class="p">.</span><span class="n">textFieldStyle</span><span class="p">(.</span><span class="n">roundedBorder</span><span class="p">)</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="p">.</span><span class="n">padding</span><span class="p">()</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre>
+                </figure>
+                <h3 id="52-列数は幅から計算する">5.2 列数は幅から計算する</h3>
+                <p>計算を画面から切り離すと、第11章で単体テストできます。</p>
+                <figure class="code">
+                    <figcaption><span>Swift</span><button type="button">コピー</button></figcaption>
+                    <pre><code><span class="c1">/// 使える幅から列数を決める</span>
+<span class="kd">func</span><span class="w"> </span><span class="nf">columnCount</span><span class="p">(</span><span class="k">for</span><span class="w"> </span><span class="n">width</span><span class="p">:</span><span class="w"> </span><span class="n">CGFloat</span><span class="p">,</span><span class="w"> </span><span class="n">minItemWidth</span><span class="p">:</span><span class="w"> </span><span class="n">CGFloat</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="mi">160</span><span class="p">)</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="nb">Int</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="c1">// 最初のレイアウトで幅が0になることがあるため、最低1列を保証する</span>
+<span class="w">    </span><span class="c1">// 最小幅も確かめる。0以下や非数では、列数を計算できないため</span>
+<span class="w">    </span><span class="k">guard</span><span class="w"> </span><span class="n">width</span><span class="p">.</span><span class="n">isFinite</span><span class="p">,</span><span class="w"> </span><span class="n">width</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
+<span class="w">          </span><span class="n">minItemWidth</span><span class="p">.</span><span class="n">isFinite</span><span class="p">,</span><span class="w"> </span><span class="n">minItemWidth</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="c1">// 割った結果が無限大やIntの範囲外だと、Int(...)では異常終了する</span>
+<span class="w">    </span><span class="c1">// Int(exactly:)は変換できなければnil。小数もnilになるため、先に切り捨てる</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="bp">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="nb">Int</span><span class="p">(</span><span class="n">exactly</span><span class="p">:</span><span class="w"> </span><span class="p">(</span><span class="n">width</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">minItemWidth</span><span class="p">).</span><span class="n">rounded</span><span class="p">(.</span><span class="n">down</span><span class="p">))</span><span class="w"> </span><span class="p">??</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span>
+<span class="p">}</span>
+</code></pre>
+                </figure>
+                <p>単純なグリッドなら、自分で計算せず次の書き方で足ります。</p>
+                <figure class="code">
+                    <figcaption><span>Swift</span><button type="button">コピー</button></figcaption>
+                    <pre><code><span class="c1">// .adaptiveは「最小幅を守りながら、入るだけ並べる」指定</span>
+<span class="n">LazyVGrid</span><span class="p">(</span><span class="n">columns</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="n">GridItem</span><span class="p">(.</span><span class="n">adaptive</span><span class="p">(</span><span class="n">minimum</span><span class="p">:</span><span class="w"> </span><span class="mi">160</span><span class="p">))])</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">ForEach</span><span class="p">(</span><span class="mf">1.</span><span class="p">..</span><span class="mi">20</span><span class="p">,</span><span class="w"> </span><span class="n">id</span><span class="p">:</span><span class="w"> </span><span class="err">\</span><span class="p">.</span><span class="kc">self</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Text</span><span class="p">(</span><span class="s">"商品 </span><span class="si">\(</span><span class="nv">$0</span><span class="si">)</span><span class="s">"</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre>
+                </figure>
+                <h3 id="53-uikit">5.3 UIKit</h3>
+                <figure class="code">
+                    <figcaption><span>Swift</span><button type="button">コピー</button></figcaption>
+                    <pre><code><span class="kr">final</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nc">ProfileViewController</span><span class="p">:</span><span class="w"> </span><span class="bp">UIViewController</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">let</span><span class="w"> </span><span class="nv">stack</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="bp">UIStackView</span><span class="p">()</span>
+
+<span class="w">    </span><span class="kr">override</span><span class="w"> </span><span class="kd">func</span><span class="w"> </span><span class="nf">viewDidLoad</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kc">super</span><span class="p">.</span><span class="n">viewDidLoad</span><span class="p">()</span>
+<span class="w">        </span><span class="n">view</span><span class="p">.</span><span class="n">addSubview</span><span class="p">(</span><span class="n">stack</span><span class="p">)</span>
+<span class="w">        </span><span class="n">stack</span><span class="p">.</span><span class="n">translatesAutoresizingMaskIntoConstraints</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="kc">false</span>
+<span class="w">        </span><span class="c1">// safeAreaLayoutGuideに合わせる理由：カメラやバーに隠れないようにするため</span>
+<span class="w">        </span><span class="kd">let</span><span class="w"> </span><span class="nv">guide</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="n">view</span><span class="p">.</span><span class="n">safeAreaLayoutGuide</span>
+<span class="w">        </span><span class="bp">NSLayoutConstraint</span><span class="p">.</span><span class="n">activate</span><span class="p">([</span>
+<span class="w">            </span><span class="n">stack</span><span class="p">.</span><span class="n">topAnchor</span><span class="p">.</span><span class="n">constraint</span><span class="p">(</span><span class="n">equalTo</span><span class="p">:</span><span class="w"> </span><span class="n">guide</span><span class="p">.</span><span class="n">topAnchor</span><span class="p">),</span>
+<span class="w">            </span><span class="n">stack</span><span class="p">.</span><span class="n">leadingAnchor</span><span class="p">.</span><span class="n">constraint</span><span class="p">(</span><span class="n">equalTo</span><span class="p">:</span><span class="w"> </span><span class="n">guide</span><span class="p">.</span><span class="n">leadingAnchor</span><span class="p">),</span>
+<span class="w">            </span><span class="n">stack</span><span class="p">.</span><span class="n">trailingAnchor</span><span class="p">.</span><span class="n">constraint</span><span class="p">(</span><span class="n">equalTo</span><span class="p">:</span><span class="w"> </span><span class="n">guide</span><span class="p">.</span><span class="n">trailingAnchor</span><span class="p">)</span>
+<span class="w">        </span><span class="p">])</span>
+<span class="w">        </span><span class="n">updateAxis</span><span class="p">()</span>
+
+<span class="w">        </span><span class="c1">// サイズクラスが変わったときだけ呼ばれるよう登録する（iOS 17以降）</span>
+<span class="w">        </span><span class="n">registerForTraitChanges</span><span class="p">([</span><span class="n">UITraitHorizontalSizeClass</span><span class="p">.</span><span class="kc">self</span><span class="p">])</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">(</span><span class="n">vc</span><span class="p">:</span><span class="w"> </span><span class="n">ProfileViewController</span><span class="p">,</span><span class="w"> </span><span class="kc">_</span><span class="p">)</span><span class="w"> </span><span class="k">in</span>
+<span class="w">            </span><span class="n">vc</span><span class="p">.</span><span class="n">updateAxis</span><span class="p">()</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">func</span><span class="w"> </span><span class="nf">updateAxis</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">stack</span><span class="p">.</span><span class="n">axis</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="n">traitCollection</span><span class="p">.</span><span class="n">horizontalSizeClass</span><span class="w"> </span><span class="p">==</span><span class="w"> </span><span class="p">.</span><span class="n">regular</span><span class="w"> </span><span class="p">?</span><span class="w"> </span><span class="p">.</span><span class="n">horizontal</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="p">.</span><span class="n">vertical</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre>
+                </figure>
+                <aside class="terms">
+                    <p>用語</p>
+                    <ul>
+                        <li>
+                            <code>@Environment</code>：システムや親ビューが配る値を受け取る仕組み
+                        </li>
+                        <li>AnyLayout：中身を保ったまま並べ方だけを差し替える型</li>
+                        <li>Trait（トレイト）：サイズクラスや文字サイズなど、表示環境の情報</li>
+                    </ul>
+                </aside>
+                <hr />
+                <h2 id="6-step-3標準コンテナを使う">6. STEP 3：標準コンテナを使う</h2>
+                <p class="lead">この章では、システムに任せて対応範囲を広げます。</p>
+                <p>標準の部品は、開閉や向きの変化にまとめて対応します <code>[S2]</code>。</p>
+                <div class="scroll">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>部品</th>
+                                <th>自動で行うこと</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>
+                                    <code>NavigationSplitView</code> /
+                                    <code>UISplitViewController</code>
+                                </td>
+                                <td>狭いと1列、広いと複数列 <code>[S2]</code></td>
+                            </tr>
+                            <tr>
+                                <td><code>TabView</code> / <code>UITabBarController</code></td>
+                                <td>状況に応じて縦配置 <code>[S2]</code></td>
+                            </tr>
+                            <tr>
+                                <td>シート、ポップオーバー、アラート</td>
+                                <td>状態に合わせて表示位置を調整 <code>[S2]</code></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <figure class="code">
+                    <figcaption><span>Swift</span><button type="button">コピー</button></figcaption>
+                    <pre><code><span class="kd">struct</span><span class="w"> </span><span class="nc">NotesView</span><span class="p">:</span><span class="w"> </span><span class="n">View</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="c1">// 選択状態を画面の外側で持つ理由：開閉で列の構成が変わっても選択を残すため</span>
+<span class="w">    </span><span class="p">@</span><span class="n">State</span><span class="w"> </span><span class="kd">private</span><span class="w"> </span><span class="kd">var</span><span class="w"> </span><span class="nv">selected</span><span class="p">:</span><span class="w"> </span><span class="nb">Int</span><span class="p">?</span>
+
+<span class="w">    </span><span class="kd">var</span><span class="w"> </span><span class="nv">body</span><span class="p">:</span><span class="w"> </span><span class="n">some</span><span class="w"> </span><span class="n">View</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">NavigationSplitView</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">List</span><span class="p">(</span><span class="mf">1.</span><span class="p">..</span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="n">id</span><span class="p">:</span><span class="w"> </span><span class="err">\</span><span class="p">.</span><span class="kc">self</span><span class="p">,</span><span class="w"> </span><span class="n">selection</span><span class="p">:</span><span class="w"> </span><span class="err">$</span><span class="n">selected</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">number</span><span class="w"> </span><span class="k">in</span>
+<span class="w">                </span><span class="n">Text</span><span class="p">(</span><span class="s">"ノート </span><span class="si">\(</span><span class="n">number</span><span class="si">)</span><span class="s">"</span><span class="p">)</span>
+<span class="w">                    </span><span class="p">.</span><span class="n">accessibilityIdentifier</span><span class="p">(</span><span class="s">"note-</span><span class="si">\(</span><span class="n">number</span><span class="si">)</span><span class="s">"</span><span class="p">)</span><span class="w"> </span><span class="c1">// UIテストの目印</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">            </span><span class="p">.</span><span class="n">navigationTitle</span><span class="p">(</span><span class="s">"一覧"</span><span class="p">)</span>
+<span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="n">detail</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="kd">let</span><span class="w"> </span><span class="nv">selected</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">Text</span><span class="p">(</span><span class="s">"ノート </span><span class="si">\(</span><span class="n">selected</span><span class="si">)</span><span class="s"> の本文"</span><span class="p">)</span>
+<span class="w">                    </span><span class="p">.</span><span class="n">accessibilityIdentifier</span><span class="p">(</span><span class="s">"detail-title"</span><span class="p">)</span>
+<span class="w">            </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">Text</span><span class="p">(</span><span class="s">"ノートを選んでください"</span><span class="p">)</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre>
+                </figure>
+                <p>
+                    内側画面でタブをサイドバーにしたい場合は、次の指定を使います <code>[S2]</code>。
+                </p>
+                <figure class="code">
+                    <figcaption><span>Swift</span><button type="button">コピー</button></figcaption>
+                    <pre><code><span class="n">TabView</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="cm">/* タブの中身 */</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="p">.</span><span class="n">defaultTabBarPlacement</span><span class="p">(.</span><span class="n">sidebar</span><span class="p">)</span>
+</code></pre>
+                </figure>
+                <p>
+                    ツールバーのボタンには、<strong>タイトルとアイコンの両方</strong>を付けます。タイトルは読み上げやオーバーフローメニュー（＝入りきらない項目をまとめたメニュー）で使われます
+                    <code>[S7]</code>。
+                </p>
+                <figure class="code">
+                    <figcaption><span>Swift</span><button type="button">コピー</button></figcaption>
+                    <pre><code><span class="n">Button</span><span class="p">(</span><span class="s">"書き出す"</span><span class="p">,</span><span class="w"> </span><span class="n">systemImage</span><span class="p">:</span><span class="w"> </span><span class="s">"square.and.arrow.up"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">export</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+</code></pre>
+                </figure>
+                <aside class="terms">
+                    <p>用語</p>
+                    <ul>
+                        <li>コンテナ：他の部品を入れて配置を管理する部品</li>
+                    </ul>
+                </aside>
+                <hr />
+                <h2 id="7-step-4セーフエリアと折り目に対応する">
+                    7. STEP 4：セーフエリアと折り目に対応する
+                </h2>
+                <p class="lead">この章では、大事な操作が隠れないようにします。</p>
+                <h3 id="71-セーフエリア">7.1 セーフエリア</h3>
+                <p>
+                    <strong>セーフエリア</strong
+                    >（＝カメラやバーに隠されない安全な領域）には、次の使い分けがあります
+                    <code>[S2]</code>。
+                </p>
+                <div class="scroll">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>要素</th>
+                                <th>置き方</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>ボタンや文章</td>
+                                <td>セーフエリアの内側</td>
+                            </tr>
+                            <tr>
+                                <td>背景画像や色</td>
+                                <td>端まで広げてよい</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <figure class="code">
+                    <figcaption><span>Swift</span><button type="button">コピー</button></figcaption>
+                    <pre><code><span class="n">ZStack</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">Color</span><span class="p">.</span><span class="n">indigo</span><span class="p">.</span><span class="n">ignoresSafeArea</span><span class="p">()</span><span class="w">   </span><span class="c1">// 背景だけを端まで広げる</span>
+<span class="w">    </span><span class="n">Button</span><span class="p">(</span><span class="s">"開始"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">}</span><span class="w">               </span><span class="c1">// 操作部品は安全な領域に残る</span>
+<span class="w">        </span><span class="p">.</span><span class="n">buttonStyle</span><span class="p">(.</span><span class="n">borderedProminent</span><span class="p">)</span>
+<span class="p">}</span>
+</code></pre>
+                </figure>
+                <p>UIKitで手計算する場合は、左右を別々に扱います。</p>
+                <figure class="code">
+                    <figcaption><span>Swift</span><button type="button">コピー</button></figcaption>
+                    <pre><code><span class="c1">// 誤り：左右の余白が同じという前提</span>
+<span class="kd">let</span><span class="w"> </span><span class="nv">wrong</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="n">view</span><span class="p">.</span><span class="n">bounds</span><span class="p">.</span><span class="n">width</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">view</span><span class="p">.</span><span class="n">safeAreaInsets</span><span class="p">.</span><span class="kr">left</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">2</span>
+<span class="c1">// 正しい：四辺の余白をそれぞれ反映する</span>
+<span class="kd">let</span><span class="w"> </span><span class="nv">correct</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="n">view</span><span class="p">.</span><span class="n">bounds</span><span class="p">.</span><span class="n">inset</span><span class="p">(</span><span class="n">by</span><span class="p">:</span><span class="w"> </span><span class="n">view</span><span class="p">.</span><span class="n">safeAreaInsets</span><span class="p">).</span><span class="n">width</span>
+</code></pre>
+                </figure>
+                <h3 id="72-arrangementviewios-271以降">7.2 ArrangementView（iOS 27.1以降）</h3>
+                <p>
+                    2つの領域を持つ独自画面で使います。動画とプレイリストのような組み合わせが例です
+                    <code>[S7]</code>。
+                </p>
+                <figure class="code">
+                    <figcaption><span>Swift</span><button type="button">コピー</button></figcaption>
+                    <pre><code><span class="kd">struct</span><span class="w"> </span><span class="nc">PlayerScreen</span><span class="p">:</span><span class="w"> </span><span class="n">View</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">var</span><span class="w"> </span><span class="nv">body</span><span class="p">:</span><span class="w"> </span><span class="n">some</span><span class="w"> </span><span class="n">View</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="cp">#available</span><span class="p">(</span><span class="cp">iOS</span><span class="w"> </span><span class="mf">27.1</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">ArrangementView</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">Color</span><span class="p">.</span><span class="n">black</span><span class="w">                      </span><span class="c1">// 主役：動画</span>
+<span class="w">            </span><span class="p">}</span><span class="w"> </span><span class="n">secondary</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">List</span><span class="p">(</span><span class="mf">1.</span><span class="p">..</span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="n">id</span><span class="p">:</span><span class="w"> </span><span class="err">\</span><span class="p">.</span><span class="kc">self</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Text</span><span class="p">(</span><span class="s">"動画 </span><span class="si">\(</span><span class="nv">$0</span><span class="si">)</span><span class="s">"</span><span class="p">)</span><span class="w"> </span><span class="p">}</span><span class="w">  </span><span class="c1">// 補助：一覧</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">            </span><span class="p">.</span><span class="n">arrangementViewStyle</span><span class="p">(.</span><span class="bp">split</span><span class="p">)</span><span class="w">        </span><span class="c1">// 互いに重ねずに分ける</span>
+<span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">VStack</span><span class="w"> </span><span class="p">{</span><span class="w">                             </span><span class="c1">// 古いOSでも両方使えるようにする</span>
+<span class="w">                </span><span class="n">Color</span><span class="p">.</span><span class="n">black</span><span class="p">.</span><span class="n">aspectRatio</span><span class="p">(</span><span class="mi">16</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">9</span><span class="p">,</span><span class="w"> </span><span class="n">contentMode</span><span class="p">:</span><span class="w"> </span><span class="p">.</span><span class="n">fit</span><span class="p">)</span>
+<span class="w">                </span><span class="n">List</span><span class="p">(</span><span class="mf">1.</span><span class="p">..</span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="n">id</span><span class="p">:</span><span class="w"> </span><span class="err">\</span><span class="p">.</span><span class="kc">self</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Text</span><span class="p">(</span><span class="s">"動画 </span><span class="si">\(</span><span class="nv">$0</span><span class="si">)</span><span class="s">"</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre>
+                </figure>
+                <h3 id="73-予約領域reserved-region">7.3 予約領域（reserved region）</h3>
+                <p>
+                    <strong>予約領域</strong
+                    >（＝折り目やカメラがあり、避けたい場所）は、独自描画のときに調べます
+                    <code>[S7]</code>。
+                </p>
+                <div class="scroll">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>種類</th>
+                                <th>例</th>
+                                <th>対処</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>division（分割）</td>
+                                <td>半開き時の折り目</td>
+                                <td>内容を左右や上下の領域に分ける</td>
+                            </tr>
+                            <tr>
+                                <td>occlusion（遮蔽）</td>
+                                <td>内側カメラ</td>
+                                <td>重要な操作を重ねない</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <figure class="code">
+                    <figcaption><span>Swift</span><button type="button">コピー</button></figcaption>
+                    <pre><code><span class="n">GeometryReader</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">proxy</span><span class="w"> </span><span class="k">in</span>
+<span class="w">    </span><span class="c1">// iOS 27.1以降のAPI。実際に使う場合は #available で囲む</span>
+<span class="w">    </span><span class="c1">// 無効な領域は避ける必要がないため、有効なものだけを使う</span>
+<span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="nv">folds</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="n">proxy</span><span class="p">.</span><span class="n">reservedRegions</span><span class="p">(</span><span class="n">kind</span><span class="p">:</span><span class="w"> </span><span class="p">.</span><span class="n">division</span><span class="p">).</span><span class="bp">filter</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nv">$0</span><span class="p">.</span><span class="n">isActive</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="nv">cameras</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="n">proxy</span><span class="p">.</span><span class="n">reservedRegions</span><span class="p">(</span><span class="n">kind</span><span class="p">:</span><span class="w"> </span><span class="p">.</span><span class="n">occlusion</span><span class="p">).</span><span class="bp">filter</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nv">$0</span><span class="p">.</span><span class="n">isActive</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="c1">// CustomCanvasは自作の描画ビュー。折り目で内容を分け、カメラに操作を重ねない</span>
+<span class="w">    </span><span class="n">CustomCanvas</span><span class="p">(</span><span class="n">foldFrames</span><span class="p">:</span><span class="w"> </span><span class="n">folds</span><span class="p">.</span><span class="bp">map</span><span class="p">(</span><span class="err">\</span><span class="p">.</span><span class="n">frame</span><span class="p">),</span><span class="w"> </span><span class="n">cameraFrames</span><span class="p">:</span><span class="w"> </span><span class="n">cameras</span><span class="p">.</span><span class="bp">map</span><span class="p">(</span><span class="err">\</span><span class="p">.</span><span class="n">frame</span><span class="p">))</span>
+<span class="p">}</span>
+</code></pre>
+                </figure>
+                <p>次の図は、どのAPIを選ぶかの判断順です。</p>
+                <pre class="mermaid">
+flowchart TD
+    A[&quot;画面を対応させたい&quot;] --&gt; B{&quot;標準コンテナで実現できるか&quot;}
+    B --&gt;|はい| C[&quot;標準コンテナを使う&quot;]
+    B --&gt;|いいえ| D{&quot;主役と補助の2領域か&quot;}
+    D --&gt;|はい| E[&quot;ArrangementViewを使う&quot;]
+    D --&gt;|いいえ| F[&quot;予約領域を調べて配置する&quot;]
+</pre
+                >
+                <ul>
+                    <li>最初のひし形：多くの画面は「はい」で完了します</li>
+                    <li>2番目のひし形：動画と一覧、編集画面と設定欄などが該当します</li>
+                    <li>「予約領域」：ゲームや描画キャンバス向けの方法です</li>
+                </ul>
+                <h3 id="74-ヒンジ角度の扱い">7.4 ヒンジ角度の扱い</h3>
+                <p>
+                    <code>onHingeChange</code> で角度を取得できますが、<strong
+                        >演出にだけ使い、レイアウトの決定には使いません</strong
+                    >
+                    <code>[S7]</code>。
+                </p>
+                <aside class="terms">
+                    <p>用語</p>
+                    <ul>
+                        <li><code>#available</code>：OSのバージョンで処理を分ける書き方</li>
+                        <li>ジオメトリ：ビューの位置や大きさの情報</li>
+                    </ul>
+                </aside>
+                <hr />
+                <h2 id="8-step-5デザイン面の確認">8. STEP 5：デザイン面の確認</h2>
+                <p class="lead">この章では、UI/UXの観点を整理します。</p>
+                <p>
+                    AppleのHIG（＝Human Interface Guidelines、設計の指針）<code>[S1]</code>
+                    と合わせて確認してください。下表は、Appleの開発者向け資料と著名開発者の解説に基づく要点です。
+                </p>
+                <div class="scroll">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>観点</th>
+                                <th>確認すること</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>連続性</td>
+                                <td>
+                                    開閉しても画面の位置、選択、入力内容が保たれる <code>[S7]</code>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>一貫性</td>
+                                <td>外側と内側で情報の階層がそろっている <code>[S11]</code></td>
+                            </tr>
+                            <tr>
+                                <td>操作しやすさ</td>
+                                <td>半開き状態でも指が届く（実機で確認） <code>[S7]</code></td>
+                            </tr>
+                            <tr>
+                                <td>折り目</td>
+                                <td>ボタンや文章が折り目にかからない <code>[S4]</code></td>
+                            </tr>
+                            <tr>
+                                <td>バー</td>
+                                <td>縦に並んでも主要な操作が見える <code>[S4]</code></td>
+                            </tr>
+                            <tr>
+                                <td>作り分け</td>
+                                <td>状態ごとに別アプリのような画面を作らない <code>[S7]</code></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <hr />
+                <h2 id="9-テスト戦略">9. テスト戦略</h2>
+                <p class="lead">この章では、何をどの層で確認するかを決めます。</p>
+                <p>次の図は、速いテストから順に進める流れです。</p>
+                <pre class="mermaid">
+flowchart TD
+    U[&quot;単体テスト 列数などの判定&quot;] --&gt; S[&quot;スナップショットテスト 見た目の比較&quot;]
+    S --&gt; UI[&quot;UIテスト 開閉中の状態保持&quot;]
+    UI --&gt; M[&quot;手動テスト Device Hub&quot;]
+    M --&gt; R[&quot;実機テスト 触感と性能&quot;]
+</pre
+                >
+                <ul>
+                    <li>「単体テスト」：画面を出さないため高速です</li>
+                    <li>「スナップショット」：基準画像との差を検出します</li>
+                    <li>「UIテスト」：実際に操作して確認します</li>
+                    <li>「手動」「実機」：自動化しにくい感覚的な品質を確認します</li>
+                </ul>
+                <div class="scroll">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>層</th>
+                                <th>見つかる不具合</th>
+                                <th>頻度の目安</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>単体</td>
+                                <td>判定や計算の誤り</td>
+                                <td>コミットごと</td>
+                            </tr>
+                            <tr>
+                                <td>スナップショット</td>
+                                <td>はみ出し、重なり</td>
+                                <td>プルリクエストごと</td>
+                            </tr>
+                            <tr>
+                                <td>UI</td>
+                                <td>状態の消失、押せないボタン</td>
+                                <td>プルリクエストごと</td>
+                            </tr>
+                            <tr>
+                                <td>手動</td>
+                                <td>不自然な動き</td>
+                                <td>画面の追加・変更時</td>
+                            </tr>
+                            <tr>
+                                <td>実機</td>
+                                <td>折り目の見え方、発熱</td>
+                                <td>リリース前</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <hr />
+                <h2 id="10-手動テスト">10. 手動テスト</h2>
+                <p class="lead">この章では、Device Hubで順番に確認します。</p>
+                <p>
+                    SwiftLeeは、アプリを起動したまま状態を変えて試すことを勧めています。静止画では状態の消失が分からないためです
+                    <code>[S7]</code>。
+                </p>
+                <h3 id="101-基本シナリオ">10.1 基本シナリオ</h3>
+                <div class="scroll">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>操作</th>
+                                <th>期待結果</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>M01</td>
+                                <td>閉じた状態で起動し、数階層進んで開く</td>
+                                <td>同じ画面が表示される</td>
+                            </tr>
+                            <tr>
+                                <td>M02</td>
+                                <td>文章を入力中に開閉する</td>
+                                <td>入力内容が残る</td>
+                            </tr>
+                            <tr>
+                                <td>M03</td>
+                                <td>一覧を途中までスクロールして開く</td>
+                                <td>見ていた付近が保たれる</td>
+                            </tr>
+                            <tr>
+                                <td>M04</td>
+                                <td>途中の角度で止める</td>
+                                <td>操作部品が折り目にかからない</td>
+                            </tr>
+                            <tr>
+                                <td>M05</td>
+                                <td>開閉の各状態で回転する</td>
+                                <td>切れや重なりがない</td>
+                            </tr>
+                            <tr>
+                                <td>M06</td>
+                                <td>Split Viewで左右を入れ替える</td>
+                                <td>左右どちらでも崩れない <code>[S2]</code></td>
+                            </tr>
+                            <tr>
+                                <td>M07</td>
+                                <td>シート、アラート、キーボードを表示して開閉</td>
+                                <td>閉じるボタンに届く</td>
+                            </tr>
+                            <tr>
+                                <td>M08</td>
+                                <td>リサイズモードで連続的に広げ縮める</td>
+                                <td>突然の崩れがない</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <h3 id="102-アクセシビリティ">10.2 アクセシビリティ</h3>
+                <div class="scroll">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>項目</th>
+                                <th>確認すること</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Dynamic Type（＝利用者が文字サイズを変える機能）</td>
+                                <td>最大サイズで文字が切れない</td>
+                            </tr>
+                            <tr>
+                                <td>右から左へ読む言語</td>
+                                <td>配置が破綻しない</td>
+                            </tr>
+                            <tr>
+                                <td>ダークモード</td>
+                                <td>文字が読める</td>
+                            </tr>
+                            <tr>
+                                <td>VoiceOver（＝読み上げ機能）</td>
+                                <td>開閉後も読み上げ順が自然</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p>
+                    <strong>注意</strong>：Xcode 27.2のリリースノートには、Device Hub内のiPhone
+                    DuoではVoiceOverやAccessibility
+                    Inspectorが画面内容を伝えられないという既知の問題があります
+                    <code>[S6]</code>。読み上げは他の端末や実機でも確認してください。
+                </p>
+                <h3 id="103-実機が必要な項目">10.3 実機が必要な項目</h3>
+                <p>
+                    カメラの切り替え、外側画面への撮影表示、指の届きやすさ、触覚、性能と発熱、折り目部分の見え方です
+                    <code>[S7]</code>。
+                </p>
+                <hr />
+                <h2 id="11-自動テスト">11. 自動テスト</h2>
+                <p class="lead">この章では、繰り返し確認する作業をコードにします。</p>
+                <h3 id="111-単体テストswift-testing">11.1 単体テスト（Swift Testing）</h3>
+                <p>
+                    第5章の
+                    <code>columnCount</code> を、境界値（＝結果が切り替わる境目の値）で確認します。
+                </p>
+                <figure class="code">
+                    <figcaption><span>Swift</span><button type="button">コピー</button></figcaption>
+                    <pre><code><span class="kd">import</span><span class="w"> </span><span class="nc">Testing</span>
+<span class="p">@</span><span class="n">testable</span><span class="w"> </span><span class="kd">import</span><span class="w"> </span><span class="nc">MyApp</span><span class="w">   </span><span class="c1">// MyAppは自分のモジュール名に置き換える</span>
+
+<span class="p">@</span><span class="n">Test</span><span class="p">(</span><span class="s">"幅に応じた列数"</span><span class="p">,</span><span class="w"> </span><span class="n">arguments</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">),</span><span class="w">     </span><span class="c1">// 初回レイアウトの幅0でも落ちないこと</span>
+<span class="w">    </span><span class="p">(</span><span class="mf">159.0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">),</span><span class="w">   </span><span class="c1">// 境目の直前</span>
+<span class="w">    </span><span class="p">(</span><span class="mf">320.0</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">),</span><span class="w">   </span><span class="c1">// ちょうど2列になる幅</span>
+<span class="w">    </span><span class="p">(</span><span class="mf">951.0</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">)</span><span class="w">    </span><span class="c1">// 広い画面</span>
+<span class="p">])</span>
+<span class="kd">func</span><span class="w"> </span><span class="nf">columns</span><span class="p">(</span><span class="n">width</span><span class="p">:</span><span class="w"> </span><span class="nb">Double</span><span class="p">,</span><span class="w"> </span><span class="n">expected</span><span class="p">:</span><span class="w"> </span><span class="nb">Int</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="p">#</span><span class="n">expect</span><span class="p">(</span><span class="n">columnCount</span><span class="p">(</span><span class="k">for</span><span class="p">:</span><span class="w"> </span><span class="n">width</span><span class="p">)</span><span class="w"> </span><span class="p">==</span><span class="w"> </span><span class="n">expected</span><span class="p">)</span>
+<span class="p">}</span>
+
+<span class="p">@</span><span class="n">Test</span><span class="p">(</span><span class="s">"列数をIntで表せなければ1列にする"</span><span class="p">)</span>
+<span class="kd">func</span><span class="w"> </span><span class="nf">unrepresentableColumns</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="p">#</span><span class="n">expect</span><span class="p">(</span><span class="n">columnCount</span><span class="p">(</span><span class="k">for</span><span class="p">:</span><span class="w"> </span><span class="p">.</span><span class="n">greatestFiniteMagnitude</span><span class="p">)</span><span class="w"> </span><span class="p">==</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w">                    </span><span class="c1">// Intの範囲を超える</span>
+<span class="w">    </span><span class="p">#</span><span class="n">expect</span><span class="p">(</span><span class="n">columnCount</span><span class="p">(</span><span class="k">for</span><span class="p">:</span><span class="w"> </span><span class="mi">320</span><span class="p">,</span><span class="w"> </span><span class="n">minItemWidth</span><span class="p">:</span><span class="w"> </span><span class="p">.</span><span class="n">leastNonzeroMagnitude</span><span class="p">)</span><span class="w"> </span><span class="p">==</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w">   </span><span class="c1">// 割った結果が無限大になる</span>
+<span class="p">}</span>
+</code></pre>
+                </figure>
+                <h3 id="112-スナップショットテスト">11.2 スナップショットテスト</h3>
+                <p>
+                    Point-Freeの
+                    <code>swift-snapshot-testing</code>
+                    を使います。サイズクラスを指定して、1台のシミュレータで複数の条件を撮れます
+                    <code>[S9]</code>。
+                </p>
+                <figure class="code">
+                    <figcaption><span>Swift</span><button type="button">コピー</button></figcaption>
+                    <pre><code><span class="kd">import</span><span class="w"> </span><span class="nc">XCTest</span>
+<span class="kd">import</span><span class="w"> </span><span class="nc">SwiftUI</span>
+<span class="kd">import</span><span class="w"> </span><span class="nc">SnapshotTesting</span>
+<span class="p">@</span><span class="n">testable</span><span class="w"> </span><span class="kd">import</span><span class="w"> </span><span class="nc">MyApp</span>
+
+<span class="p">@</span><span class="n">MainActor</span>
+<span class="kr">final</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nc">ProfileSnapshotTests</span><span class="p">:</span><span class="w"> </span><span class="n">XCTestCase</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">func</span><span class="w"> </span><span class="nf">testOuterDisplay</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="c1">// 幅と高さはテストの入力値。アプリ本体には固定値として書かない</span>
+<span class="w">        </span><span class="n">assertSnapshot</span><span class="p">(</span>
+<span class="w">            </span><span class="n">of</span><span class="p">:</span><span class="w"> </span><span class="n">ProfileView</span><span class="p">(),</span>
+<span class="w">            </span><span class="k">as</span><span class="p">:</span><span class="w"> </span><span class="p">.</span><span class="n">image</span><span class="p">(</span>
+<span class="w">                </span><span class="n">layout</span><span class="p">:</span><span class="w"> </span><span class="p">.</span><span class="n">fixed</span><span class="p">(</span><span class="n">width</span><span class="p">:</span><span class="w"> </span><span class="mi">466</span><span class="p">,</span><span class="w"> </span><span class="n">height</span><span class="p">:</span><span class="w"> </span><span class="mi">678</span><span class="p">),</span>
+<span class="w">                </span><span class="n">traits</span><span class="p">:</span><span class="w"> </span><span class="bp">UITraitCollection</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nv">$0</span><span class="p">.</span><span class="n">horizontalSizeClass</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="p">.</span><span class="n">compact</span><span class="w"> </span><span class="p">}</span>
+<span class="w">            </span><span class="p">)</span>
+<span class="w">        </span><span class="p">)</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">func</span><span class="w"> </span><span class="nf">testInnerDisplay</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">assertSnapshot</span><span class="p">(</span>
+<span class="w">            </span><span class="n">of</span><span class="p">:</span><span class="w"> </span><span class="n">ProfileView</span><span class="p">(),</span>
+<span class="w">            </span><span class="k">as</span><span class="p">:</span><span class="w"> </span><span class="p">.</span><span class="n">image</span><span class="p">(</span>
+<span class="w">                </span><span class="n">layout</span><span class="p">:</span><span class="w"> </span><span class="p">.</span><span class="n">fixed</span><span class="p">(</span><span class="n">width</span><span class="p">:</span><span class="w"> </span><span class="mi">951</span><span class="p">,</span><span class="w"> </span><span class="n">height</span><span class="p">:</span><span class="w"> </span><span class="mi">669</span><span class="p">),</span>
+<span class="w">                </span><span class="n">traits</span><span class="p">:</span><span class="w"> </span><span class="bp">UITraitCollection</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nv">$0</span><span class="p">.</span><span class="n">horizontalSizeClass</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="p">.</span><span class="n">regular</span><span class="w"> </span><span class="p">}</span>
+<span class="w">            </span><span class="p">)</span>
+<span class="w">        </span><span class="p">)</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre>
+                </figure>
+                <ul>
+                    <li>
+                        上の寸法は目安です。スクリーンショット仕様のピクセル値（外側1398×2034、内側2007×2853）<code
+                            >[S10]</code
+                        >
+                        を3倍表示と仮定して換算しています。
+                    </li>
+                    <li>
+                        初回実行は基準画像を記録して失敗します。画像を目で確認してから再実行します。
+                    </li>
+                    <li>
+                        基準画像は、同じOSと画面倍率のシミュレータで比較します <code>[S9]</code>。
+                    </li>
+                    <li>
+                        この方法は折り目や縦向きバーを完全には再現しません。UIテストと手動テストで補います。
+                    </li>
+                </ul>
+                <h3 id="113-uiテスト開閉の自動化">11.3 UIテスト（開閉の自動化）</h3>
+                <p>
+                    Xcode 27.3で
+                    <code>XCUIHinge</code>
+                    が追加され、UIテストからヒンジ角度を設定できるようになりました
+                    <code>[S5]</code
+                    >。角度の単位は<strong>ラジアン</strong>（＝πが180度にあたる単位）です
+                    <code>[S8]</code>。
+                </p>
+                <p>
+                    角度を変えても画面の切り替えはすぐには終わらず、半開きにしても画面の幅は変わりません。また、本文は開閉の前から表示されているため、本文の有無だけでは完了を確認できません。閉じた状態・全開・半開きを区別する目印を、テストのときだけアプリ側に置きます。
+                </p>
+                <figure class="code">
+                    <figcaption><span>Swift</span><button type="button">コピー</button></figcaption>
+                    <pre><code><span class="kd">import</span><span class="w"> </span><span class="nc">SwiftUI</span>
+
+<span class="c1">// 画面全体を包むルートビューに付ける（分割ビューの列の中では、開いていてもcompactになる）</span>
+<span class="c1">// 使い方：NotesView().background { FoldStateMarker() }</span>
+<span class="p">@</span><span class="n">available</span><span class="p">(</span><span class="n">iOS</span><span class="w"> </span><span class="mf">27.1</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="p">)</span>
+<span class="kd">struct</span><span class="w"> </span><span class="nc">FoldStateMarker</span><span class="p">:</span><span class="w"> </span><span class="n">View</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="p">@</span><span class="n">Environment</span><span class="p">(</span><span class="err">\</span><span class="p">.</span><span class="n">horizontalSizeClass</span><span class="p">)</span><span class="w"> </span><span class="kd">private</span><span class="w"> </span><span class="kd">var</span><span class="w"> </span><span class="nv">sizeClass</span>
+
+<span class="w">    </span><span class="kd">var</span><span class="w"> </span><span class="nv">body</span><span class="p">:</span><span class="w"> </span><span class="n">some</span><span class="w"> </span><span class="n">View</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="c1">// 通常の利用では置かない。VoiceOverに不要な要素を読ませないため</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="n">ProcessInfo</span><span class="p">.</span><span class="n">processInfo</span><span class="p">.</span><span class="n">arguments</span><span class="p">.</span><span class="bp">contains</span><span class="p">(</span><span class="s">"-uiTestFoldState"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">GeometryReader</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">proxy</span><span class="w"> </span><span class="k">in</span>
+<span class="w">                </span><span class="c1">// 折り目は半開きのときだけ有効。閉と全開は横のサイズクラスで区別する</span>
+<span class="w">                </span><span class="kd">let</span><span class="w"> </span><span class="nv">isFolded</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="n">proxy</span><span class="p">.</span><span class="n">reservedRegions</span><span class="p">(</span><span class="n">kind</span><span class="p">:</span><span class="w"> </span><span class="p">.</span><span class="n">division</span><span class="p">).</span><span class="bp">contains</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nv">$0</span><span class="p">.</span><span class="n">isActive</span><span class="w"> </span><span class="p">}</span>
+<span class="w">                </span><span class="n">Color</span><span class="p">.</span><span class="n">clear</span>
+<span class="w">                    </span><span class="p">.</span><span class="n">accessibilityElement</span><span class="p">()</span>
+<span class="w">                    </span><span class="p">.</span><span class="n">accessibilityIdentifier</span><span class="p">(</span><span class="s">"fold-state"</span><span class="p">)</span>
+<span class="w">                    </span><span class="p">.</span><span class="n">accessibilityLabel</span><span class="p">(</span><span class="n">isFolded</span><span class="w"> </span><span class="p">?</span><span class="w"> </span><span class="s">"folded"</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">sizeClass</span><span class="w"> </span><span class="p">==</span><span class="w"> </span><span class="p">.</span><span class="n">regular</span><span class="w"> </span><span class="p">?</span><span class="w"> </span><span class="s">"open"</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="s">"closed"</span><span class="p">)</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre>
+                </figure>
+                <p>テストでは、角度を変えるたびに画面の変化を待ってから本文を確認します。</p>
+                <figure class="code">
+                    <figcaption><span>Swift</span><button type="button">コピー</button></figcaption>
+                    <pre><code><span class="kd">import</span><span class="w"> </span><span class="nc">XCTest</span>
+
+<span class="kr">final</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nc">DuoUITests</span><span class="p">:</span><span class="w"> </span><span class="n">XCTestCase</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="p">@</span><span class="n">MainActor</span>
+<span class="w">    </span><span class="kd">func</span><span class="w"> </span><span class="nf">testSelectionSurvivesUnfolding</span><span class="p">()</span><span class="w"> </span><span class="kr">throws</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="c1">// ヒンジがない端末ではnilになるため、失敗ではなくスキップにする</span>
+<span class="w">        </span><span class="k">guard</span><span class="w"> </span><span class="kd">let</span><span class="w"> </span><span class="nv">hinge</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="n">XCUIDevice</span><span class="p">.</span><span class="n">shared</span><span class="p">.</span><span class="n">hinge</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">throw</span><span class="w"> </span><span class="n">XCTSkip</span><span class="p">(</span><span class="s">"ヒンジのない端末のため対象外"</span><span class="p">)</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="n">continueAfterFailure</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="kc">false</span><span class="w">          </span><span class="c1">// 切り替わらないまま後の確認へ進まない</span>
+<span class="w">        </span><span class="n">hinge</span><span class="p">.</span><span class="n">angle</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="mi">0</span><span class="w">                       </span><span class="c1">// 開始状態をそろえる（閉じる）</span>
+
+<span class="w">        </span><span class="kd">let</span><span class="w"> </span><span class="nv">app</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="n">XCUIApplication</span><span class="p">()</span>
+<span class="w">        </span><span class="n">app</span><span class="p">.</span><span class="n">launchArguments</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="p">[</span><span class="s">"-uiTestFoldState"</span><span class="p">]</span>
+<span class="w">        </span><span class="n">app</span><span class="p">.</span><span class="n">launch</span><span class="p">()</span>
+
+<span class="w">        </span><span class="kd">let</span><span class="w"> </span><span class="nv">foldState</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="n">app</span><span class="p">.</span><span class="n">descendants</span><span class="p">(</span><span class="n">matching</span><span class="p">:</span><span class="w"> </span><span class="p">.</span><span class="n">any</span><span class="p">)[</span><span class="s">"fold-state"</span><span class="p">]</span>
+<span class="w">        </span><span class="n">XCTAssertTrue</span><span class="p">(</span><span class="n">foldState</span><span class="p">.</span><span class="n">waitForExistence</span><span class="p">(</span><span class="n">timeout</span><span class="p">:</span><span class="w"> </span><span class="mi">5</span><span class="p">))</span>
+<span class="w">        </span><span class="n">XCTAssertTrue</span><span class="p">(</span><span class="n">foldState</span><span class="p">.</span><span class="n">wait</span><span class="p">(</span><span class="k">for</span><span class="p">:</span><span class="w"> </span><span class="err">\</span><span class="p">.</span><span class="n">label</span><span class="p">,</span><span class="w"> </span><span class="n">toEqual</span><span class="p">:</span><span class="w"> </span><span class="s">"closed"</span><span class="p">,</span><span class="w"> </span><span class="n">timeout</span><span class="p">:</span><span class="w"> </span><span class="mi">15</span><span class="p">),</span><span class="w"> </span><span class="s">"閉じた状態にならない"</span><span class="p">)</span>
+
+<span class="w">        </span><span class="kd">let</span><span class="w"> </span><span class="nv">note</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="n">app</span><span class="p">.</span><span class="n">staticTexts</span><span class="p">[</span><span class="s">"note-3"</span><span class="p">]</span>
+<span class="w">        </span><span class="n">XCTAssertTrue</span><span class="p">(</span><span class="n">note</span><span class="p">.</span><span class="n">waitForExistence</span><span class="p">(</span><span class="n">timeout</span><span class="p">:</span><span class="w"> </span><span class="mi">5</span><span class="p">))</span>
+<span class="w">        </span><span class="n">note</span><span class="p">.</span><span class="n">tap</span><span class="p">()</span>
+
+<span class="w">        </span><span class="kd">let</span><span class="w"> </span><span class="nv">detail</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="n">app</span><span class="p">.</span><span class="n">staticTexts</span><span class="p">[</span><span class="s">"detail-title"</span><span class="p">]</span>
+<span class="w">        </span><span class="n">XCTAssertTrue</span><span class="p">(</span><span class="n">detail</span><span class="p">.</span><span class="n">waitForExistence</span><span class="p">(</span><span class="n">timeout</span><span class="p">:</span><span class="w"> </span><span class="mi">5</span><span class="p">))</span>
+
+<span class="w">        </span><span class="kd">let</span><span class="w"> </span><span class="nv">window</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="n">app</span><span class="p">.</span><span class="n">windows</span><span class="p">.</span><span class="n">firstMatch</span>
+<span class="w">        </span><span class="kd">let</span><span class="w"> </span><span class="nv">closedWidth</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="n">window</span><span class="p">.</span><span class="n">frame</span><span class="p">.</span><span class="n">width</span>
+<span class="w">        </span><span class="n">hinge</span><span class="p">.</span><span class="n">angle</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="p">.</span><span class="n">pi</span><span class="w">                     </span><span class="c1">// 全開</span>
+<span class="w">        </span><span class="c1">// 内側画面へ移ると幅が広がる。移る前の本文を見て合格するのを防ぐ</span>
+<span class="w">        </span><span class="kd">let</span><span class="w"> </span><span class="nv">widened</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="bp">NSPredicate</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="kc">_</span><span class="p">,</span><span class="w"> </span><span class="kc">_</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="n">window</span><span class="p">.</span><span class="n">frame</span><span class="p">.</span><span class="n">width</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">closedWidth</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="n">wait</span><span class="p">(</span><span class="k">for</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="n">XCTNSPredicateExpectation</span><span class="p">(</span><span class="n">predicate</span><span class="p">:</span><span class="w"> </span><span class="n">widened</span><span class="p">,</span><span class="w"> </span><span class="n">object</span><span class="p">:</span><span class="w"> </span><span class="kc">nil</span><span class="p">)],</span><span class="w"> </span><span class="n">timeout</span><span class="p">:</span><span class="w"> </span><span class="mi">15</span><span class="p">)</span>
+<span class="w">        </span><span class="n">XCTAssertTrue</span><span class="p">(</span><span class="n">foldState</span><span class="p">.</span><span class="n">wait</span><span class="p">(</span><span class="k">for</span><span class="p">:</span><span class="w"> </span><span class="err">\</span><span class="p">.</span><span class="n">label</span><span class="p">,</span><span class="w"> </span><span class="n">toEqual</span><span class="p">:</span><span class="w"> </span><span class="s">"open"</span><span class="p">,</span><span class="w"> </span><span class="n">timeout</span><span class="p">:</span><span class="w"> </span><span class="mi">15</span><span class="p">),</span><span class="w"> </span><span class="s">"全開にならない"</span><span class="p">)</span>
+<span class="w">        </span><span class="n">XCTAssertTrue</span><span class="p">(</span><span class="n">detail</span><span class="p">.</span><span class="n">waitForExistence</span><span class="p">(</span><span class="n">timeout</span><span class="p">:</span><span class="w"> </span><span class="mi">5</span><span class="p">),</span><span class="w"> </span><span class="s">"開くと選択が失われた"</span><span class="p">)</span>
+<span class="w">        </span><span class="n">XCTAssertTrue</span><span class="p">(</span><span class="n">detail</span><span class="p">.</span><span class="n">label</span><span class="p">.</span><span class="bp">contains</span><span class="p">(</span><span class="s">"3"</span><span class="p">))</span>
+
+<span class="w">        </span><span class="n">hinge</span><span class="p">.</span><span class="n">angle</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="p">.</span><span class="n">pi</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">2</span><span class="w">                 </span><span class="c1">// 半開き</span>
+<span class="w">        </span><span class="c1">// 幅は変わらないので、折り目が有効になったことを目印で待つ</span>
+<span class="w">        </span><span class="n">XCTAssertTrue</span><span class="p">(</span><span class="n">foldState</span><span class="p">.</span><span class="n">wait</span><span class="p">(</span><span class="k">for</span><span class="p">:</span><span class="w"> </span><span class="err">\</span><span class="p">.</span><span class="n">label</span><span class="p">,</span><span class="w"> </span><span class="n">toEqual</span><span class="p">:</span><span class="w"> </span><span class="s">"folded"</span><span class="p">,</span><span class="w"> </span><span class="n">timeout</span><span class="p">:</span><span class="w"> </span><span class="mi">15</span><span class="p">),</span><span class="w"> </span><span class="s">"半開きにならない"</span><span class="p">)</span>
+<span class="w">        </span><span class="n">XCTAssertTrue</span><span class="p">(</span><span class="n">detail</span><span class="p">.</span><span class="n">label</span><span class="p">.</span><span class="bp">contains</span><span class="p">(</span><span class="s">"3"</span><span class="p">))</span>
+<span class="w">        </span><span class="n">XCTAssertTrue</span><span class="p">(</span><span class="n">detail</span><span class="p">.</span><span class="n">isHittable</span><span class="p">,</span><span class="w"> </span><span class="s">"半開きで本文が隠れている"</span><span class="p">)</span>
+
+<span class="w">        </span><span class="n">hinge</span><span class="p">.</span><span class="n">angle</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="mi">0</span><span class="w">                       </span><span class="c1">// 後のテストに影響しないよう戻す</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre>
+                </figure>
+                <p>
+                    Xcode
+                    27.1と27.2には、XCTestから開閉する公式APIがありませんでした。古いXcodeを使うCIでは、閉じた状態だけが自動テストされる点に注意してください。
+                </p>
+                <p>
+                    <code>isHittable</code>
+                    は「押せる位置にあるか」の確認です。折り目との重なりをすべて検出するものではありません。
+                </p>
+                <h3 id="114-アクセシビリティ監査">11.4 アクセシビリティ監査</h3>
+                <figure class="code">
+                    <figcaption><span>Swift</span><button type="button">コピー</button></figcaption>
+                    <pre><code><span class="p">@</span><span class="n">MainActor</span>
+<span class="kd">func</span><span class="w"> </span><span class="nf">testAccessibility</span><span class="p">()</span><span class="w"> </span><span class="kr">throws</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="nv">app</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="n">XCUIApplication</span><span class="p">()</span>
+<span class="w">    </span><span class="n">app</span><span class="p">.</span><span class="n">launch</span><span class="p">()</span>
+<span class="w">    </span><span class="c1">// 文字切れや小さすぎる操作領域などを自動で指摘する（iOS 17以降）</span>
+<span class="w">    </span><span class="k">try</span><span class="w"> </span><span class="n">app</span><span class="p">.</span><span class="n">performAccessibilityAudit</span><span class="p">()</span>
+<span class="p">}</span>
+</code></pre>
+                </figure>
+                <hr />
+                <h2 id="12-ciチェックリストよくある失敗">12. CI、チェックリスト、よくある失敗</h2>
+                <h3 id="121-ciでの実行">12.1 CIでの実行</h3>
+                <p>
+                    <strong>CI</strong
+                    >（＝コードを変更するたびに自動でビルドとテストを行う仕組み）では、実行先を分けます。
+                </p>
+                <figure class="code">
+                    <figcaption>
+                        <span>ターミナル</span><button type="button">コピー</button>
+                    </figcaption>
+                    <pre><code><span class="c1"># 通常のiPhone。端末名は xcrun simctl list devices で確認して合わせる</span>
+xcodebuild<span class="w"> </span><span class="nb">test</span><span class="w"> </span>-scheme<span class="w"> </span>MyApp<span class="w"> </span>-destination<span class="w"> </span><span class="s1">'platform=iOS Simulator,name=iPhone 18 Pro'</span>
+
+<span class="c1"># 開閉テストを含むDuo</span>
+xcodebuild<span class="w"> </span><span class="nb">test</span><span class="w"> </span>-scheme<span class="w"> </span>MyApp<span class="w"> </span>-destination<span class="w"> </span><span class="s1">'platform=iOS Simulator,name=iPhone Duo'</span>
+</code></pre>
+                </figure>
+                <h3 id="122-テストマトリクス">12.2 テストマトリクス</h3>
+                <div class="scroll">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>条件</th>
+                                <th>標準iPhone</th>
+                                <th>Duo閉</th>
+                                <th>Duo半開き</th>
+                                <th>Duo全開</th>
+                                <th>iPad・リサイズ</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>起動と主要操作</td>
+                                <td>必須</td>
+                                <td>必須</td>
+                                <td>必須</td>
+                                <td>必須</td>
+                                <td>必須</td>
+                            </tr>
+                            <tr>
+                                <td>回転</td>
+                                <td>必須</td>
+                                <td>必須</td>
+                                <td>推奨</td>
+                                <td>必須</td>
+                                <td>推奨</td>
+                            </tr>
+                            <tr>
+                                <td>最大文字サイズ</td>
+                                <td>必須</td>
+                                <td>必須</td>
+                                <td>推奨</td>
+                                <td>推奨</td>
+                                <td>推奨</td>
+                            </tr>
+                            <tr>
+                                <td>状態保持</td>
+                                <td>推奨</td>
+                                <td>必須</td>
+                                <td>必須</td>
+                                <td>必須</td>
+                                <td>必須</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <h3 id="123-リリース前チェックリスト">12.3 リリース前チェックリスト</h3>
+                <ul>
+                    <li>
+                        <input type="checkbox" aria-label="確認済み" />
+                        <code>UIScreen.main</code> によるレイアウト計算がない
+                    </li>
+                    <li>
+                        <input type="checkbox" aria-label="確認済み" />
+                        端末の種類や向きで分岐していない
+                    </li>
+                    <li>
+                        <input type="checkbox" aria-label="確認済み" />
+                        サイズクラスと標準コンテナを使っている
+                    </li>
+                    <li>
+                        <input type="checkbox" aria-label="確認済み" />
+                        左右のセーフエリアを別々に扱っている
+                    </li>
+                    <li>
+                        <input type="checkbox" aria-label="確認済み" /> 開閉しても入力と選択が残る
+                    </li>
+                    <li>
+                        <input type="checkbox" aria-label="確認済み" />
+                        折り目とカメラに重要な操作が重ならない
+                    </li>
+                    <li>
+                        <input type="checkbox" aria-label="確認済み" /> iOS
+                        27.1未満向けの代替表示がある
+                    </li>
+                    <li><input type="checkbox" aria-label="確認済み" /> 実機で確認した</li>
+                </ul>
+                <p>
+                    App Store向けには、2027年4月から、iOS 27.1 SDK以降を使うアプリにiPhone
+                    Duoのスクリーンショットが必須になると整理されています
+                    <code>[S10]</code>。提出前にApp Store Connectの最新要件を確認してください。
+                </p>
+                <h3 id="124-よくある失敗">12.4 よくある失敗</h3>
+                <div class="scroll">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>症状</th>
+                                <th>主な原因</th>
+                                <th>対処</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>開くと入力が消える</td>
+                                <td>条件分岐でビューが作り直される</td>
+                                <td>AnyLayout、状態を上位で保持</td>
+                            </tr>
+                            <tr>
+                                <td>端が欠ける</td>
+                                <td>固定幅、左右対称の仮定</td>
+                                <td>柔軟な指定、四辺を反映</td>
+                            </tr>
+                            <tr>
+                                <td>広い画面が間延びする</td>
+                                <td>1列のまま引き伸ばし</td>
+                                <td>最大幅、複数列</td>
+                            </tr>
+                            <tr>
+                                <td>ボタンが縦バーに入らない</td>
+                                <td>文字だけの項目</td>
+                                <td>アイコンとタイトルを指定</td>
+                            </tr>
+                            <tr>
+                                <td>CIは成功するのに崩れる</td>
+                                <td>閉じた状態しか試していない</td>
+                                <td>XCUIHinge、手動テスト</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <h3 id="125-おすすめの進め方">12.5 おすすめの進め方</h3>
+                <ol>
+                    <li>固定値を検索して直します。</li>
+                    <li>主要画面を標準コンテナに置き換えます。</li>
+                    <li>リサイズモードで確認します。</li>
+                    <li>iPhone Duoシミュレータで第10章を実施します。</li>
+                    <li>不具合が出た箇所から自動テストを追加します。</li>
+                    <li>必要な画面だけに折りたたみ専用APIを使います。</li>
+                </ol>
+                <hr />
+                <h2 id="13-参考資料">13. 参考資料</h2>
+                <h3 id="一次情報apple">一次情報（Apple）</h3>
+                <div class="scroll">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>番号</th>
+                                <th>資料</th>
+                                <th>URL</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>S1</td>
+                                <td>HIG: Designing for iPhone Duo</td>
+                                <td>
+                                    <a
+                                        href="https://developer.apple.com/jp/design/human-interface-guidelines/designing-for-iphone-duo"
+                                        >https://developer.apple.com/jp/design/human-interface-guidelines/designing-for-iphone-duo</a
+                                    >
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>S2</td>
+                                <td>Tech Talk: Prepare your app for iPhone Duo</td>
+                                <td>
+                                    <a
+                                        href="https://developer.apple.com/videos/play/tech-talks/111461/"
+                                        >https://developer.apple.com/videos/play/tech-talks/111461/</a
+                                    >
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>S3</td>
+                                <td>WWDC26: Modernize your UIKit app</td>
+                                <td>
+                                    <a href="https://developer.apple.com/videos/play/wwdc2026/278/"
+                                        >https://developer.apple.com/videos/play/wwdc2026/278/</a
+                                    >
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>S4</td>
+                                <td>Preparing your app for iPhone Duo</td>
+                                <td>
+                                    <a
+                                        href="https://developer.apple.com/documentation/technologyoverviews/preparing-your-app-for-iphone-duo"
+                                        >https://developer.apple.com/documentation/technologyoverviews/preparing-your-app-for-iphone-duo</a
+                                    >
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>S5</td>
+                                <td>Xcode 27.3 Release Notes</td>
+                                <td>
+                                    <a
+                                        href="https://developer.apple.com/documentation/xcode-release-notes/xcode-27_3-release-notes"
+                                        >https://developer.apple.com/documentation/xcode-release-notes/xcode-27_3-release-notes</a
+                                    >
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>S6</td>
+                                <td>Xcode 27.2 Release Notes</td>
+                                <td>
+                                    <a
+                                        href="https://developer.apple.com/documentation/xcode-release-notes/xcode-27_2-release-notes"
+                                        >https://developer.apple.com/documentation/xcode-release-notes/xcode-27_2-release-notes</a
+                                    >
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>S8</td>
+                                <td>XCUIHinge</td>
+                                <td>
+                                    <a
+                                        href="https://developer.apple.com/documentation/xcuiautomation/xcuihinge.md"
+                                        >https://developer.apple.com/documentation/xcuiautomation/xcuihinge.md</a
+                                    >
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p>
+                    S8はクラスと角度の単位を示す資料です。<code>XCUIDevice.shared.hinge</code>
+                    の使い方は、次の解説S12も参考にしています。
+                </p>
+                <h3 id="著名な開発者プロジェクト">著名な開発者・プロジェクト</h3>
+                <div class="scroll">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>番号</th>
+                                <th>著者</th>
+                                <th>URL</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>S7</td>
+                                <td>Antoine van der Lee（SwiftLee）</td>
+                                <td>
+                                    <a
+                                        href="https://www.avanderlee.com/swiftui/iphone-duo-simulator/"
+                                        >https://www.avanderlee.com/swiftui/iphone-duo-simulator/</a
+                                    >
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>S9</td>
+                                <td>Point-Free: swift-snapshot-testing</td>
+                                <td>
+                                    <a href="https://github.com/pointfreeco/swift-snapshot-testing"
+                                        >https://github.com/pointfreeco/swift-snapshot-testing</a
+                                    >
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>追加</td>
+                                <td>Majid Jabrayilov（Swift with Majid）</td>
+                                <td>
+                                    <a
+                                        href="https://swiftwithmajid.com/2026/10/14/adapting-your-app-for-iPhone-duo/"
+                                        >https://swiftwithmajid.com/2026/10/14/adapting-your-app-for-iPhone-duo/</a
+                                    >
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <h3 id="補足資料第三者によるまとめ">補足資料（第三者によるまとめ）</h3>
+                <div class="scroll">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>番号</th>
+                                <th>資料</th>
+                                <th>URL</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>S10</td>
+                                <td>app-store-compliance（提出要件の整理）</td>
+                                <td>
+                                    <a
+                                        href="https://github.com/mjmirza/app-store-compliance/discussions/1413"
+                                        >https://github.com/mjmirza/app-store-compliance/discussions/1413</a
+                                    >
+                                    と
+                                    <a
+                                        href="https://github.com/mjmirza/app-store-compliance/discussions/1650"
+                                        >https://github.com/mjmirza/app-store-compliance/discussions/1650</a
+                                    >
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>S11</td>
+                                <td>Apple Developer Forums: Group Labのまとめ投稿</td>
+                                <td>
+                                    <a href="https://developer.apple.com/forums/thread/847644"
+                                        >https://developer.apple.com/forums/thread/847644</a
+                                    >
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>S12</td>
+                                <td>Autosana: iPhone Duo Simulator</td>
+                                <td>
+                                    <a href="https://autosana.ai/blogs/iphone-duo-simulator"
+                                        >https://autosana.ai/blogs/iphone-duo-simulator</a
+                                    >
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <h3 id="年末時点の追加資料">年末時点の追加資料</h3>
+                <div class="scroll">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>番号</th>
+                                <th>資料</th>
+                                <th>URL</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>S13</td>
+                                <td>9to5Mac（Marcus Mendes）</td>
+                                <td>
+                                    <a
+                                        href="https://9to5mac.com/2026/12/14/there-are-now-more-than-half-a-million-iphone-duo-ready-apps/"
+                                        >https://9to5mac.com/2026/12/14/there-are-now-more-than-half-a-million-iphone-duo-ready-apps/</a
+                                    >
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>S14</td>
+                                <td>Wikipedia: Xcode</td>
+                                <td>
+                                    <a href="https://en.wikipedia.org/wiki/Xcode"
+                                        >https://en.wikipedia.org/wiki/Xcode</a
+                                    >
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>S15</td>
+                                <td>Thomas Hanning: iPhone Duo</td>
+                                <td>
+                                    <a href="https://www.thomashanning.com/iphone-duo-apps/"
+                                        >https://www.thomashanning.com/iphone-duo-apps/</a
+                                    >
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <h3 id="このガイドの限界">このガイドの限界</h3>
+                <ul>
+                    <li>
+                        S1のHIG本文はJavaScriptが必要なため、作成時に取得できませんでした。第8章はHIG本文の引用ではありません。
+                    </li>
+                    <li>
+                        コード例は、この作成環境（Linux）ではコンパイルも実行もしていません。手元のXcodeで確認してください。
+                    </li>
+                    <li>
+                        APIや既知の問題はXcodeの更新で変わります。最新のリリースノートを確認してください。
+                    </li>
+                </ul>
+            </main>
+        </div>
+        <script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>
+        <script>
+            mermaid.initialize({
+                startOnLoad: true,
+                theme: 'base',
+                themeVariables: {
+                    primaryColor: '#eaeefe',
+                    primaryBorderColor: '#2947d1',
+                    primaryTextColor: '#172040',
+                    lineColor: '#55607c',
+                    tertiaryColor: '#e5f5f2',
+                    fontFamily: '"Zen Kaku Gothic New",sans-serif',
+                },
+            });
+        </script>
+        <script>
+            document.querySelectorAll('.code button').forEach((b) =>
+                b.addEventListener('click', () => {
+                    const done = (t) => {
+                        b.textContent = t;
+                        setTimeout(() => (b.textContent = 'コピー'), 1600);
+                    };
+                    const text = b.closest('figure').querySelector('code').textContent;
+                    navigator.clipboard
+                        ? navigator.clipboard.writeText(text).then(
+                              () => done('コピーしました'),
+                              () => done('選択してコピーしてください'),
+                          )
+                        : done('選択してコピーしてください');
+                }),
+            );
+            if (innerWidth < 960) document.querySelector('nav details').open = false;
+            const heads = [...document.querySelectorAll('main h2')],
+                links = [...document.querySelectorAll('nav a')];
+            function spy() {
+                const max = document.documentElement.scrollHeight - innerHeight;
+                document.getElementById('bar').style.width =
+                    (max > 0 ? (scrollY / max) * 100 : 0) + '%';
+                const now = heads.filter((h) => h.getBoundingClientRect().top < 120).pop();
+                links.forEach((a) =>
+                    now && decodeURIComponent(a.hash.slice(1)) === now.id
+                        ? a.setAttribute('aria-current', 'true')
+                        : a.removeAttribute('aria-current'),
+                );
+            }
+            addEventListener('scroll', spy, { passive: true });
+            spy();
+        </script>
+    </body>
+</html>
