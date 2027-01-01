@@ -232,9 +232,10 @@ GitHub公式の手順(取得時点)では、Claude DesktopからGitHubのリモ�
    ```bash
    git clone https://github.com/your-org/your-repo.git
    cd your-repo
-   # 調べる変更が入ったPRに切り替える（123 は対象のPR番号に置き換える）
+   # 調べる変更が入ったPRに切り替える。PRのページのURLをそのまま渡す
+   # （番号だけを渡すと、手元のクローンの設定によっては、フォーク側のPRを探してしまう）
    # PRがまだない場合は、git switch で変更のブランチに切り替える
-   gh pr checkout 123
+   gh pr checkout https://github.com/your-org/your-repo/pull/123
    # 作業用のブランチは、切り替えた後に作る
    git switch -c test-design/coupon-limit
    ```
@@ -382,10 +383,10 @@ flowchart TD
 PRのマージ先ブランチ（`main` や `develop` など）は案件によって異なるため、先にPRの実際のマージ先(リポジトリとブランチ)を確認して `git fetch` します。`gh` の準備は6.3の手順1を参照してください。非公開リポジトリの `git fetch` で認証に失敗する場合は、`gh auth setup-git` を実行してからやり直します。`$BASE...HEAD` はコミット済みの変更だけを対象とするため、未コミットの変更（ステージ済み・未ステージ・未追跡ファイル）もあわせて確認するか、`git status` で作業ツリーがきれいな状態であることを確認してから分析します。
 
 ```bash
-# PR の実際のマージ先を確認して取得する（123 は対象の PR 番号に置き換える）
-PR_URL=$(gh pr view 123 --json url -q .url)
+# PR の実際のマージ先を確認して取得する。PR のページの URL に置き換える（番号だけでは、フォーク側を探すことがある）
+PR_URL=https://github.com/your-org/your-repo/pull/123
 TARGET_REPO=${PR_URL%/pull/*}
-TARGET_BRANCH=$(gh pr view 123 --json baseRefName -q .baseRefName)
+TARGET_BRANCH=$(gh pr view "$PR_URL" --json baseRefName -q .baseRefName)
 # フォークからのPRでは、origin がマージ先とは限らない。マージ先のリポジトリから直接取得する
 git fetch "$TARGET_REPO" "$TARGET_BRANCH"
 # 比較の基準になるコミットを控える。表示された値は、下の依頼文にも使う
