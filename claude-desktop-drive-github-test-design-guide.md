@@ -1,5 +1,7 @@
 # デスクトップ版Claude × Google Drive × GitHub テスト設計ガイド
 
+(最終更新日: 2027-01-02)
+
 **テスト観点の洗い出しからテストケース作成まで(新規開発・追加改修・保守対応)**
 
 | 項目 | 内容 |
@@ -234,10 +236,11 @@ GitHub公式の手順(取得時点)では、Claude DesktopからGitHubのリモ�
    cd your-repo
    # 調べる変更が入ったPRに切り替える。PRのページのURLをそのまま渡す
    # （番号だけを渡すと、手元のクローンの設定によっては、フォーク側のPRを探してしまう）
-   # PRがまだない場合は、git switch で変更のブランチに切り替える
-   gh pr checkout https://github.com/your-org/your-repo/pull/123
-   # 作業用のブランチは、切り替えた後に作る
-   git switch -c test-design/coupon-limit
+   # PRがまだない場合は、gh pr checkout の代わりに、git switch で変更のブランチに切り替える
+   # 作業用のブランチは、切り替えに成功したときだけ作る
+   # （失敗したまま作ると、調べる変更が入っていない既定のブランチから分かれてしまう）
+   gh pr checkout https://github.com/your-org/your-repo/pull/123 &&
+     git switch -c test-design/coupon-limit
    ```
 
 3. Claude Desktopの「Code」タブを開き、そのフォルダを選びます。
