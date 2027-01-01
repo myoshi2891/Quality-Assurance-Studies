@@ -264,9 +264,9 @@
                 border-radius: 18px;
                 color: #fff;
                 background:
-                    radial-gradient(460px 260px at 92% -20%, rgba(255, 255, 255, 0.26), transparent 70%),
-                    radial-gradient(320px 220px at 72% 130%, rgba(255, 255, 255, 0.14), transparent 70%),
-                    linear-gradient(120deg, #2543c0 0%, #4562de 55%, #7890f2 100%);
+                    radial-gradient(460px 260px at 92% -20%, rgba(255, 255, 255, 0.14), transparent 70%),
+                    radial-gradient(320px 220px at 72% 130%, rgba(255, 255, 255, 0.08), transparent 70%),
+                    linear-gradient(120deg, #2543c0 0%, #2d48c2 55%, #3751ca 100%);
                 box-shadow:
                     0 14px 34px rgba(53, 88, 214, 0.26),
                     0 2px 6px rgba(53, 88, 214, 0.18);
@@ -279,7 +279,7 @@
                 width: 240px;
                 height: 240px;
                 border-radius: 50%;
-                border: 28px solid rgba(255, 255, 255, 0.1);
+                border: 28px solid rgba(255, 255, 255, 0.08);
                 pointer-events: none;
             }
             .eyebrow {
@@ -321,7 +321,7 @@
                 font-size: 11px;
                 letter-spacing: 0.08em;
                 text-transform: uppercase;
-                color: rgba(255, 255, 255, 0.78);
+                color: #fff;
             }
             .hero-meta .value {
                 font-size: 14.5px;
@@ -9086,8 +9086,8 @@ adb<span class="w"> </span>shell<span class="w"> </span>bmgr<span class="w"> </s
                             <tbody>
                                 <tr class="odd">
                                     <td>C-01</td>
-                                    <td>ログアウト後にバックアップして復元</td>
-                                    <td>復元されない</td>
+                                    <td>ログアウトし、方針に応じた時点まで待ってから、バックアップして復元。<br>・即時失効の方針: サーバーログで <code>credId</code> の失効を確認した後<br>・猶予期間を設ける方針: 合意した猶予期間が終わった後</td>
+                                    <td>復元されない。この時点より前の復元は、仕様で許される場合があるため、不合格にしない（下の注意を参照）</td>
                                     <td><span class="prio prio-p0">P0</span></td>
                                     <td><span class="tag tag-official">公式</span></td>
                                 </tr>
