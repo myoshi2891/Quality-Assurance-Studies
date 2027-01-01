@@ -542,4 +542,4 @@ function spy(){let c=H[0],A;
 if(innerHeight+scrollY>=document.documentElement.scrollHeight-2)c=H.at(-1);else H.forEach(h=>{if(h.getBoundingClientRect().top<140)c=h});L.forEach(a=>{const on=a.hash==='#'+c.id;a.classList.toggle('on',on);if(on){A=a;a.setAttribute('aria-current','location')}else a.removeAttribute('aria-current')});
 // 現在の項目が変わったら、目次の枠内だけをスクロールして見せる。scrollIntoViewは本文も動かすため使わない
 if(A&&A!==shown&&N.scrollHeight>N.clientHeight){shown=A;const n=N.getBoundingClientRect(),r=A.getBoundingClientRect();if(r.top<n.top)N.scrollTop-=n.top-r.top;else if(r.bottom>n.bottom)N.scrollTop+=r.bottom-n.bottom}}
-addEventListener('scroll',spy,{passive:true});spy();</script></body></html>
+addEventListener('scroll',spy,{passive:true});addEventListener('resize',spy,{passive:true});spy();</script></body></html>
