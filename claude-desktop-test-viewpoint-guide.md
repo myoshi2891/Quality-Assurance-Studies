@@ -333,44 +333,65 @@ Google Drive とリポジトリから、この案件の情報源を集めてく�
 
 ### Step 5. 影響範囲を分析する
 
-改修と保守で特に重要です。Code タブを Plan モードにして進めます。PR のマージ先ブランチ（`main` や `develop` など）は案件によって異なるため、先に PR の実際のマージ先(リポジトリとブランチ)を確認して `git fetch` します。非公開リポジトリの `git fetch` で認証に失敗する場合は、`gh auth setup-git` を実行してからやり直します。`$BASE...HEAD` はコミット済みの変更だけを対象とするため、未コミットの変更（ステージ済み・未ステージ・未追跡ファイル）もあわせて確認するか、`git status` で作業ツリーがきれいな状態であることを確認してから分析します。
+改修と保守で特に重要です。Code タブを Plan モードにして進めます。変更のマージ先ブランチ（`main` や `develop` など）は案件によって異なるため、先に実際のマージ先(リポジトリとブランチ)を確認して `git fetch` します。PR がある場合は PR から取得し、まだない場合は直接指定します。非公開リポジトリの `git fetch` で認証に失敗する場合は、`gh auth setup-git` を実行してからやり直します。`$BASE...HEAD` はコミット済みの変更だけを対象とするため、未コミットの変更（ステージ済み・未ステージ・未追跡ファイル）もあわせて確認するか、`git status` で作業ツリーがきれいな状態であることを確認してから分析します。
+
+マージ先の指定は、PR の有無に合わせて次の**どちらか一方**を実行します。
+
+PR がある場合:
 
 ```bash
-# PR の実際のマージ先を確認して取得する。PR のページの URL に置き換える（番号だけでは、フォーク側を探すことがある）
+# PR のページの URL に置き換える（番号だけでは、フォーク側を探すことがある）
 PR_URL=https://github.com/your-org/your-repo/pull/123
 TARGET_REPO=${PR_URL%/pull/*}
-TARGET_BRANCH=$(gh pr view "$PR_URL" --json baseRefName -q .baseRefName)
-# フォークからのPRでは、origin がマージ先とは限らない。マージ先のリポジトリから直接取得する
-git fetch "$TARGET_REPO" "$TARGET_BRANCH"
-# 比較の基準になるコミットを控える。表示された値は、下の依頼文にも使う
-BASE=$(git rev-parse FETCH_HEAD)
-echo "$BASE"
+# 取得に失敗した場合は空にする。前に使った値が残ったまま比較しないため
+TARGET_BRANCH=$(gh pr view "$PR_URL" --json baseRefName -q .baseRefName) || TARGET_BRANCH=""
+```
+
+PR がまだない場合:
+
+```bash
+# PR がないので URL は空にし、マージ先のリポジトリとブランチを直接指定する
+PR_URL=""
+TARGET_REPO=https://github.com/your-org/your-repo
+TARGET_BRANCH=main
+```
+
+続けて、次を実行します。「マージ先を取得できていません」と表示されたら、指定をやり直してください。
+
+```bash
+# 前の値が残らないように、比較の基準を空にしてから取得する
+BASE=""
+# フォークからの PR では、origin がマージ先とは限らない。マージ先のリポジトリから直接取得する
+# ブランチ名が空のまま fetch すると既定のブランチと比較してしまうため、空なら取得しない
+[ -n "$TARGET_BRANCH" ] && git fetch "$TARGET_REPO" "$TARGET_BRANCH" && BASE=$(git rev-parse FETCH_HEAD)
+# BASE が空のまま比較すると、エラーにならず差分なしに見える。以降は空なら止まる書き方にする
+echo "${BASE:?マージ先を取得できていません}"
 
 # 未コミットの変更や未追跡ファイルの有無を確認
 git status --short
 
 # コミット済みの変更ファイルの一覧と規模
-git diff --stat "$BASE...HEAD"
+git diff --stat "${BASE:?}...HEAD"
 
 # コミット済みの変更内容
-git diff "$BASE...HEAD"
+git diff "${BASE:?}...HEAD"
 
 # 未コミットの変更内容（ステージ済み・未ステージ）
 git diff --cached
 git diff
 
 # 変更の意図
-git log --oneline "$BASE..HEAD"
+git log --oneline "${BASE:?}..HEAD"
 
 # 変更した関数の呼び出し元
 git grep -n "calculateOrderTotal"
 
-# PR の説明とコメント
-gh pr view "$PR_URL" --json title,body,files,comments
+# PR の説明とコメント（PR がない場合は実行されない）
+[ -n "$PR_URL" ] && gh pr view "$PR_URL" --json title,body,files,comments
 ```
 
 ```markdown
-PR のマージ先（コミット <BASE の値>）との差分、および未コミットの変更(ステージ済み・未ステージ・未追跡ファイル)を分析し、影響範囲を調べてください。コードは変更しないでください。
+マージ先（コミット <BASE の値>）との差分、および未コミットの変更(ステージ済み・未ステージ・未追跡ファイル)を分析し、影響範囲を調べてください。コードは変更しないでください。
 
 次の表にしてください。
 | 変更箇所 | 直接の影響 | 呼び出し元 | 共有データ | 既存テスト | テストがない箇所 |

@@ -380,22 +380,43 @@ flowchart TD
 
 ### 11.1 Codeタブで差分を確認する
 
-PRのマージ先ブランチ（`main` や `develop` など）は案件によって異なるため、先にPRの実際のマージ先(リポジトリとブランチ)を確認して `git fetch` します。`gh` の準備は6.3の手順1を参照してください。非公開リポジトリの `git fetch` で認証に失敗する場合は、`gh auth setup-git` を実行してからやり直します。`$BASE...HEAD` はコミット済みの変更だけを対象とするため、未コミットの変更（ステージ済み・未ステージ・未追跡ファイル）もあわせて確認するか、`git status` で作業ツリーがきれいな状態であることを確認してから分析します。
+変更のマージ先ブランチ（`main` や `develop` など）は案件によって異なるため、先に実際のマージ先(リポジトリとブランチ)を確認して `git fetch` します。PRがある場合はPRから取得し、まだない場合は直接指定します。`gh` の準備は6.3の手順1を参照してください。非公開リポジトリの `git fetch` で認証に失敗する場合は、`gh auth setup-git` を実行してからやり直します。`$BASE...HEAD` はコミット済みの変更だけを対象とするため、未コミットの変更（ステージ済み・未ステージ・未追跡ファイル）もあわせて確認するか、`git status` で作業ツリーがきれいな状態であることを確認してから分析します。
+
+マージ先の指定は、PR の有無に合わせて次の**どちらか一方**を実行します。
+
+PR がある場合:
 
 ```bash
-# PR の実際のマージ先を確認して取得する。PR のページの URL に置き換える（番号だけでは、フォーク側を探すことがある）
+# PR のページの URL に置き換える（番号だけでは、フォーク側を探すことがある）
 PR_URL=https://github.com/your-org/your-repo/pull/123
 TARGET_REPO=${PR_URL%/pull/*}
-TARGET_BRANCH=$(gh pr view "$PR_URL" --json baseRefName -q .baseRefName)
-# フォークからのPRでは、origin がマージ先とは限らない。マージ先のリポジトリから直接取得する
-git fetch "$TARGET_REPO" "$TARGET_BRANCH"
-# 比較の基準になるコミットを控える。表示された値は、下の依頼文にも使う
-BASE=$(git rev-parse FETCH_HEAD)
-echo "$BASE"
+# 取得に失敗した場合は空にする。前に使った値が残ったまま比較しないため
+TARGET_BRANCH=$(gh pr view "$PR_URL" --json baseRefName -q .baseRefName) || TARGET_BRANCH=""
+```
+
+PR がまだない場合:
+
+```bash
+# PR がないので URL は空にし、マージ先のリポジトリとブランチを直接指定する
+PR_URL=""
+TARGET_REPO=https://github.com/your-org/your-repo
+TARGET_BRANCH=main
+```
+
+続けて、次を実行します。「マージ先を取得できていません」と表示されたら、指定をやり直してください。
+
+```bash
+# 前の値が残らないように、比較の基準を空にしてから取得する
+BASE=""
+# フォークからの PR では、origin がマージ先とは限らない。マージ先のリポジトリから直接取得する
+# ブランチ名が空のまま fetch すると既定のブランチと比較してしまうため、空なら取得しない
+[ -n "$TARGET_BRANCH" ] && git fetch "$TARGET_REPO" "$TARGET_BRANCH" && BASE=$(git rev-parse FETCH_HEAD)
+# BASE が空のまま比較すると、エラーにならず差分なしに見える。以降は空なら止まる書き方にする
+echo "${BASE:?マージ先を取得できていません}"
 git status --short
-git log --oneline "$BASE..HEAD"
-git diff --stat "$BASE...HEAD"
-git diff "$BASE...HEAD"
+git log --oneline "${BASE:?}..HEAD"
+git diff --stat "${BASE:?}...HEAD"
+git diff "${BASE:?}...HEAD"
 # 未コミットの実装変更（ステージ済み・未ステージ）も確認する
 git diff --cached
 git diff
@@ -403,7 +424,7 @@ git grep -n "calculate_discount"
 ```
 
 ```markdown
-このブランチと PR のマージ先（コミット <BASE の値>）の差分、および未コミットの変更(ステージ済み・未ステージ・未追跡ファイル)について、影響分析をしてください。
+このブランチとマージ先（コミット <BASE の値>）の差分、および未コミットの変更(ステージ済み・未ステージ・未追跡ファイル)について、影響分析をしてください。
 コードは変更しないでください。
 
 | 変更箇所 | 変更内容 | 呼び出し元と利用先 | 影響しうる機能 | 根拠(ファイルと行) | 確信度 |
