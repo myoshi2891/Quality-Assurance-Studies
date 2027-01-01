@@ -4273,19 +4273,36 @@ final class DuoPoseUITests: XCTestCase {
             </p>
             <h3 id="8-4-l4-アクセシビリティ監査">8-4. L4 アクセシビリティ監査</h3>
             <p>リサイズで起きやすい、文字の切れや小さすぎる操作領域を自動検出します。[S16]</p>
-            <pre class="swift"><code>@MainActor
-func test_各ポーズの監査() throws {
-    guard let hinge = XCUIDevice.shared.hinge else {
-        throw XCTSkip(&quot;ヒンジのない端末&quot;)
-    }
-    let app = XCUIApplication()
-    app.launch()
+            <pre class="swift"><code>import XCTest
 
-    for (name, angle) in [(&quot;closed&quot;, 0.0), (&quot;half&quot;, .pi / 2), (&quot;open&quot;, .pi)] {
-        hinge.angle = angle
-        // どのポーズで失敗したかをレポートで判別できるようにする
-        try XCTContext.runActivity(named: name) { _ in
-            try app.performAccessibilityAudit()
+// CIから -only-testing で指定できるよう、独立したクラスにする
+final class DuoAuditUITests: XCTestCase {
+    @MainActor
+    func test_各ポーズの監査() throws {
+        guard let hinge = XCUIDevice.shared.hinge else {
+            throw XCTSkip(&quot;ヒンジのない端末&quot;)
+        }
+        let app = XCUIApplication()
+        // 8-3の目印を有効にする。ポーズの切り替わりを待つため
+        app.launchArguments = [&quot;-uiTestFoldState&quot;]
+        app.launch()
+        let foldState = app.descendants(matching: .any)[&quot;fold-state&quot;]
+        XCTAssertTrue(foldState.waitForExistence(timeout: 10))
+
+        for (name, angle) in [(&quot;closed&quot;, 0.0), (&quot;half&quot;, .pi / 2), (&quot;open&quot;, .pi)] {
+            hinge.angle = angle
+            // どのポーズで失敗したかをレポートで判別できるようにする
+            try XCTContext.runActivity(named: name) { _ in
+                // 切り替わる前に監査すると、前のポーズの結果を記録してしまう
+                guard foldState.wait(for: \.label, toEqual: name, timeout: 15) else {
+                    XCTFail(&quot;\(name) に切り替わらないため、監査していない&quot;)
+                    return
+                }
+                // テスト用の目印への指摘だけを除く
+                try app.performAccessibilityAudit {
+                    [&quot;fold-state&quot;, &quot;active-fold&quot;].contains($0.element?.identifier ?? &quot;&quot;)
+                }
+            }
         }
     }
 }</code></pre>
@@ -5327,14 +5344,78 @@ func test_各ポーズの監査() throws {
                 <li>L1とL2は短時間で終わるため、先に置きます。</li>
                 <li>Duoの起動は時間がかかるため、専用ジョブに分けます。</li>
                 <li>結果の保存は、失敗した場合にも必ず実行します。</li>
+                <li>
+                    <strong>公開リポジトリでは、まず GitHub ホストランナーを使ってください。self-hosted ランナーを使うなら、非公開リポジトリに限るのが基本です。</strong> GitHub 公式も、self-hosted ランナーを公開リポジトリで使うことはほぼ避けるべきだとしています（<a href="https://docs.github.com/en/actions/reference/security/secure-use" target="_blank" rel="noopener noreferrer">公式の説明</a>）。誰でもフォークからプルリクエストを送り、ランナーの上で任意のコードを実行できるおそれがあるためです。下の例は、非公開リポジトリで使う前提です。
+                </li>
+                <li>
+                    <strong>ワークフロー内の <code>if</code> 条件だけでは、self-hosted ランナーをフォーク PR のコードから保護できません。</strong> <code>on: pull_request</code> は PR 側のブランチにあるワークフロー定義を実行するため、フォーク PR は YAML 自体を編集して <code>if</code> 条件を削除できます。下の <code>unit-snapshot</code> の <code>if</code> 条件は、補助的な絞り込みです（<code>duo-ui</code> は <code>needs: unit-snapshot</code> によりこの条件を引き継ぐため、依存関係を変更する場合に限り <code>duo-ui</code> にも同じ <code>if</code> 条件を付けてください）。
+                </li>
+                <li>
+                    <strong>公開リポジトリで self-hosted ランナーがどうしても必要な場合は、ランナーグループで利用元を制限してください。</strong> 専用のランナーグループを作り、対象のリポジトリだけに許可します。さらに「Workflow access」を「Selected workflows」にして、信頼できる ref に固定したワークフロー（例: <code>your-org/ci/.github/workflows/duo-tests.yml@&lt;コミットの完全な SHA&gt;</code>）だけを許可します（<a href="https://docs.github.com/en/enterprise-cloud@latest/actions/how-tos/manage-runners/self-hosted-runners/manage-access" target="_blank" rel="noopener noreferrer">公式の手順</a>）。このグループを使えるのは、選んだワークフローに直接定義されたジョブだけです。そのため、self-hosted ランナーを使うジョブは、固定した再利用可能ワークフローへ移し、PR 側の YAML からは呼び出すだけにします。フォーク PR を除く <code>if</code> 条件も、PR から改変できない、呼び出される側に置きます。
+                </li>
+                <li>
+                    <strong>次の2つは、ランナーへのアクセス制御の代わりになりません。</strong> エフェメラル（使い捨て）ランナーによる隔離は、悪意のあるコードが実行された後の被害を小さくする手段で、実行そのものは防ぎません。GitHub Rulesets の必須ワークフローは、条件を満たさない PR のマージを止めるゲートで、どのワークフローがランナーを使えるかは制限しません。
+                </li>
+                <li>
+                    また、スキップされたジョブは GitHub の必須チェック上で合格扱いになるため、<code>unit-snapshot</code> と <code>duo-ui</code> の両方を <code>needs</code> に持ち <code>if: always()</code> で必ず実行されるゲートジョブ（<code>adaptive-tests-gate</code>）を設け、<strong>両方とも <code>success</code> のときだけ成功</strong>させます。ブランチ保護やルールセットでは、このゲートジョブだけを必須チェックに設定し、このゲート自体もフォーク PR から改変できない場所（GitHub Rulesets の必須ワークフローやデフォルトブランチ側の信頼されたワークフローなど）に定義してください。
+                </li>
+                <li>
+                    <strong>フォーク PR では、<code>adaptive-tests-gate</code> は設計どおり失敗します。</strong> <code>if</code> 条件で <code>unit-snapshot</code> がスキップされ、それを <code>needs</code> に持つ <code>duo-ui</code> もスキップされるため、両方の <code>success</code> を求めるゲートは失敗します。設定の誤りではなく、検証していない変更をマージさせないための動作です。フォーク PR の変更は、チームで承認した次のどちらかの経路で検証してください。1つは、メンテナーが差分をレビューしてから本体リポジトリのブランチに取り込み、そのブランチの PR でテストを実行する方法です。もう1つは、GitHub ホストランナーで動く信頼されたワークフローで実行し、その結果をゲートの判定に使う方法です。フォーク PR を通すために、常設の self-hosted ランナーを使うジョブの <code>if</code> 条件を緩めないでください。
+                </li>
             </ul>
-            <p>
-                <strong>警告:</strong> 公開リポジトリの self-hosted ランナーでは、フォークからのプルリクエストのコードを実行してはいけません。<code>on: pull_request</code>はPR側のブランチにあるワークフロー定義を実行するため、フォークPRはYAMLを編集して<code>if</code>条件を削除できます。したがって、<strong>ワークフロー内の<code>if</code>条件だけではランナーを保護できません。</strong>下の例を公開リポジトリで使う場合は、GitHub Rulesetsの必須ワークフロー、デフォルトブランチ側の信頼されたワークフロー、認証情報と社内ネットワークから隔離したエフェメラル（使い捨て）ランナーのいずれかで、アクセスを制限してください。
-            </p>
             <pre class="yaml"><code>name: adaptive-tests
 on: pull_request
 jobs:
+  unit-snapshot:
+    # 補助的な絞り込み。pull_request の YAML はフォーク PR から改変できるため、
+    # この if 単独では self-hosted ランナーを保護できない。この例は非公開リポジトリ用で、
+    # 公開リポジトリでは GitHub ホストランナーを使う。self-hosted が必要なら、信頼できる ref に
+    # 固定したワークフローだけが使えるランナーグループで制限する
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, macOS, xcode-27-3]
+    timeout-minutes: 20
+    env:
+      # 画像は端末とOSで変わるため、基準画像を作ったシミュレータに合わせる
+      DESTINATION: platform=iOS Simulator,name=iPhone 17
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run L1 unit tests
+        run: |
+          xcodebuild test \
+            -scheme MyApp \
+            -destination &quot;$DESTINATION&quot; \
+            -only-testing:MyAppTests/DisplacementTests \
+            -resultBundlePath DisplacementTests.xcresult
+      - name: Run L2 snapshot tests
+        run: |
+          xcodebuild test \
+            -scheme MyApp \
+            -destination &quot;$DESTINATION&quot; \
+            -only-testing:MyAppTests/LibrarySnapshotTests \
+            -resultBundlePath LibrarySnapshotTests.xcresult
+      - name: Require L1 and L2 results
+        # クラス名の誤りで1件も実行されなくても合格にならないよう、結果を確認する
+        run: |
+          for suite in DisplacementTests LibrarySnapshotTests; do
+            xcrun xcresulttool get test-results tests --path &quot;$suite.xcresult&quot; &gt; tests.json
+            jq -e --arg suite &quot;$suite/&quot; &#39;
+              [.. | objects
+                | select(.nodeType? == &quot;Test Case&quot;)
+                | select((.nodeIdentifier // &quot;&quot;) | contains($suite))]
+              | length &gt; 0 and all(.[]; .result == &quot;Passed&quot;)
+            &#39; tests.json || { echo &quot;$suite did not pass&quot;; exit 1; }
+          done
+      - uses: actions/upload-artifact@v4
+        # 失敗した画像の差分を確認できるよう、常に保存する
+        if: always()
+        with:
+          name: unit-snapshot-results
+          path: |
+            DisplacementTests.xcresult
+            LibrarySnapshotTests.xcresult
   duo-ui:
+    # 速いL1とL2が成功した場合だけ、時間のかかるDuoのテストを始める
+    needs: unit-snapshot
     # XCUIHinge には Xcode 27.3 が必要。ラベルは自社ランナーに合わせる
     runs-on: [self-hosted, macOS, xcode-27-3]
     timeout-minutes: 45
@@ -5347,13 +5428,44 @@ jobs:
             -scheme MyApp \
             -destination &#39;platform=iOS Simulator,name=iPhone Duo&#39; \
             -only-testing:MyAppUITests/DuoPoseUITests \
+            -only-testing:MyAppUITests/DuoAuditUITests \
             -resultBundlePath Duo.xcresult
+      - name: Require L3 and L4 results
+        # スキップやクラス名の誤りで実行されなくても合格にならないよう、結果を確認する
+        run: |
+          xcrun xcresulttool get test-results tests --path Duo.xcresult &gt; tests.json
+          for suite in DuoPoseUITests DuoAuditUITests; do
+            jq -e --arg suite &quot;$suite/&quot; &#39;
+              [.. | objects
+                | select(.nodeType? == &quot;Test Case&quot;)
+                | select((.nodeIdentifier // &quot;&quot;) | contains($suite))]
+              | length &gt; 0 and all(.[]; .result == &quot;Passed&quot;)
+            &#39; tests.json || { echo &quot;$suite did not pass&quot;; exit 1; }
+          done
       - uses: actions/upload-artifact@v4
         # 失敗時こそ画像が必要なため常に保存する
         if: always()
         with:
           name: duo-results
-          path: Duo.xcresult</code></pre>
+          path: Duo.xcresult
+  adaptive-tests-gate:
+    # unit-snapshot と duo-ui のどちらかが失敗またはスキップされた場合も必ず実行し、
+    # 両方が success でなければ失敗させる。必須チェックはこのジョブだけに設定する。
+    # マージを止めるゲートであり、ランナーの利用は制限しない。
+    # フォークPRから改変されないよう、Rulesets の必須ワークフロー等で定義する
+    if: always()
+    needs: [unit-snapshot, duo-ui]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require both jobs to succeed
+        env:
+          UNIT_RESULT: ${{ needs.unit-snapshot.result }}
+          DUO_RESULT: ${{ needs.duo-ui.result }}
+        run: |
+          if [ &quot;$UNIT_RESULT&quot; != &quot;success&quot; ] || [ &quot;$DUO_RESULT&quot; != &quot;success&quot; ]; then
+            echo &quot;Required jobs did not succeed: unit-snapshot=$UNIT_RESULT, duo-ui=$DUO_RESULT&quot;
+            exit 1
+          fi</code></pre>
             <div class="tw">
                 <table>
                     <thead>
