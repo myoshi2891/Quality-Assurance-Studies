@@ -1,6 +1,6 @@
 # iOSアダプティブ対応とテスト 初学者向け完全ガイド（iPhone Duo対応）
 
-(最終更新日: 2026-12-31)
+(最終更新日: 2027-01-01)
 
 > 情報基準日：2026年12月26日
 > 対象読者：SwiftUIやUIKitを学び始めたエンジニア、QAエンジニア
@@ -595,7 +595,8 @@ Xcode 27.3で `XCUIHinge` が追加され、UIテストからヒンジ角度を�
 import SwiftUI
 
 // 画面全体を包むルートビューに付ける（分割ビューの列の中に置くと、開いていてもcompactになり閉じた状態と区別できない）
-// 使い方：NotesView().background { FoldStateMarker() }
+// 使い方（デプロイ対象が iOS 27.1 未満なら、#available で分岐しないとビルドできない）：
+// if #available(iOS 27.1, *) { NotesView().background { FoldStateMarker() } } else { NotesView() }
 @available(iOS 27.1, *)
 struct FoldStateMarker: View {
     @Environment(\.horizontalSizeClass) private var sizeClass

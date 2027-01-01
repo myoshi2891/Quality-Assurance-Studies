@@ -1,6 +1,6 @@
 # iOSの新機能追加・保守対応における「テスト観点」の作り方（初学者向け）
 
-(最終更新日: 2026-12-31)
+(最終更新日: 2027-01-01)
 
 > **情報基準日**: 2026年12月29日
 > **対象読者**: iOSのテストを初めて担当するエンジニア・QA
@@ -86,6 +86,7 @@ flowchart TD
 - STEP10: 公開後に見つかった問題を、次回の材料に戻します。
 
 📖 このセクションで登場した用語
+
 - テスト観点：何を確かめるかの切り口
 - テストケース：手順・入力・期待結果をまとめたもの
 - SDK（Software Development Kit）：アプリを作るための道具一式
@@ -98,16 +99,17 @@ flowchart TD
 
 | 項目 | 状況 | 根拠 |
 |---|---|---|
-| Xcode | 27.3 が 2026年12月14日に公開。Swift 6.4 と iOS 27.3 SDK を含み、macOS Tahoe 26.6 以降が必要 | [S1][S2] |
-| テストの書き方 | Swift Testing で XCUIAutomation を使うUIテストが書けるようになった | [S3][S4] |
+| Xcode | 27.3 が 2026年12月14日に公開。Swift 6.4 と iOS 27.3 SDK を含み、macOS Tahoe 26.6 以降が必要 | [S1], [S2] |
+| テストの書き方 | Swift Testing で XCUIAutomation を使うUIテストが書けるようになった | [S3], [S4] |
 | 性能テスト | 引き続き XCTest を使う | [S4] |
-| 提出要件 | 2027年4月から、iOS・iPadOSアプリは iOS 27 SDK 以降でのビルドが必要 | [S8][S9] |
-| 起動の条件 | 最新SDKでビルドしたアプリは、シーンベースのライフサイクル対応がないと起動しない | [S9] |
+| 提出要件 | 2027年4月から、iOS・iPadOSアプリは iOS 27 SDK 以降でのビルドが必要 | [S8], [S9] |
+| 起動の条件 | iOS 27 SDK 以降でビルドしたアプリは、シーンベースのライフサイクル対応がないと、iOS 27 以降の端末で起動しない（iOS 26 以前の端末では起動できる） | [S9], [S21] |
 | 新しい端末 | 折りたたみ型の iPhone Duo に対応する確認が必要 | [S10] |
 
 > ⚠️ **注意**: Apple開発者フォーラムには、Xcode 27.3 beta 2 の Swift Testing によるUIテストで、2件目の `launch()` が失敗するという報告があります [S5]。正式版で解消したかは確認できていません。UIテストを移行する前に、少数のテストで試してください。
 
 📖 このセクションで登場した用語
+
 - XCTest：Appleの従来のテスト用フレームワーク（＝テストを書くための土台）
 - Swift Testing：Xcode 16 で登場した新しいテスト用フレームワーク
 - XCUIAutomation：画面操作を自動で行う仕組み
@@ -135,6 +137,7 @@ flowchart TD
 仕様の穴を見つけたら、**実装前に**質問します。実装後に直すより手戻りが小さいためです。
 
 📖 このセクションで登場した用語
+
 - 受け入れ条件：完成と認めるための条件
 - API：アプリとサーバーがやり取りする窓口
 - Human Interface Guidelines：Appleの画面設計の指針
@@ -177,6 +180,7 @@ flowchart TD
 ISTQB（ソフトウェアテストの国際資格団体）のシラバスでは、修正を確かめる**確認テスト**と、他が壊れていないかを確かめる**リグレッションテスト**を区別します [S16]。
 
 📖 このセクションで登場した用語
+
 - 保守対応：公開済みのソフトウェアを直したり適応させたりする作業
 - 非推奨API：将来の削除が予告されている古い機能
 - ディープリンク：アプリ内の特定の画面を直接開くリンク
@@ -227,6 +231,7 @@ git diff --name-status main...HEAD
 ```
 
 📖 このセクションで登場した用語
+
 - 影響分析：変更が及ぶ範囲を調べること
 - App Intents：Siriやショートカットからアプリの機能を呼び出す仕組み
 - Info.plist：アプリの設定を書くファイル
@@ -239,7 +244,7 @@ git diff --name-status main...HEAD
 
 ### 6.1 道具1: SFDIPOT（製品をいろいろな面から見る）
 
-James Bach氏の Heuristic Test Strategy Model に含まれる考え方です [S12][S13]。**ヒューリスティック**（＝必ず正解になるわけではないが、役に立つ経験則）を使う理由は、思考の偏りを防ぐためです。
+James Bach氏の Heuristic Test Strategy Model に含まれる考え方です [S12], [S13]。**ヒューリスティック**（＝必ず正解になるわけではないが、役に立つ経験則）を使う理由は、思考の偏りを防ぐためです。
 
 | 文字 | 意味 | クーポン機能での観点 |
 |---|---|---|
@@ -303,6 +308,7 @@ Appleは、画面全体の大きさを前提にした実装を見直すよう案
 端末の開閉は、アプリの終了ではなくサイズや特性の変化として扱います [S11]。
 
 📖 このセクションで登場した用語
+
 - Keychain：パスワードなどを安全に保存する領域
 - Dynamic Type：利用者が文字の大きさを変えられる仕組み
 - VoiceOver：画面を読み上げる機能
@@ -388,6 +394,7 @@ stateDiagram-v2
 補足: iPadのOS名は iPadOS です。端末とOSには動かせない組み合わせがあるため、実機の対応状況を先に確認します。iPhone Duo は対応OSが限られるので、この表とは別枠で確認します。
 
 📖 このセクションで登場した用語
+
 - 同値分割：同じ扱いの値をまとめて代表を試す方法
 - 境界値分析：条件の境目を試す方法
 - 状態遷移テスト：状態の移り変わりを確かめる方法
@@ -419,6 +426,7 @@ stateDiagram-v2
 **探索的テスト**（＝結果を見ながら次に試すことを考える方法）は、手順書にない問題を見つける目的で行います。「30分間、通信を切り替えながらクーポンを操作する」のように、目的と時間を決めます。
 
 📖 このセクションで登場した用語
+
 - リスク：問題が起きる可能性と影響
 - 探索的テスト：学びながら設計と実行を同時に進めるテスト
 
@@ -461,6 +469,7 @@ flowchart TD
 | 着信などの実際の割り込み | 制約がある | 必要 |
 
 📖 このセクションで登場した用語
+
 - 単体テスト：関数や型などの小さな単位を確かめるテスト
 - 結合テスト：複数の部品のつながりを確かめるテスト
 - UIテスト：画面を操作して確かめるテスト
@@ -633,6 +642,7 @@ final class CouponUITests: XCTestCase {
 このUIテストは、アプリの起動画面にクーポン欄がある想定です。実際のアプリでは、カート画面まで移動する手順を追加してください。
 
 📖 このセクションで登場した用語
+
 - `#expect`：条件が成り立つかを確かめるSwift Testingの書き方
 - スタブ：本物の代わりに決まった応答を返す部品
 - アクセシビリティ識別子：テストから画面部品を特定するための名前
@@ -680,6 +690,7 @@ Xcodeの**テストプラン**（＝どのテストをどの設定で実行す�
 コードを変えていないのに成功と失敗が入れ替わるテストを、**フレーキーテスト**と呼びます。繰り返し実行で再現させ、原因（非同期の待ち方、共有データ、外部サービス）を取り除きます [S19]。再試行で合格にするだけでは、原因が残ります。
 
 📖 このセクションで登場した用語
+
 - プルリクエスト：変更の取り込みを依頼して確認を受ける仕組み
 - フレーキーテスト：結果が安定しないテスト
 - タグ：テストを分類する目印
@@ -702,6 +713,7 @@ Xcodeの**テストプラン**（＝どのテストをどの設定で実行す�
 > ⚠️ 利用者はApp Storeから手動で新版を入手できます [S20]。段階的リリースは、公開を完全に制限する仕組みではありません。重大な変更には、サーバー側で機能を止められる仕組みも検討してください。
 
 📖 このセクションで登場した用語
+
 - TestFlight：公開前のアプリを配って試してもらうAppleの仕組み
 - MetricKit：端末上の性能や異常の情報を受け取る仕組み
 - ハング：アプリが固まって操作できない状態
@@ -717,8 +729,8 @@ Xcodeの**テストプラン**（＝どのテストをどの設定で実行す�
 | 項目 | 内容 | 根拠 |
 |---|---|---|
 | 提出期限 | 2027年4月から iOS 27 SDK 以降が必要 | [S8] |
-| 必須対応 | シーンベースのライフサイクル。未対応だと起動に失敗する | [S9] |
-| 影響の条件 | 端末のOSではなく、ビルドに使うSDKで決まる | [S21] |
+| 必須対応 | シーンベースのライフサイクル。未対応だと、iOS 27 以降の端末で起動に失敗する | [S9] |
+| 影響の条件 | 起動の失敗は、iOS 27 SDK 以降でビルドしたアプリを、iOS 27 以降の端末で動かしたときに起きる。iOS 26 以前の端末だけで確かめると見逃す | [S21] |
 | 起動画面 | iOS 27 SDK以降では起動画面の指定が必要との報告がある | [S22] |
 | スクリーンショット | 2027年4月から iPhone Duo 用が必要。対象の条件はApple内の記載に差があるため確認する | [S23] |
 
@@ -740,7 +752,7 @@ flowchart TD
 
 各ノードの意味は次のとおりです。
 
-- 「起動できるか」: 最初の関門です。ビルド成功だけでは判定できないため、実際に起動します。
+- 「起動できるか」: 最初の関門です。ビルド成功だけでは判定できないため、iOS 27 以降の端末で実際に起動します。
 - 「ライフサイクルと入口」: 処理の呼ばれ方が変わる部分を確かめます。
 - 「旧版から更新」: 新規インストールでは見つからない問題を確かめます。
 
@@ -758,6 +770,7 @@ flowchart TD
 起動していない状態と起動中の状態を分ける理由は、受け取る処理の経路が異なる場合があるからです。
 
 📖 このセクションで登場した用語
+
 - ユニバーサルリンク：WebのURLからアプリを直接開く仕組み
 - クイックアクション：アプリのアイコン長押しで出るメニュー
 - 状態の復元：中断前の画面や入力を戻すこと
@@ -812,26 +825,26 @@ CP-04はリスク値6（優先度: 高）のため、第8章の目安（自動�
 
 | No. | 種類 | 内容 | URL |
 |---|---|---|---|
-| S1 | コミュニティ | Michael Tsai氏: Xcode 27.3 | https://mjtsai.com/blog/2026/12/16/xcode-27-3/ |
-| S2 | 公式 | Apple Developer: Releases | https://developer.apple.com/news/releases/ |
-| S3 | 公式 | Xcode 27.3 リリースノート（参照した本文はbeta版） | https://developer.apple.com/documentation/xcode-release-notes/xcode-27_3-release-notes |
-| S4 | 公式 | XCTest | https://developer.apple.com/documentation/xctest |
-| S5 | フォーラム | Swift TestingのUIテストの不具合報告 | https://developer.apple.com/forums/thread/859276 |
-| S6 | 公式 | Xcode: Testing | https://developer.apple.com/documentation/xcode/testing |
-| S7 | 公式 | アクセシビリティ監査の実行 | https://developer.apple.com/documentation/accessibility/performing-accessibility-audits-for-your-app |
-| S8 | コミュニティ | April 2027の提出要件（Apple発表の紹介） | https://useffect.sh/en/xcode-27-app-store-requirement |
-| S9 | コミュニティ | UIScene移行ガイド（Apple資料の引用を含む） | https://lightning-studio.org/blog/xcode-27-uiscene-lifecycle-migration-guide/ |
-| S10 | 公式 | iPhone Duoへの対応 | https://developer.apple.com/jp/iphone-duo/prepare/ |
-| S11 | 公式フォーラム | iPhone Duo Group Labのまとめ | https://developer.apple.com/forums/thread/847644 |
-| S12 | 専門家 | James Bach氏: Heuristic Test Strategy Model | https://developsense.com/htsm |
-| S13 | 専門家 | Michael Bolton氏: SFDIPOTの解説 | https://developsense.com/?p=1773 |
-| S14 | 専門家 | Jonathan Kohl氏: I SLICED UP FUN（第三者サイト上の複製） | https://test-otg.dev.dosvit.org.ua/storage/documents/attachments/1c337a6fd3bc332ef4bf6ee48feb37dd.pdf |
-| S15 | 専門家 | Ham Vocke氏: The Practical Test Pyramid | https://martinfowler.com/articles/practical-test-pyramid.html |
-| S16 | 規格団体 | ISTQB CTFL v4.0.1 シラバス | https://www.istqb.org/wp-content/uploads/2024/11/ISTQB_CTFL_Syllabus_v4.0.1.pdf |
-| S17 | 規格団体 | OWASP Mobile Application Security | https://mas.owasp.org/news/archive/2026/ |
-| S18 | 公式 | テストプランによる整理 | https://developer.apple.com/documentation/xcode/organizing-tests-to-improve-feedback |
-| S19 | 専門家 | Antoine van der Lee氏: Flaky testsとTest Repetitions | https://www.avanderlee.com/debugging/flaky-tests-test-repetitions/ |
-| S20 | 公式 | 自動アップデート用の段階的リリース | https://developer.apple.com/jp/help/app-store-connect/update-your-app/release-a-version-update-in-phases/ |
-| S21 | コミュニティ | UISceneの起動エラーと対処 | https://dev.to/rushikeshpandit/ios-27-crashing-your-app-at-launch-every-fix-for-the-uiscene-lifecycle-error-5ag8 |
-| S22 | コミュニティ | iOS 27 SDKの3つの要件 | https://blog.makwanbk.com/ios-27-sdk-3-major-requirements-that-migh-break-your-app |
-| S23 | フォーラム | iPhone Duoのスクリーンショット要件の質問 | https://developer.apple.com/forums/thread/851106 |
+| S1 | コミュニティ | Michael Tsai氏: Xcode 27.3 | <https://mjtsai.com/blog/2026/12/16/xcode-27-3/> |
+| S2 | 公式 | Apple Developer: Releases | <https://developer.apple.com/news/releases/> |
+| S3 | 公式 | Xcode 27.3 リリースノート（参照した本文はbeta版） | <https://developer.apple.com/documentation/xcode-release-notes/xcode-27_3-release-notes> |
+| S4 | 公式 | XCTest | <https://developer.apple.com/documentation/xctest> |
+| S5 | フォーラム | Swift TestingのUIテストの不具合報告 | <https://developer.apple.com/forums/thread/859276> |
+| S6 | 公式 | Xcode: Testing | <https://developer.apple.com/documentation/xcode/testing> |
+| S7 | 公式 | アクセシビリティ監査の実行 | <https://developer.apple.com/documentation/accessibility/performing-accessibility-audits-for-your-app> |
+| S8 | コミュニティ | April 2027の提出要件（Apple発表の紹介） | <https://useffect.sh/en/xcode-27-app-store-requirement> |
+| S9 | コミュニティ | UIScene移行ガイド（Apple資料の引用を含む） | <https://lightning-studio.org/blog/xcode-27-uiscene-lifecycle-migration-guide/> |
+| S10 | 公式 | iPhone Duoへの対応 | <https://developer.apple.com/jp/iphone-duo/prepare/> |
+| S11 | 公式フォーラム | iPhone Duo Group Labのまとめ | <https://developer.apple.com/forums/thread/847644> |
+| S12 | 専門家 | James Bach氏: Heuristic Test Strategy Model | <https://developsense.com/htsm> |
+| S13 | 専門家 | Michael Bolton氏: SFDIPOTの解説 | <https://developsense.com/?p=1773> |
+| S14 | 専門家 | Jonathan Kohl氏: I SLICED UP FUN（第三者サイト上の複製） | <https://test-otg.dev.dosvit.org.ua/storage/documents/attachments/1c337a6fd3bc332ef4bf6ee48feb37dd.pdf> |
+| S15 | 専門家 | Ham Vocke氏: The Practical Test Pyramid | <https://martinfowler.com/articles/practical-test-pyramid.html> |
+| S16 | 規格団体 | ISTQB CTFL v4.0.1 シラバス | <https://www.istqb.org/wp-content/uploads/2024/11/ISTQB_CTFL_Syllabus_v4.0.1.pdf> |
+| S17 | 規格団体 | OWASP Mobile Application Security | <https://mas.owasp.org/news/archive/2026/> |
+| S18 | 公式 | テストプランによる整理 | <https://developer.apple.com/documentation/xcode/organizing-tests-to-improve-feedback> |
+| S19 | 専門家 | Antoine van der Lee氏: Flaky testsとTest Repetitions | <https://www.avanderlee.com/debugging/flaky-tests-test-repetitions/> |
+| S20 | 公式 | 自動アップデート用の段階的リリース | <https://developer.apple.com/jp/help/app-store-connect/update-your-app/release-a-version-update-in-phases/> |
+| S21 | コミュニティ | UISceneの起動エラーと対処 | <https://dev.to/rushikeshpandit/ios-27-crashing-your-app-at-launch-every-fix-for-the-uiscene-lifecycle-error-5ag8> |
+| S22 | コミュニティ | iOS 27 SDKの3つの要件 | <https://blog.makwanbk.com/ios-27-sdk-3-major-requirements-that-migh-break-your-app> |
+| S23 | フォーラム | iPhone Duoのスクリーンショット要件の質問 | <https://developer.apple.com/forums/thread/851106> |

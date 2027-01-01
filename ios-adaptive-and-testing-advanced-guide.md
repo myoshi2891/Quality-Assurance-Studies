@@ -1,6 +1,6 @@
 # iOSアダプティブ対応とテスト 実践ガイド（中級〜上級者向け）
 
-(最終更新日: 2026-12-31)
+(最終更新日: 2027-01-01)
 
 > 情報の基準日: **2026年12月27日**
 > 対象: SwiftUIまたはUIKitでの開発経験があるエンジニアとQAエンジニア
@@ -186,6 +186,8 @@ struct LibraryView: View {
         NavigationSplitView {
             List(books, selection: $selection) { book in
                 Text(book.title)
+                    // UIテスト（8-3）が題名に頼らずに行を探せるよう、IDから作った識別子を付ける
+                    .accessibilityIdentifier("book.\(book.id)")
             }
         } detail: {
             // 端末種別ではなく「何が選択されているか」だけで描画する。
@@ -813,6 +815,7 @@ final class DuoPoseUITests: XCTestCase {
         // 外側画面へ切り替わるのを待つ。待たないと、内側画面のまま操作を始め、
         // その幅を閉じた状態の幅（closedWidth）として記録してしまう
         XCTAssertTrue(foldState.wait(for: \.label, toEqual: "closed", timeout: 15), "閉じた状態にならない")
+        // 一覧の行（3-1）に付けた識別子で探す。固定データには、idが1の本を必ず入れておく
         let row = app.staticTexts["book.1"]
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         // 開閉後に同じ本かを照合できるよう、一覧で選んだ題名を控える
@@ -866,6 +869,20 @@ final class DuoPoseUITests: XCTestCase {
         shot.name = "half-open"
         shot.lifetime = .keepAlways
         add(shot)
+
+        // T02: 全開で入力してから閉じる。閉じた状態で入れた文字だけでは、
+        // 全開での入力が閉じたときに消えても気付けない
+        hinge.angle = .pi
+        XCTAssertTrue(foldState.wait(for: \.label, toEqual: "open", timeout: 15), "全開に戻らない")
+        field.tap()
+        field.typeText("2")
+        // カーソルの位置によって文字の入る場所が変わるため、決めた文字列ではなく、入力後の値を控えて比べる
+        let openDraft = try XCTUnwrap(field.value as? String)
+        XCTAssertNotEqual(openDraft, "draft", "全開での入力が反映されていない")
+        hinge.angle = 0
+        XCTAssertTrue(foldState.wait(for: \.label, toEqual: "closed", timeout: 15), "閉じた状態に戻らない")
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertEqual(field.value as? String, openDraft)
     }
 }
 ```
