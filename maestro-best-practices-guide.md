@@ -5,34 +5,32 @@
 > **対象読者**: モバイルE2Eテストをこれから始めるQAエンジニア・開発者
 > **公式サイト**: <https://maestro.dev/> ／ **公式ドキュメント**: <https://docs.maestro.dev/>
 
-本文中の `[S1]` などの番号は、末尾の[参考ソース](#sources)に対応します。
+本文中の `[S1]` などの番号は、末尾の[参考ソース](#参考ソース)に対応します。
 
 > **サンプルコードの検証範囲**: FlowのYAMLは Maestro CLI 2.14.0 の `check-syntax` で構文を確認しています。実機・エミュレーターでの実行とCIワークフローの実行は未確認です。`id` や文言はご自身のアプリに合わせて置き換えてください。
 
 ## 目次
 
-- [Step 0: Maestroを理解する](#step0)
-- [Step 1: 環境を準備する](#step1)
-- [Step 2: 最初のFlowを動かす](#step2)
-- [Step 3: 基本コマンドを覚える](#step3)
-- [Step 4: 壊れにくいセレクターを選ぶ](#step4)
-- [Step 5: 待機を正しく扱いFlakyを防ぐ](#step5)
-- [Step 6: テストの独立性を保つ](#step6)
-- [Step 7: 再利用と保守性を高める](#step7)
-- [Step 8: ワークスペースを設計する](#step8)
-- [Step 9: デバッグとレポート](#step9)
-- [Step 10: CI/CDに組み込む](#step10)
-- [Step 11: ビジュアルテスト](#step11)
-- [Step 12: AIと組み合わせる](#step12)
-- [ベストプラクティス早見表](#summary)
-- [トラブルシューティング](#troubleshooting)
-- [導入ロードマップ](#roadmap)
-- [補足: その他のベストプラクティス](#extra)
-- [参考ソース](#sources)
+- [Step 0: Maestroを理解する](#step-0-maestroを理解する)
+- [Step 1: 環境を準備する](#step-1-環境を準備する)
+- [Step 2: 最初のFlowを動かす](#step-2-最初のflowを動かす)
+- [Step 3: 基本コマンドを覚える](#step-3-基本コマンドを覚える)
+- [Step 4: 壊れにくいセレクターを選ぶ](#step-4-壊れにくいセレクターを選ぶ)
+- [Step 5: 待機を正しく扱いFlakyを防ぐ](#step-5-待機を正しく扱いflakyを防ぐ)
+- [Step 6: テストの独立性を保つ](#step-6-テストの独立性を保つ)
+- [Step 7: 再利用と保守性を高める](#step-7-再利用と保守性を高める)
+- [Step 8: ワークスペースを設計する](#step-8-ワークスペースを設計する)
+- [Step 9: デバッグとレポート](#step-9-デバッグとレポート)
+- [Step 10: CI/CDに組み込む](#step-10-cicdに組み込む)
+- [Step 11: ビジュアルテスト](#step-11-ビジュアルテスト)
+- [Step 12: AIと組み合わせる](#step-12-aiと組み合わせる)
+- [ベストプラクティス早見表](#ベストプラクティス早見表)
+- [トラブルシューティング](#トラブルシューティング)
+- [導入ロードマップ](#導入ロードマップ)
+- [補足: その他のベストプラクティス](#補足-その他のベストプラクティス)
+- [参考ソース](#参考ソース)
 
 ---
-
-<a id="step0"></a>
 
 ## Step 0: Maestroを理解する
 
@@ -93,8 +91,6 @@ flowchart TD
 
 ---
 
-<a id="step1"></a>
-
 ## Step 1: 環境を準備する
 
 ### 1-1. 前提ソフトウェア
@@ -149,8 +145,6 @@ maestro start-device --platform ios
 YAMLに慣れるまでは、デスクトップ版のMaestro Studioで要素を調べながら書くと効率的です。macOS / Windows / Linux版があります[S2]。ただし、Studioのローカル実行は現時点で `config.yaml` に対応していないと案内されています[S5]。チームの正式な実行はCLIで行うと挙動がそろいます。
 
 ---
-
-<a id="step2"></a>
 
 ## Step 2: 最初のFlowを動かす
 
@@ -208,8 +202,6 @@ maestro test --continuous login_first.yaml
 
 ---
 
-<a id="step3"></a>
-
 ## Step 3: 基本コマンドを覚える
 
 | 分類 | コマンド | 用途 |
@@ -242,8 +234,6 @@ appId: com.example.app
 ```
 
 ---
-
-<a id="step4"></a>
 
 ## Step 4: 壊れにくいセレクターを選ぶ
 
@@ -323,8 +313,6 @@ Semantics(
 
 ---
 
-<a id="step5"></a>
-
 ## Step 5: 待機を正しく扱いFlakyを防ぐ
 
 **Flaky**とは、コードを変えていないのに成功したり失敗したりする状態です。
@@ -396,15 +384,13 @@ appId: com.example.app
 
 ---
 
-<a id="step6"></a>
-
 ## Step 6: テストの独立性を保つ
 
 Maestroは既定でFlowの実行順を保証しません。これは各Flowを独立させるための意図的な仕様です[S13]。
 
 ### 6-1. 開始状態を毎回そろえる
 
-> **警告（`clearKeychain` の影響範囲）**: `clearKeychain` はテスト対象アプリだけでなく、そのシミュレーター上の**すべてのアプリ**のキーチェーンデータをリセットします。テスト専用のシミュレーターでのみ使用してください。影響を受けたシミュレーターのデータは、シミュレーターを作り直すことで元に戻せます。
+> **警告（`clearKeychain` の影響範囲）**: `clearKeychain` はテスト対象アプリだけでなく、そのシミュレーター上の**すべてのアプリ**のキーチェーンデータをリセットします。テスト専用のシミュレーターでのみ使用してください。消えたデータは、シミュレーターを作り直しても戻りません。作り直して得られるのは、何も入っていない新しい環境です。必要なデータがある場合は、実行前に、バックアップや再登録などの戻す手段を用意してください。
 
 ```yaml
 appId: com.example.app
@@ -467,8 +453,6 @@ appId: com.example.app
 ログイン画面そのもののテストは1本用意し、他のFlowは近道を使うと実行時間を短縮できます。
 
 ---
-
-<a id="step7"></a>
 
 ## Step 7: 再利用と保守性を高める
 
@@ -582,8 +566,6 @@ appId: com.example.app
 
 ---
 
-<a id="step8"></a>
-
 ## Step 8: ワークスペースを設計する
 
 ### 8-1. 推奨ディレクトリ構成
@@ -640,8 +622,6 @@ executionOrder:
 
 ---
 
-<a id="step9"></a>
-
 ## Step 9: デバッグとレポート
 
 ### 9-1. 実行前に構文チェック
@@ -687,8 +667,6 @@ maestro test --format=html --output=report.html .maestro/
 | `maestro record` | 再現手順の動画共有 [S23] |
 
 ---
-
-<a id="step10"></a>
 
 ## Step 10: CI/CDに組み込む
 
@@ -817,8 +795,6 @@ maestro cloud --project-id="YOUR_PROJECT_ID" --app-file=app.apk --flows=.maestro
 
 ---
 
-<a id="step11"></a>
-
 ## Step 11: ビジュアルテスト
 
 ### 11-1. assertScreenshot
@@ -890,8 +866,6 @@ appId: com.example.app
 切り替え後の状態確認には `assertDarkMode` / `assertLightMode`、指定切り替えには `setDarkMode` も用意されています[S27]。
 
 ---
-
-<a id="step12"></a>
 
 ## Step 12: AIと組み合わせる
 
@@ -985,8 +959,6 @@ appId: com.example.app
 
 ---
 
-<a id="summary"></a>
-
 ## ベストプラクティス早見表
 
 | 分野 | 推奨 | 避ける |
@@ -1004,8 +976,6 @@ appId: com.example.app
 
 ---
 
-<a id="troubleshooting"></a>
-
 ## トラブルシューティング
 
 | 症状 | 主な原因 | 対処 |
@@ -1020,8 +990,6 @@ appId: com.example.app
 | MCPが起動しない | `PATH` や `JAVA_HOME` | 設定にフルパスと `JAVA_HOME` を指定 [S15] |
 
 ---
-
-<a id="roadmap"></a>
 
 ## 導入ロードマップ
 
@@ -1045,8 +1013,6 @@ flowchart TD
 
 ---
 
-<a id="extra"></a>
-
 ## 補足: その他のベストプラクティス
 
 | 実践 | 内容 | 根拠URL |
@@ -1069,8 +1035,6 @@ flowchart TD
 | レビュー観点 | 「assertがあるか」「単独で実行できるか」「失敗を隠していないか」 |
 
 ---
-
-<a id="sources"></a>
 
 ## 参考ソース
 
