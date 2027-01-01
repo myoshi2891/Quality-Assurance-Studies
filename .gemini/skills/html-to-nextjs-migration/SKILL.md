@@ -11,7 +11,7 @@ description: >
 
 # QA_Studies HTML → Next.js Migration Workflow
 
-(最終更新日: 2026-12-28)
+(最終更新日: 2026-12-29)
 
 ## Goal
 
@@ -255,7 +255,13 @@ Also recalculate the overall coverage percentage (`--coverage` CSS variable and 
 #### Build Verification
 
 ```bash
-rm -rf .next && bun run build
+rm -rf .next && GUIDE_SCOPE=public bun run build
+```
+
+This public build leaves out `page.dev.tsx` routes. For a development-only guide, also run the full build, which writes to `.next-all`:
+
+```bash
+rm -rf .next-all && GUIDE_SCOPE=all bun run build
 ```
 
 Common build failures:

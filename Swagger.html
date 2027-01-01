@@ -8,7 +8,7 @@
 <title>Swagger 入門ガイド（初学者向け）</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&amp;family=Noto+Sans+JP:wght@400;500;700;800&amp;display=swap" rel="stylesheet">
 <style>
 :root{
   --bg:#07111e; --bg2:#0a1626; --card:#0e2038; --card2:#112747; --line:#1f3556; --line2:#2b4672;
@@ -114,7 +114,9 @@ pre code{background:none;border:0;padding:0;color:inherit;font-size:inherit;over
 .mermaid-diagram svg{display:block;margin-left:auto;margin-right:auto;max-width:none;flex-shrink:0}
 .mermaid-diagram p{margin:0;color:inherit}
 .mermaid-diagram foreignObject{overflow:visible}
-.mermaid-diagram foreignObject div,.mermaid-diagram foreignObject span,.mermaid-diagram foreignObject p{white-space:normal !important}
+.mermaid-diagram foreignObject>div{width:100% !important;height:100% !important;display:flex !important;align-items:center !important;justify-content:center !important;font-size:14px !important;line-height:1.45 !important;white-space:nowrap !important}
+.mermaid-diagram foreignObject span,.mermaid-diagram foreignObject p{white-space:nowrap !important}
+.mermaid-diagram [data-look="neo"].node rect,.mermaid-diagram [data-look="neo"].cluster rect,.mermaid-diagram [data-look="neo"].node polygon{filter:drop-shadow(0 3px 6px rgba(0,0,0,.45)) !important}
 .diagram-alt{margin:0;padding:12px 16px;border:1px solid var(--line);border-top:0;border-radius:0 0 12px 12px;background:var(--bg2);color:var(--dim);font-size:13.5px;line-height:1.7}
 .diagram-alt p{margin:0 0 6px;color:var(--dim)}
 .diagram-alt p:last-child,.diagram-alt ul:last-child,.diagram-alt ol:last-child{margin-bottom:0}
@@ -139,18 +141,21 @@ pre code{background:none;border:0;padding:0;color:inherit;font-size:inherit;over
 @media (max-width:960px){
   .toggle{display:block}
   .sidebar{transform:translateX(-100%);visibility:hidden;pointer-events:none;transition:transform .2s,visibility 0s linear .2s;box-shadow:none}
-  body.nav-open .sidebar{transform:none;visibility:visible;pointer-events:auto;transition:transform .2s,visibility 0s;box-shadow:0 0 0 100vmax rgba(0,0,0,.55)}
+  body.nav-open .sidebar{transform:none;visibility:visible;pointer-events:auto;transition:transform .2s,visibility 0s}
+  .scrim{position:fixed;inset:0;z-index:45;background:rgba(0,0,0,.55)}
+  body.nav-open .scrim{display:block}
   .main{margin-left:0;padding:0 18px 72px}
   .hero{margin:0 -18px 28px;padding:64px 18px 28px}
   .hero-meta .m{border-right:0;border-bottom:1px solid var(--line);flex-basis:100%}
   .hero-meta .m:last-child{border-bottom:0}
   .main h2{font-size:22px}
 }
-@media print{.sidebar,.toggle{display:none}.main{margin-left:0}}
+@media print{.sidebar,.toggle,.scrim,body.nav-open .scrim{display:none}.main{margin-left:0}}
 </style>
 </head>
 <body>
 <button class="toggle" id="navToggle" type="button" aria-label="目次を開閉" aria-controls="sidebar" aria-expanded="false">☰ 目次</button>
+<div class="scrim" id="navScrim" aria-hidden="true"></div>
 <div class="layout">
 <aside class="sidebar" id="sidebar" aria-label="目次">
 <a class="brand" href="#top"><span class="brand-eyebrow">Swagger / OpenAPI</span><span class="brand-title">Swagger 入門ガイド</span></a>
@@ -1697,7 +1702,7 @@ pre code{background:none;border:0;padding:0;color:inherit;font-size:inherit;over
 <tr class="odd">
 <td><code>query</code></td>
 <td>URL の <code>?</code> 以降</td>
-<td><code>/todos?status=open&limit=10</code></td>
+<td><code>/todos?status=open&amp;limit=10</code></td>
 </tr>
 <tr class="even">
 <td><code>path</code></td>
@@ -3998,7 +4003,7 @@ uvicorn<span class="w"> </span>main:app<span class="w"> </span>--reload</code></
 </tr>
 </tbody>
 </table></div>
-<p>フォークの理由として、OpenAPI Generator 側の Q&A は「Swagger Codegen 3.0.0 の方向性への意見の相違」「2.x と 3.x の二系統を保守する負担」「より速いリリースサイクル」「コミュニティ主導の開発」などを挙げています。</p>
+<p>フォークの理由として、OpenAPI Generator 側の Q&amp;A は「Swagger Codegen 3.0.0 の方向性への意見の相違」「2.x と 3.x の二系統を保守する負担」「より速いリリースサイクル」「コミュニティ主導の開発」などを挙げています。</p>
 <h3 id="9-3-どちらを使うか判断フロー">9-3. どちらを使うか（判断フロー）</h3>
 <figure class="diagram-figure">
 <div aria-label="図11：Swagger Codegen と OpenAPI Generator の選択判断フロー" aria-describedby="mermaid-diagram-11-desc" class="mermaid-diagram" id="mermaid-diagram-11" role="img">
@@ -5807,7 +5812,7 @@ uvicorn<span class="w"> </span>main:app<span class="w"> </span>--reload</code></
 </tr>
 <tr class="even">
 <td>OpenAPI Generator</td>
-<td>フォークの理由を説明する Q&A</td>
+<td>フォークの理由を説明する Q&amp;A</td>
 <td><a href="https://github.com/OpenAPITools/openapi-generator/blob/master/docs/qna.md" rel="noopener noreferrer" target="_blank">https://github.com/OpenAPITools/openapi-generator/blob/master/docs/qna.md</a></td>
 </tr>
 </tbody>
@@ -5960,7 +5965,7 @@ uvicorn<span class="w"> </span>main:app<span class="w"> </span>--reload</code></
 </tr>
 <tr class="even">
 <td>OpenAPI Generator は Swagger Codegen のコミュニティ版フォーク</td>
-<td>OpenAPI Generator の移行ガイド・Q&A</td>
+<td>OpenAPI Generator の移行ガイド・Q&amp;A</td>
 </tr>
 <tr class="odd">
 <td>3.2 は 3.1 と互換で破壊的変更なし</td>
@@ -6033,12 +6038,22 @@ uvicorn<span class="w"> </span>main:app<span class="w"> </span>--reload</code></
   var body = document.body;
   var toggle = document.getElementById('navToggle');
   var sidebar = document.getElementById('sidebar');
+  var scrim = document.getElementById('navScrim');
+  var main = document.querySelector('.main');
   var mq = window.matchMedia('(max-width: 960px)');
   function setSidebarOpen(open) {
     var isMobile = mq.matches;
     var isOpen = isMobile ? Boolean(open) : false;
     body.classList.toggle('nav-open', isOpen);
     if (toggle) toggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+    if (main) {
+      main.inert = isOpen;
+      if (isOpen) {
+        main.setAttribute('aria-hidden', 'true');
+      } else {
+        main.removeAttribute('aria-hidden');
+      }
+    }
     if (sidebar) {
       var hidden = isMobile && !isOpen;
       if (hidden && sidebar.contains(document.activeElement) && toggle) {
@@ -6058,7 +6073,23 @@ uvicorn<span class="w"> </span>main:app<span class="w"> </span>--reload</code></
   } else if (mq.addListener) {
     mq.addListener(function () { setSidebarOpen(body.classList.contains('nav-open')); });
   }
-  if (toggle) toggle.addEventListener('click', function () { setSidebarOpen(!body.classList.contains('nav-open')); });
+  if (toggle) toggle.addEventListener('click', function () {
+    var opening = !body.classList.contains('nav-open');
+    setSidebarOpen(opening);
+    if (opening && mq.matches && sidebar) {
+      var link = sidebar.querySelector('.nav a.active') || sidebar.querySelector('a');
+      if (link) {
+        link.focus({ preventScroll: true });
+        /* 前回のスクロール位置が残るため、フォーカス先を目次の表示範囲へ入れる */
+        var r = link.getBoundingClientRect(), s = sidebar.getBoundingClientRect();
+        if (r.top < s.top + 60 || r.bottom > s.bottom - 40) sidebar.scrollTop += (r.top - s.top) - s.height / 3;
+      }
+    }
+  });
+  if (scrim) scrim.addEventListener('click', function () {
+    setSidebarOpen(false);
+    if (toggle) toggle.focus();
+  });
   if (sidebar) sidebar.addEventListener('click', function (e) {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     var link = e.target.closest && e.target.closest('a');
@@ -6128,7 +6159,13 @@ uvicorn<span class="w"> </span>main:app<span class="w"> </span>--reload</code></
       var text = pre ? pre.innerText : '';
       try {
         if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(text).then(done, fail);
+          navigator.clipboard.writeText(text).then(done, function () {
+            if (legacyCopy(text)) {
+              done();
+            } else {
+              fail();
+            }
+          });
         } else if (legacyCopy(text)) {
           done();
         } else {
