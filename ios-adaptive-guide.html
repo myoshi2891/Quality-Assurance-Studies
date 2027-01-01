@@ -1369,7 +1369,8 @@ flowchart TD
                     <pre><code><span class="kd">import</span><span class="w"> </span><span class="nc">SwiftUI</span>
 
 <span class="c1">// 画面全体を包むルートビューに付ける（分割ビューの列の中では、開いていてもcompactになる）</span>
-<span class="c1">// 使い方：NotesView().background { FoldStateMarker() }</span>
+<span class="c1">// 使い方（デプロイ対象が iOS 27.1 未満なら、#available で分岐しないとビルドできない）：</span>
+<span class="c1">// if #available(iOS 27.1, *) { NotesView().background { FoldStateMarker() } } else { NotesView() }</span>
 <span class="p">@</span><span class="n">available</span><span class="p">(</span><span class="n">iOS</span><span class="w"> </span><span class="mf">27.1</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="p">)</span>
 <span class="kd">struct</span><span class="w"> </span><span class="nc">FoldStateMarker</span><span class="p">:</span><span class="w"> </span><span class="n">View</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="p">@</span><span class="n">Environment</span><span class="p">(</span><span class="err">\</span><span class="p">.</span><span class="n">horizontalSizeClass</span><span class="p">)</span><span class="w"> </span><span class="kd">private</span><span class="w"> </span><span class="kd">var</span><span class="w"> </span><span class="nv">sizeClass</span>
@@ -1403,6 +1404,8 @@ flowchart TD
 <span class="w">            </span><span class="k">throw</span><span class="w"> </span><span class="n">XCTSkip</span><span class="p">(</span><span class="s">"ヒンジのない端末のため対象外"</span><span class="p">)</span>
 <span class="w">        </span><span class="p">}</span>
 <span class="w">        </span><span class="n">continueAfterFailure</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="kc">false</span><span class="w">          </span><span class="c1">// 切り替わらないまま後の確認へ進まない</span>
+<span class="w">        </span><span class="c1">// 途中で失敗しても、後のテストに影響しないよう閉じた状態へ戻す</span>
+<span class="w">        </span><span class="n">addTeardownBlock</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">@</span><span class="n">MainActor</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="n">XCUIDevice</span><span class="p">.</span><span class="n">shared</span><span class="p">.</span><span class="n">hinge</span><span class="p">?.</span><span class="n">angle</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="p">}</span>
 <span class="w">        </span><span class="n">hinge</span><span class="p">.</span><span class="n">angle</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="mi">0</span><span class="w">                       </span><span class="c1">// 開始状態をそろえる（閉じる）</span>
 
 <span class="w">        </span><span class="kd">let</span><span class="w"> </span><span class="nv">app</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="n">XCUIApplication</span><span class="p">()</span>
@@ -1435,8 +1438,6 @@ flowchart TD
 <span class="w">        </span><span class="n">XCTAssertTrue</span><span class="p">(</span><span class="n">foldState</span><span class="p">.</span><span class="n">wait</span><span class="p">(</span><span class="k">for</span><span class="p">:</span><span class="w"> </span><span class="err">\</span><span class="p">.</span><span class="n">label</span><span class="p">,</span><span class="w"> </span><span class="n">toEqual</span><span class="p">:</span><span class="w"> </span><span class="s">"folded"</span><span class="p">,</span><span class="w"> </span><span class="n">timeout</span><span class="p">:</span><span class="w"> </span><span class="mi">15</span><span class="p">),</span><span class="w"> </span><span class="s">"半開きにならない"</span><span class="p">)</span>
 <span class="w">        </span><span class="n">XCTAssertTrue</span><span class="p">(</span><span class="n">detail</span><span class="p">.</span><span class="n">label</span><span class="p">.</span><span class="bp">contains</span><span class="p">(</span><span class="s">"3"</span><span class="p">))</span>
 <span class="w">        </span><span class="n">XCTAssertTrue</span><span class="p">(</span><span class="n">detail</span><span class="p">.</span><span class="n">isHittable</span><span class="p">,</span><span class="w"> </span><span class="s">"半開きで本文が隠れている"</span><span class="p">)</span>
-
-<span class="w">        </span><span class="n">hinge</span><span class="p">.</span><span class="n">angle</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="mi">0</span><span class="w">                       </span><span class="c1">// 後のテストに影響しないよう戻す</span>
 <span class="w">    </span><span class="p">}</span>
 <span class="p">}</span>
 </code></pre>
@@ -1631,7 +1632,7 @@ xcodebuild<span class="w"> </span><span class="nb">test</span><span class="w"> <
                                 <td>
                                     <a
                                         href="https://developer.apple.com/jp/design/human-interface-guidelines/designing-for-iphone-duo"
-                                        >https://developer.apple.com/jp/design/human-interface-guidelines/designing-for-iphone-duo</a
+                                         target="_blank" rel="noopener noreferrer">https://developer.apple.com/jp/design/human-interface-guidelines/designing-for-iphone-duo</a
                                     >
                                 </td>
                             </tr>
@@ -1641,7 +1642,7 @@ xcodebuild<span class="w"> </span><span class="nb">test</span><span class="w"> <
                                 <td>
                                     <a
                                         href="https://developer.apple.com/videos/play/tech-talks/111461/"
-                                        >https://developer.apple.com/videos/play/tech-talks/111461/</a
+                                         target="_blank" rel="noopener noreferrer">https://developer.apple.com/videos/play/tech-talks/111461/</a
                                     >
                                 </td>
                             </tr>
@@ -1650,7 +1651,7 @@ xcodebuild<span class="w"> </span><span class="nb">test</span><span class="w"> <
                                 <td>WWDC26: Modernize your UIKit app</td>
                                 <td>
                                     <a href="https://developer.apple.com/videos/play/wwdc2026/278/"
-                                        >https://developer.apple.com/videos/play/wwdc2026/278/</a
+                                         target="_blank" rel="noopener noreferrer">https://developer.apple.com/videos/play/wwdc2026/278/</a
                                     >
                                 </td>
                             </tr>
@@ -1660,7 +1661,7 @@ xcodebuild<span class="w"> </span><span class="nb">test</span><span class="w"> <
                                 <td>
                                     <a
                                         href="https://developer.apple.com/documentation/technologyoverviews/preparing-your-app-for-iphone-duo"
-                                        >https://developer.apple.com/documentation/technologyoverviews/preparing-your-app-for-iphone-duo</a
+                                         target="_blank" rel="noopener noreferrer">https://developer.apple.com/documentation/technologyoverviews/preparing-your-app-for-iphone-duo</a
                                     >
                                 </td>
                             </tr>
@@ -1670,7 +1671,7 @@ xcodebuild<span class="w"> </span><span class="nb">test</span><span class="w"> <
                                 <td>
                                     <a
                                         href="https://developer.apple.com/documentation/xcode-release-notes/xcode-27_3-release-notes"
-                                        >https://developer.apple.com/documentation/xcode-release-notes/xcode-27_3-release-notes</a
+                                         target="_blank" rel="noopener noreferrer">https://developer.apple.com/documentation/xcode-release-notes/xcode-27_3-release-notes</a
                                     >
                                 </td>
                             </tr>
@@ -1680,7 +1681,7 @@ xcodebuild<span class="w"> </span><span class="nb">test</span><span class="w"> <
                                 <td>
                                     <a
                                         href="https://developer.apple.com/documentation/xcode-release-notes/xcode-27_2-release-notes"
-                                        >https://developer.apple.com/documentation/xcode-release-notes/xcode-27_2-release-notes</a
+                                         target="_blank" rel="noopener noreferrer">https://developer.apple.com/documentation/xcode-release-notes/xcode-27_2-release-notes</a
                                     >
                                 </td>
                             </tr>
@@ -1690,7 +1691,7 @@ xcodebuild<span class="w"> </span><span class="nb">test</span><span class="w"> <
                                 <td>
                                     <a
                                         href="https://developer.apple.com/documentation/xcuiautomation/xcuihinge.md"
-                                        >https://developer.apple.com/documentation/xcuiautomation/xcuihinge.md</a
+                                         target="_blank" rel="noopener noreferrer">https://developer.apple.com/documentation/xcuiautomation/xcuihinge.md</a
                                     >
                                 </td>
                             </tr>
@@ -1718,7 +1719,7 @@ xcodebuild<span class="w"> </span><span class="nb">test</span><span class="w"> <
                                 <td>
                                     <a
                                         href="https://www.avanderlee.com/swiftui/iphone-duo-simulator/"
-                                        >https://www.avanderlee.com/swiftui/iphone-duo-simulator/</a
+                                         target="_blank" rel="noopener noreferrer">https://www.avanderlee.com/swiftui/iphone-duo-simulator/</a
                                     >
                                 </td>
                             </tr>
@@ -1727,7 +1728,7 @@ xcodebuild<span class="w"> </span><span class="nb">test</span><span class="w"> <
                                 <td>Point-Free: swift-snapshot-testing</td>
                                 <td>
                                     <a href="https://github.com/pointfreeco/swift-snapshot-testing"
-                                        >https://github.com/pointfreeco/swift-snapshot-testing</a
+                                         target="_blank" rel="noopener noreferrer">https://github.com/pointfreeco/swift-snapshot-testing</a
                                     >
                                 </td>
                             </tr>
@@ -1737,7 +1738,7 @@ xcodebuild<span class="w"> </span><span class="nb">test</span><span class="w"> <
                                 <td>
                                     <a
                                         href="https://swiftwithmajid.com/2026/10/14/adapting-your-app-for-iPhone-duo/"
-                                        >https://swiftwithmajid.com/2026/10/14/adapting-your-app-for-iPhone-duo/</a
+                                         target="_blank" rel="noopener noreferrer">https://swiftwithmajid.com/2026/10/14/adapting-your-app-for-iPhone-duo/</a
                                     >
                                 </td>
                             </tr>
@@ -1761,12 +1762,12 @@ xcodebuild<span class="w"> </span><span class="nb">test</span><span class="w"> <
                                 <td>
                                     <a
                                         href="https://github.com/mjmirza/app-store-compliance/discussions/1413"
-                                        >https://github.com/mjmirza/app-store-compliance/discussions/1413</a
+                                         target="_blank" rel="noopener noreferrer">https://github.com/mjmirza/app-store-compliance/discussions/1413</a
                                     >
                                     と
                                     <a
                                         href="https://github.com/mjmirza/app-store-compliance/discussions/1650"
-                                        >https://github.com/mjmirza/app-store-compliance/discussions/1650</a
+                                         target="_blank" rel="noopener noreferrer">https://github.com/mjmirza/app-store-compliance/discussions/1650</a
                                     >
                                 </td>
                             </tr>
@@ -1775,7 +1776,7 @@ xcodebuild<span class="w"> </span><span class="nb">test</span><span class="w"> <
                                 <td>Apple Developer Forums: Group Labのまとめ投稿</td>
                                 <td>
                                     <a href="https://developer.apple.com/forums/thread/847644"
-                                        >https://developer.apple.com/forums/thread/847644</a
+                                         target="_blank" rel="noopener noreferrer">https://developer.apple.com/forums/thread/847644</a
                                     >
                                 </td>
                             </tr>
@@ -1784,7 +1785,7 @@ xcodebuild<span class="w"> </span><span class="nb">test</span><span class="w"> <
                                 <td>Autosana: iPhone Duo Simulator</td>
                                 <td>
                                     <a href="https://autosana.ai/blogs/iphone-duo-simulator"
-                                        >https://autosana.ai/blogs/iphone-duo-simulator</a
+                                         target="_blank" rel="noopener noreferrer">https://autosana.ai/blogs/iphone-duo-simulator</a
                                     >
                                 </td>
                             </tr>
@@ -1808,7 +1809,7 @@ xcodebuild<span class="w"> </span><span class="nb">test</span><span class="w"> <
                                 <td>
                                     <a
                                         href="https://9to5mac.com/2026/12/14/there-are-now-more-than-half-a-million-iphone-duo-ready-apps/"
-                                        >https://9to5mac.com/2026/12/14/there-are-now-more-than-half-a-million-iphone-duo-ready-apps/</a
+                                         target="_blank" rel="noopener noreferrer">https://9to5mac.com/2026/12/14/there-are-now-more-than-half-a-million-iphone-duo-ready-apps/</a
                                     >
                                 </td>
                             </tr>
@@ -1817,7 +1818,7 @@ xcodebuild<span class="w"> </span><span class="nb">test</span><span class="w"> <
                                 <td>Wikipedia: Xcode</td>
                                 <td>
                                     <a href="https://en.wikipedia.org/wiki/Xcode"
-                                        >https://en.wikipedia.org/wiki/Xcode</a
+                                         target="_blank" rel="noopener noreferrer">https://en.wikipedia.org/wiki/Xcode</a
                                     >
                                 </td>
                             </tr>
@@ -1826,7 +1827,7 @@ xcodebuild<span class="w"> </span><span class="nb">test</span><span class="w"> <
                                 <td>Thomas Hanning: iPhone Duo</td>
                                 <td>
                                     <a href="https://www.thomashanning.com/iphone-duo-apps/"
-                                        >https://www.thomashanning.com/iphone-duo-apps/</a
+                                         target="_blank" rel="noopener noreferrer">https://www.thomashanning.com/iphone-duo-apps/</a
                                     >
                                 </td>
                             </tr>

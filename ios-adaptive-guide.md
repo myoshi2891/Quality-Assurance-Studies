@@ -630,6 +630,8 @@ final class DuoUITests: XCTestCase {
             throw XCTSkip("ヒンジのない端末のため対象外")
         }
         continueAfterFailure = false          // 切り替わらないまま後の確認へ進まない
+        // 途中で失敗しても、後のテストに影響しないよう閉じた状態へ戻す
+        addTeardownBlock { @MainActor in XCUIDevice.shared.hinge?.angle = 0 }
         hinge.angle = 0                       // 開始状態をそろえる（閉じる）
 
         let app = XCUIApplication()
@@ -663,8 +665,6 @@ final class DuoUITests: XCTestCase {
         XCTAssertTrue(foldState.wait(for: \.label, toEqual: "folded", timeout: 15), "半開きにならない")
         XCTAssertTrue(detail.label.contains("3"))
         XCTAssertTrue(detail.isHittable, "半開きで本文が隠れている")
-
-        hinge.angle = 0                       // 後のテストに影響しないよう戻す
     }
 }
 ```
