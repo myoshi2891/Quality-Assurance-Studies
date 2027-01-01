@@ -1,6 +1,6 @@
 # Android Zero-Tap Sign-In 対応とテスト 完全ガイド（中級者〜上級者向け）
 
-(最終更新日: 2027-01-01)
+(最終更新日: 2027-01-02)
 
 | 項目 | 内容 |
 |------|------|
@@ -178,7 +178,7 @@ flowchart TD
 | MFA（多要素認証） | 認可の直前に要求 | API は MFA を扱わない。D2D 復元に追加 MFA は不要という見解 [S3] |
 | ログアウト時のサーバー鍵 | TTL（有効期限）を設けるか即時失効 | 旧端末のログアウトと新端末の復元が前後するため [S5] [S7] |
 
-ログアウトで端末の鍵を消しても、クラウドにある鍵のコピーが消えるのは、端末がオンラインで同期した後です [S5]。その前にクラウドから復元すると、古い鍵が新端末に届くことがあります。このとき復元を止められるのは、サーバーだけです。公式は、通常のログアウトには TTL を、セキュリティ上の失効と全端末ログアウトには即時失効を案内しています [S5]。
+ログアウトで端末の鍵を消しても、クラウドにある鍵のコピーが消えるのは、端末がオンラインで同期した後です [S5]。その前にクラウドから復元すると、古い鍵が新端末に届くことがあります。このとき復元を止められるのは、サーバーだけです。公式は、単一端末の通常ログアウトはアプリのログイン方式で選ぶ（即時失効を優先しないなら TTL）、紛失・盗難の報告、セッションの取り消し、パスワード再設定、全端末ログアウトは即時失効、と案内しています [S5]。
 
 - **即時失効**: 失効がサーバーに届いた後は、古い `credId` が拒否されるので、未ログインのままです。オフラインでのログアウトや通信の失敗で届いていない間は、防げません。送れなかった失効の要求は端末に記録し、届くまで再試行します。
 - **TTL**: 期限が切れるまでは、サーバーが古い `credId` を受け入れ、ログアウト後でも自動ログインすることがあります。「ログアウト後は復元されない」と約束する場合は、選べません。
@@ -1113,6 +1113,7 @@ R5 の「サーバーで失効済み」では、古い鍵が新端末に届い�
 
 ```kotlin
 import java.io.IOException
+import java.util.UUID
 import kotlin.test.*
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -1133,16 +1134,18 @@ class FakeGateway(
     val createCalls = mutableListOf<Boolean>()  // 呼び出し順も検証できるようにする
     var clearCalls = 0
     var providerClearCalls = 0
-    var hasLocalKey = true
+    private var localKey: String? = "key-from-old-device"  // 端末にある鍵。最初は、旧端末から届いた鍵を持つ
     override suspend fun create(requestJson: String, cloudBackup: Boolean): String {
         createCalls += cloudBackup
         if (createFails) throw IllegalStateException("create failed")
         if (cloudBackup && !cloudOk) throw CloudKeyUnavailableException()
+        // 作るたびに別の鍵にする。登録と復元で、同じ鍵が使われたかを見分けるため
+        val created = UUID.randomUUID().toString()
+        localKey = created
         if (diesAfterCreate) throw CancellationException("process died")
-        hasLocalKey = true
-        return "registration"
+        return created
     }
-    override suspend fun get(requestJson: String): String? = if (hasLocalKey) "assertion" else null
+    override suspend fun get(requestJson: String): String? = localKey
     override suspend fun clearProviderState() {
         providerClearCalls++
         if (providerClearFails) throw IllegalStateException("provider clear failed")
@@ -1151,7 +1154,7 @@ class FakeGateway(
         clearGate?.await()
         clearCalls++
         if (clearFails) throw IllegalStateException("clear failed")
-        hasLocalKey = false
+        localKey = null
     }
 }
 
@@ -1160,13 +1163,14 @@ class FakeServer(
     private val registerFails: Boolean = false, // 登録だけ失敗する状況を再現する
     private val verifyGate: CompletableDeferred<Unit>? = null,  // verify() の応答を好きな時点まで待たせる
     private val registerGate: CompletableDeferred<Unit>? = null,  // 登録の応答を好きな時点まで待たせる
-    var result: VerifyResult =  // 届いた鍵の検証結果。失効済みの鍵なら、この値にかかわらず拒否する
+    var result: VerifyResult =  // 旧端末から届いた鍵の検証結果。失効済みの鍵なら、この値にかかわらず拒否する
         VerifyResult.SignedIn("session-a", KeyRecord("user-a", "key-old", restored = true)),
 ) : RestoreServer {
     var responseLost = false  // 登録は済んだのに、応答が届かない状況を再現する
     var sessionAccountId = "user-a"  // ログイン中のセッションの持ち主。本物のサーバーと同じく、鍵の持ち主はここから決める
     val registeredKeys = mutableListOf<String>()
     val registeredOwners = mutableMapOf<String, String>()
+    private val keyIdByCredential = mutableMapOf<String, String>()  // 端末の鍵と、登録時の keyId の対応
     val revokedKeys = mutableListOf<String>()
     override suspend fun creationOptions() = "{}"
     override suspend fun register(responseJson: String, keyId: String) {
@@ -1174,6 +1178,7 @@ class FakeServer(
         if (registerFails) throw IOException("register failed")
         registeredKeys += keyId
         registeredOwners[keyId] = sessionAccountId
+        keyIdByCredential[responseJson] = keyId
         if (responseLost) throw IOException("response lost")
     }
     fun signIn(accountId: String, session: String, deviceKeyIds: List<String>): AuthResult {
@@ -1193,7 +1198,11 @@ class FakeServer(
     override suspend fun verify(responseJson: String): VerifyResult {
         verifyGate?.await()
         val signedIn = result as? VerifyResult.SignedIn ?: return result
-        return if (signedIn.restoredKey.keyId in revokedKeys) VerifyResult.Rejected else signedIn
+        // このサーバーに登録した鍵なら、登録時の keyId と持ち主を返す。それ以外は、旧端末から届いた鍵として扱う
+        val restoredKey = keyIdByCredential[responseJson]
+            ?.let { KeyRecord(registeredOwners.getValue(it), it, restored = true) }
+            ?: signedIn.restoredKey
+        return if (restoredKey.keyId in revokedKeys) VerifyResult.Rejected else signedIn.copy(restoredKey = restoredKey)
     }
 }
 
@@ -1637,6 +1646,9 @@ class RestoreKeyRepositoryTest {
         gateway.clearCalls = 0
         assertEquals(RestoreOutcome.SIGNED_IN, repo(gateway, server).restore())
         assertEquals(0, gateway.clearCalls)  // 登録済みの新しい鍵を、古い鍵の削除に巻き込まない
+        // 復元に使われたのが、旧端末の鍵ではなく、登録した新しい鍵であることを確かめる
+        assertEquals(server.registeredKeys, keyRecords.all().filter { it.restored }.map { it.keyId })
+        assertEquals("user-a", sessions.currentAccountId())
     }
 
     @Test fun `古い鍵の削除記録を消せなければ新しい鍵を登録しない`() = runTest {
