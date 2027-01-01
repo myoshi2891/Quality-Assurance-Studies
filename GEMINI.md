@@ -1,6 +1,6 @@
 # Project Overview
 
-Updated 2026-12-28
+Updated 2027-01-01
 
 This project is a Next.js (App Router) web application designed as a comprehensive learning resource and guide for Quality Assurance (QA) and Software Testing. It provides extensive documentation on modern software testing methodologies (Unit, Functional, Integration, E2E, BDD, Security, Accessibility) as well as AI system testing based on ISTQB CT-AI and CT-GenAI standards.
 
@@ -1063,6 +1063,7 @@ CT-GenAI学習ガイドの横スクロールは外側`.mermaid-container`に集�
 | 新規ガイド系（2 ファイル）: `Swagger.html` / `Swagger.md` | 未定 | ⏸ ルート登録対象外 | Swagger / OpenAPI 入門ガイドの静的ドキュメントとして残置。ルート化の可否は未定 |
 | 新規ガイド系（2 ファイル）: `android-sdk-guide.html` / `android-sdk-guide.md` | 未定 | ⏸ ルート登録対象外 | Android 最新 SDK 完全ガイドの静的ドキュメントとして残置。ルート化の可否は未定 |
 | 新規ガイド系（2 ファイル）: `android_zero_tap_signin_test_guide.html` / `android_zero_tap_signin_test_guide.md` | 未定 | ⏸ ルート登録対象外 | Android ゼロタップ ログイン改修テスト初学者ガイドの静的ドキュメントとして残置。ルート化の可否は未定 |
+| 新規ガイド系（2 ファイル）: `android_zero_tap_signin_guide.html` / `android_zero_tap_signin_guide.md` | 未定 | ⏸ ルート登録対象外 | Android Zero-Tap Sign-In 対応とテスト完全ガイド（中級〜上級者向け）の静的ドキュメントとして残置。ルート化の可否は未定 |
 | 新規ガイド系（2 ファイル）: `maintenance-test-estimation-guide.html` / `maintenance-test-estimation-guide.md` | 未定 | ⏸ ルート登録対象外 | 保守案件のテスト見積もり入門ガイドの静的ドキュメントとして残置。ルート化の可否は未定 |
 | 新規ガイド系（1 ファイル）: `iOS-27-SDK.md` | 未定 | ⏸ ルート登録対象外 | iOS 最新 SDK 入門ガイドの静的ドキュメントとして残置。ルート化の可否は未定 |
 | 追加ガイド系: `Iso-*.html` / `Iso-*.md` | 未定 | ⏸ 未移行の追加ソース | CTAL-TAE第1〜8章は移行・アーカイブ済み。ISO 規格各部などの残存ソース。23009-1:2026、27799:2025、TS 30149:2024、29119-3:2021、9075-1:2023追加原本、40500:2025、19770-1:2017、27031:2025、30173:2023、TR 29119-13:2022、AWI TS 42119-7、42001:2023、29110-5-1-2:2025、2382-15:1999、FDIS 33063、42005:2025、29119-2:2021、29119-4:2021は移行・アーカイブ済み。既存登録ルートと重なる内容は差分を確認して移行方針を決定 |
