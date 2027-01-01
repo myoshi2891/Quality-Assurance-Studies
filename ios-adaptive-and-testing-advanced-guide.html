@@ -2722,6 +2722,8 @@ grep -rnE &quot;(width|height) *(==|&gt;=|&lt;=|&lt;|&gt;) *[0-9]{3,4}&quot; --i
         NavigationSplitView {
             List(books, selection: $selection) { book in
                 Text(book.title)
+                    // UIテスト（8-3）が題名に頼らずに行を探せるよう、IDから作った識別子を付ける
+                    .accessibilityIdentifier(&quot;book.\(book.id)&quot;)
             }
         } detail: {
             // 端末種別ではなく「何が選択されているか」だけで描画する。
@@ -2872,28 +2874,56 @@ grep -rnE &quot;(width|height) *(==|&gt;=|&lt;=|&lt;|&gt;) *[0-9]{3,4}&quot; --i
             <pre class="swift"><code>import CoreGraphics
 
 enum Displacement {
-    /// frame が region に重なるとき、bounds 内に収まる最小の移動量を返す
+    /// 小数の計算誤差として許す量。「収まるか」「重なるか」の判定と、候補作りで同じ値を使う
+    private static let tolerance: CGFloat = 0.01
+
+    /// frame が bounds に収まるかを返す。端に揃えた位置を、小数の計算誤差で「画面外」と判定しないよう、わずかに縮めて比べる
+    static func fits(_ frame: CGRect, in bounds: CGRect) -&gt; Bool {
+        bounds.contains(frame.insetBy(dx: tolerance, dy: tolerance))
+    }
+
+    /// 1つの向きの移動量の候補を作る。0 は「その向きには動かさない」を表す。
+    /// 隙間がボタンよりわずかに狭いと、どちらの端に揃えても反対側で許容量を超え、両端の中間だけが判定を通ることがある。
+    /// この位置を見落とさないよう、差が許容量の2倍（両側の分）以内の2つの端については、中間も加える
+    private static func candidates(aligningTo edges: [CGFloat]) -&gt; [CGFloat] {
+        let midpoints = edges.flatMap { a in
+            edges.filter { $0 &gt; a &amp;&amp; $0 - a &lt;= tolerance * 2 }.map { (a + $0) / 2 }
+        }
+        return [0] + edges + midpoints
+    }
+
+    /// frame が regions のどれかに重なるか bounds に収まらないとき、bounds 内に収まり、どの領域にも重ならない最小の移動量を返す。
+    /// どこへずらしても収められない場合は nil を返し、別の置き方が必要だと呼び出し側へ伝える
     static func offset(for frame: CGRect,
-                       avoiding region: CGRect,
-                       in bounds: CGRect) -&gt; CGSize {
-        // 重なりがなければ動かさない。不要な移動は利用者を迷わせるため
-        guard frame.intersects(region) else { return .zero }
+                       avoiding regions: [CGRect],
+                       in bounds: CGRect) -&gt; CGSize? {
+        // 画面内に収まり、どの領域にも重ならなければ動かさない。不要な移動は利用者を迷わせるため
+        guard regions.contains(where: { frame.intersects($0) }) || !fits(frame, in: bounds) else {
+            return .zero
+        }
 
-        // 左右上下の4候補を作る。
-        // 本のように開くと折り目は縦、ノートPCのように置くと横になるため
-        let candidates = [
-            CGSize(width: region.minX - frame.maxX, height: 0),
-            CGSize(width: region.maxX - frame.minX, height: 0),
-            CGSize(width: 0, height: region.minY - frame.maxY),
-            CGSize(width: 0, height: region.maxY - frame.minY)
-        ]
+        // 領域ごとに、左右と上下へ避ける移動量を集める。
+        // 本のように開くと折り目は縦、ノートPCのように置くと横になるため。
+        // 画面の端に揃える移動量も加える。本来の位置がはみ出していると、領域を避けるだけでは画面内に戻せないため
+        let horizontal = candidates(aligningTo: regions.flatMap { [$0.minX - frame.maxX, $0.maxX - frame.minX] }
+            + [bounds.minX - frame.minX, bounds.maxX - frame.maxX])
+        let vertical = candidates(aligningTo: regions.flatMap { [$0.minY - frame.maxY, $0.maxY - frame.minY] }
+            + [bounds.minY - frame.minY, bounds.maxY - frame.maxY])
+        // 左右だけ、上下だけでは避けられない配置もあるため、両方を組み合わせた斜めの移動も候補にする
+        let shifts = vertical.flatMap { dy in
+            horizontal.map { dx in CGSize(width: dx, height: dy) }
+        }
 
-        return candidates
-            // 画面外へ出る候補を捨てる。押せないボタンを作らないため
-            .filter { bounds.contains(frame.offsetBy(dx: $0.width, dy: $0.height)) }
+        return shifts
+            // 画面外へ出る候補と、別の領域に重なる候補を捨てる。押せないボタンを作らないため
+            .filter { shift in
+                let moved = frame.offsetBy(dx: shift.width, dy: shift.height)
+                // 領域の端に接するだけの位置を、小数の計算誤差で重なりと判定しないよう、わずかに縮める
+                let inner = moved.insetBy(dx: tolerance, dy: tolerance)
+                return fits(moved, in: bounds) &amp;&amp; !regions.contains { inner.intersects($0) }
+            }
             // 移動距離が最小の候補を選ぶ。大きく動く操作部品は見失われやすいため
             .min { abs($0.width) + abs($0.height) &lt; abs($1.width) + abs($1.height) }
-            ?? .zero
     }
 }</code></pre>
             <h3 id="5-3-動作トレース">5-3. 動作トレース</h3>
@@ -2937,62 +2967,142 @@ enum Displacement {
                             <td>いいえ</td>
                             <td>除外</td>
                         </tr>
+                        <tr class="odd">
+                            <td>左端、右端へ</td>
+                            <td>x = -430、+410</td>
+                            <td>はい</td>
+                            <td>距離430と410で不採用</td>
+                        </tr>
+                        <tr class="even">
+                            <td>上端、下端へ</td>
+                            <td>y = -500、+56</td>
+                            <td>はい</td>
+                            <td>折り目に重なるため除外</td>
+                        </tr>
+                        <tr class="odd">
+                            <td>斜めへ</td>
+                            <td>左右4通りと上下4通りの組み合わせ（16通り）</td>
+                            <td>8通りだけ、はい</td>
+                            <td>収まる候補も距離96以上で不採用</td>
+                        </tr>
                     </tbody>
                 </table>
             </div>
+            <p>
+                カメラなどの領域がほかにもある場合は、その領域を避ける左右と上下の移動量も加えて組み合わせ、どれか1つの領域にでも重なる候補を除外します。左右だけ、上下だけでは避けられない場合も、斜めに動かせば収まる位置を見つけられます。画面の端に揃える候補は、本来の位置が画面からはみ出しているときに必要です。たとえば、右のカメラを避けるために左へ10、上へのはみ出しを戻すために下へ10動かす、という組み合わせを見つけられます。すべての候補が除外された場合は、<code>nil</code>を返します。<code>.zero</code>を返すと、領域に重なったままなのに「動かす必要がない」と区別できないためです。
+            </p>
             <h3 id="5-4-swiftuiへの接続">5-4. SwiftUIへの接続</h3>
             <pre class="swift"><code>@available(iOS 27.1, *)
 struct FloatingActionLayer: View {
     var body: some View {
         GeometryReader { proxy in
             let size = CGSize(width: 60, height: 44)
+            let bounds = CGRect(origin: .zero, size: proxy.size)
             // 本来の置き場所。下端中央は折り目と重なりやすい代表例
             let base = CGRect(
                 x: (proxy.size.width - size.width) / 2,
                 y: proxy.size.height - size.height - 16,
                 width: size.width, height: size.height)
 
+            // 折り目（.division）とカメラ（.occlusion）の両方を避ける。
             // 無効な領域で動かないように isActive で絞る
-            let fold = proxy.reservedRegions(kind: .division)
-                .first { $0.isActive }
+            let regions = (proxy.reservedRegions(kind: .division)
+                + proxy.reservedRegions(kind: .occlusion))
+                .filter { $0.isActive }
+                .map { $0.frame }
 
-            let shift = fold.map {
-                Displacement.offset(
-                    for: base,
-                    avoiding: $0.frame,
-                    in: CGRect(origin: .zero, size: proxy.size))
-            } ?? .zero
+            // 画面内に収まり重なりもなければ動かさない。nil なら、収まる場所がない
+            let shift = Displacement.offset(for: base, avoiding: regions, in: bounds)
 
-            Button(&quot;追加&quot;, systemImage: &quot;plus&quot;) { }
-                .labelStyle(.iconOnly)
-                .frame(width: size.width, height: size.height)
-                .position(x: base.midX + shift.width,
-                          y: base.midY + shift.height)
+            // 重ならなくても、狭い画面では本来の位置が収まらないことがある。
+            // 動かさない場合（.zero）も含めて、最終的な位置が画面内かを確かめる
+            if let shift, Displacement.fits(base.offsetBy(dx: shift.width, dy: shift.height), in: bounds) {
+                addButton
+                    .labelStyle(.iconOnly)
+                    .frame(width: size.width, height: size.height)
+                    .position(x: base.midX + shift.width,
+                              y: base.midY + shift.height)
+            } else {
+                // 予約領域に重ねたり画面外に置いたりせず、システムが予約領域を避けるツールバーへ移す
+                Color.clear.toolbar {
+                    ToolbarItem(placement: .primaryAction) { addButton }
+                }
+            }
         }
     }
+
+    private var addButton: some View {
+        Button(&quot;追加&quot;, systemImage: &quot;plus&quot;) { }
+    }
 }</code></pre>
+            <p>ツールバーへ移せるように、この画面は<code>NavigationStack</code>の内側に置きます。</p>
             <h3 id="5-5-uikitの場合">5-5. UIKitの場合</h3>
             <p>
                 UIKitは、<code>updateConstraints()</code>内で読んだ予約領域を追跡し、変化すると再実行します。[S8]
-                そのため独自の監視処理は不要です。
+                そのため、折り目やカメラを監視する独自の処理は不要です。
             </p>
             <pre class="swift"><code>@available(iOS 27.1, *)
 final class ActionContainerView: UIView {
+    // 幅や高さを指定する場合は、button 自身の制約（定数）にする。下の寸法の計算に含まれるようにするため
     let button = UIButton(type: .system)
-    // 生成側で centerXAnchor に結び付けて渡す制約
+    // 生成側で centerXAnchor と centerYAnchor に結び付けて渡す制約
     var centerX: NSLayoutConstraint?
+    var centerY: NSLayoutConstraint?
+    // 避ける領域がないときの centerY の定数。ずらした後に本来の位置へ戻せるよう別に持つ
+    var baseCenterY: CGFloat = 0
+    // 避けられる場所がなくなると true、戻ると false を渡す。生成側は同じ操作をツールバーに出す
+    var onNeedsToolbar: ((Bool) -&gt; Void)?
+    private var checkedSize = CGSize.zero
+    private var checkedButtonSize = CGSize.zero
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let buttonSize = button.systemLayoutSizeFitting(UIView.layoutFittingCompressedSize)
+        // 予約領域が変わらなくても、自身の寸法やボタンの計測寸法が変われば収まるかも変わる。
+        // 毎回要求するとレイアウトが終わらなくなるため、どちらかの寸法が変わったときだけ再判定する
+        if bounds.size != checkedSize || buttonSize != checkedButtonSize {
+            checkedSize = bounds.size
+            checkedButtonSize = buttonSize
+            setNeedsUpdateConstraints()
+        }
+    }
 
     override func updateConstraints() {
-        // ここで読むことで、領域の変化がこのメソッドの再実行につながる
-        let fold = reservedRegions(kind: .division).first { $0.isActive }
+        // ここで読むことで、領域の変化がこのメソッドの再実行につながる。
+        // 折り目（.division）とカメラ（.occlusion）の両方を避ける
+        let folds = reservedRegions(kind: .division).filter { $0.isActive }.map { $0.frame }
+        let cameras = reservedRegions(kind: .occlusion).filter { $0.isActive }.map { $0.frame }
+        // button.frame は前回ずらした後の値なので使わず、本来の位置から計算する。
+        // 寸法は制約から求める。intrinsicContentSize は、幅や高さの制約を反映しないため
+        let size = button.systemLayoutSizeFitting(UIView.layoutFittingCompressedSize)
+        var base = CGRect(x: bounds.midX - size.width / 2,
+                          y: bounds.midY + baseCenterY - size.height / 2,
+                          width: size.width, height: size.height)
+        var constant = CGPoint(x: 0, y: baseCenterY)
 
-        // 折り目が縦向きのときだけ右側の領域の中央へ寄せる。
-        // 横向きの折り目では水平位置を変える必要がないため
-        if let fold, fold.frame.height &gt; fold.frame.width {
-            let trailingMid = (fold.frame.maxX + bounds.maxX) / 2
-            centerX?.constant = trailingMid - bounds.midX
-        } else {
-            centerX?.constant = 0
+        if let fold = folds.first, fold.height &gt; fold.width {
+            // 縦向きの折り目では、右側の領域の中央へ寄せる
+            constant.x = (fold.maxX + bounds.maxX) / 2 - bounds.midX
+            base = base.offsetBy(dx: constant.x, dy: 0)
+        }
+
+        // 寄せた先がカメラに重なることも、右側の領域がボタンより狭いこともある。
+        // どの場合も、折り目やカメラに重なるか画面に収まらないときにずらす。nil なら収まる場所がない
+        let shift = Displacement.offset(for: base, avoiding: folds + cameras, in: bounds)
+        constant.x += shift?.width ?? 0
+        constant.y += shift?.height ?? 0
+        let placed = base.offsetBy(dx: shift?.width ?? 0, dy: shift?.height ?? 0)
+
+        // 重ならなくても、狭い画面では本来の位置が収まらないことがある。
+        // 最終的な位置も確かめる。寸法が決まる前（空）は判定しない
+        let needsToolbar = !bounds.isEmpty &amp;&amp; (shift == nil || !Displacement.fits(placed, in: bounds))
+
+        centerX?.constant = constant.x
+        centerY?.constant = constant.y
+        // 変わったときだけ伝える。毎回ツールバーを作り直さないため
+        if button.isHidden != needsToolbar {
+            button.isHidden = needsToolbar
+            onNeedsToolbar?(needsToolbar)
         }
         // 親クラスの呼び出しは最後に行う。UIKitが定める順序のため
         super.updateConstraints()
@@ -3880,15 +3990,46 @@ struct DisplacementTests {
         let fold = CGRect(x: 430, y: 0, width: 40, height: 600)
         // 左右の距離が異なる位置にする。同距離だと採用理由を検証できないため
         let button = CGRect(x: 430, y: 500, width: 60, height: 44)
-        let shift = Displacement.offset(for: button, avoiding: fold, in: bounds)
+        let shift = Displacement.offset(for: button, avoiding: [fold], in: bounds)
         #expect(shift == CGSize(width: 40, height: 0))
+    }
+
+    @Test(&quot;折り目を避けた先がカメラなら、反対側へ移動する&quot;)
+    func foldAndCamera() {
+        let fold = CGRect(x: 430, y: 0, width: 40, height: 600)
+        // 折り目だけなら選ばれる右隣に、カメラを置く
+        let camera = CGRect(x: 470, y: 480, width: 80, height: 80)
+        let button = CGRect(x: 430, y: 500, width: 60, height: 44)
+        let shift = Displacement.offset(for: button, avoiding: [fold, camera], in: bounds)
+        #expect(shift == CGSize(width: -60, height: 0))
+    }
+
+    @Test(&quot;左右だけ、上下だけでは避けられなければ、斜めに移動する&quot;)
+    func diagonal() {
+        // 空いているのは左上のボタン1個分だけ。左へ動かすと下の領域に、上へ動かすと右の領域に重なる
+        let narrow = CGRect(x: 0, y: 0, width: 100, height: 108)
+        let right = CGRect(x: 60, y: 0, width: 40, height: 108)
+        let bottom = CGRect(x: 0, y: 44, width: 100, height: 64)
+        let button = CGRect(x: 40, y: 64, width: 60, height: 44)
+        let shift = Displacement.offset(for: button, avoiding: [right, bottom], in: narrow)
+        #expect(shift == CGSize(width: -40, height: -64))
+    }
+
+    @Test(&quot;画面からはみ出した位置でも、画面内に戻しながら領域を避ける&quot;)
+    func overflowingBase() {
+        // 高さが足りず、ボタンの本来の位置が上に10はみ出している
+        let short = CGRect(x: 0, y: 0, width: 100, height: 50)
+        let camera = CGRect(x: 70, y: 0, width: 30, height: 50)
+        let button = CGRect(x: 20, y: -10, width: 60, height: 44)
+        let shift = Displacement.offset(for: button, avoiding: [camera], in: short)
+        #expect(shift == CGSize(width: -10, height: 10))
     }
 
     @Test(&quot;横の折り目では縦移動する&quot;)
     func horizontalFold() {
         let fold = CGRect(x: 0, y: 280, width: 900, height: 40)
         let button = CGRect(x: 100, y: 300, width: 60, height: 44)
-        let shift = Displacement.offset(for: button, avoiding: fold, in: bounds)
+        let shift = Displacement.offset(for: button, avoiding: [fold], in: bounds)
         #expect(shift == CGSize(width: 0, height: 20))
     }
 
@@ -3896,7 +4037,25 @@ struct DisplacementTests {
     func noOverlap() {
         let fold = CGRect(x: 430, y: 0, width: 40, height: 600)
         let button = CGRect(x: 10, y: 10, width: 60, height: 44)
-        #expect(Displacement.offset(for: button, avoiding: fold, in: bounds) == .zero)
+        #expect(Displacement.offset(for: button, avoiding: [fold], in: bounds) == .zero)
+    }
+
+    @Test(&quot;隙間がわずかに狭くても、許容量に収まる中間の位置を見つける&quot;)
+    func toleratedGap() {
+        // 隙間は59.985。どちらの端に揃えても反対側へ0.015重なるが、中間なら両側とも0.0075で、許容量の0.01に収まる
+        let left = CGRect(x: 0, y: 0, width: 400, height: 600)
+        let right = CGRect(x: 459.985, y: 0, width: 440.015, height: 600)
+        let button = CGRect(x: 380, y: 500, width: 60, height: 44)
+        let shift = Displacement.offset(for: button, avoiding: [left, right], in: bounds)
+        #expect(shift != nil)
+    }
+
+    @Test(&quot;避けられる場所がなければ nil を返す&quot;)
+    func noRoom() {
+        // 上下左右のどこにもボタンが入らない大きさにする
+        let region = CGRect(x: 20, y: 20, width: 860, height: 560)
+        let button = CGRect(x: 420, y: 278, width: 60, height: 44)
+        #expect(Displacement.offset(for: button, avoiding: [region], in: bounds) == nil)
     }
 }</code></pre>
             <h3 id="8-2-l2-スナップショットテスト">8-2. L2 スナップショットテスト</h3>
@@ -3973,6 +4132,44 @@ final class LibrarySnapshotTests: XCTestCase {
             <p>
                 次のコードの「0が閉、πが全開、π/2が半開き」という対応は、<strong>公式に値の定義を確認できていない仮定</strong>です。手元の環境で確かめてください。
             </p>
+            <p>
+                角度を設定しても、画面の切り替えはすぐには終わりません。また、全開から半開きにしても画面の幅は変わりません。そこで、現在のポーズを示す目印を、テストのときだけアプリ側に置きます。
+            </p>
+            <pre class="swift"><code>import SwiftUI
+
+// 画面全体を包むビューに付ける。デプロイ対象が iOS 27.1 未満なら #available で分岐する：
+// if #available(iOS 27.1, *) { RootView().background { FoldStateMarker() } } else { RootView() }
+// 分割ビューの列の中に置くと、内側画面でもcompactになり、閉じた状態と区別できない
+@available(iOS 27.1, *)
+struct FoldStateMarker: View {
+    @Environment(\.horizontalSizeClass) private var sizeClass
+
+    var body: some View {
+        // 通常の利用では置かない。VoiceOverに不要な要素を読ませないため
+        if ProcessInfo.processInfo.arguments.contains(&quot;-uiTestFoldState&quot;) {
+            GeometryReader { proxy in
+                // 折り目は半開きのときだけ有効になる。閉と全開は、画面の幅の区分で見分ける
+                let activeFold = proxy.reservedRegions(kind: .division).first { $0.isActive }
+                ZStack(alignment: .topLeading) {
+                    Color.clear
+                        .accessibilityElement()
+                        .accessibilityIdentifier(&quot;fold-state&quot;)
+                        .accessibilityLabel(activeFold != nil ? &quot;half&quot; : sizeClass == .regular ? &quot;open&quot; : &quot;closed&quot;)
+                    if let fold = activeFold {
+                        // T04 でボタンの矩形と直接比べられるよう、有効な折り目の位置と寸法も目印として出す
+                        Color.clear
+                            .frame(width: fold.frame.width, height: fold.frame.height)
+                            .offset(x: fold.frame.minX, y: fold.frame.minY)
+                            .accessibilityElement()
+                            .accessibilityIdentifier(&quot;active-fold&quot;)
+                    }
+                }
+                .allowsHitTesting(false)
+            }
+        }
+    }
+}</code></pre>
+            <p>テストでは、角度を変えるたびに、目印が目的のポーズに変わるのを待ってから確認します。</p>
             <pre class="swift"><code>import XCTest
 
 final class DuoPoseUITests: XCTestCase {
@@ -3987,11 +4184,25 @@ final class DuoPoseUITests: XCTestCase {
 
         let app = XCUIApplication()
         // 通信結果に左右されないよう固定データで起動する
-        app.launchArguments = [&quot;-uiTestFixtures&quot;]
+        app.launchArguments = [&quot;-uiTestFixtures&quot;, &quot;-uiTestFoldState&quot;]
         app.launch()
+        let foldState = app.descendants(matching: .any)[&quot;fold-state&quot;]
+        XCTAssertTrue(foldState.waitForExistence(timeout: 10))
 
         hinge.angle = 0
-        app.staticTexts[&quot;book.1&quot;].tap()
+        // 外側画面へ切り替わるのを待つ。待たないと、内側画面のまま操作を始め、
+        // その幅を閉じた状態の幅（closedWidth）として記録してしまう
+        XCTAssertTrue(foldState.wait(for: \.label, toEqual: &quot;closed&quot;, timeout: 15), &quot;閉じた状態にならない&quot;)
+        // 一覧の行（3-1）に付けた識別子で探す。固定データには、idが1の本を必ず入れておく
+        let row = app.staticTexts[&quot;book.1&quot;]
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        // 開閉後に同じ本かを照合できるよう、一覧で選んだ題名を控える
+        let openedTitle = row.label
+        row.tap()
+        // 詳細側の題名には、一覧の行とは別の識別子を付けておく
+        let detailTitle = app.staticTexts[&quot;detailTitle&quot;]
+        XCTAssertTrue(detailTitle.waitForExistence(timeout: 10))
+        XCTAssertEqual(detailTitle.label, openedTitle)
         let field = app.textFields[&quot;memoField&quot;]
         XCTAssertTrue(field.waitForExistence(timeout: 10))
         field.tap()
@@ -4006,12 +4217,29 @@ final class DuoPoseUITests: XCTestCase {
         }
         wait(for: [XCTNSPredicateExpectation(predicate: widened, object: nil)],
              timeout: 15)
+        XCTAssertTrue(foldState.wait(for: \.label, toEqual: &quot;open&quot;, timeout: 15), &quot;全開にならない&quot;)
 
+        // 入力の確認だけでは、別の本の詳細に替わっても気付けない
+        XCTAssertTrue(detailTitle.waitForExistence(timeout: 5))
+        XCTAssertEqual(detailTitle.label, openedTitle)
         XCTAssertEqual(field.value as? String, &quot;draft&quot;)
 
         hinge.angle = .pi / 2
-        // 存在するだけでは不十分。折り目や画面外で押せない不具合を検出する
-        XCTAssertTrue(app.buttons[&quot;saveButton&quot;].isHittable)
+        // 幅は変わらないため、折り目が有効になったことを目印で待つ。
+        // 待たないと、全開のままの画面を確かめて合格にしてしまう
+        XCTAssertTrue(foldState.wait(for: \.label, toEqual: &quot;half&quot;, timeout: 15), &quot;半開きにならない&quot;)
+        // T04: isHittable だけでは折り目との重なりを検出できないため、有効な折り目の矩形と直接比べる
+        let saveButton = app.buttons[&quot;saveButton&quot;]
+        XCTAssertTrue(saveButton.waitForExistence(timeout: 5))
+        XCTAssertTrue(saveButton.isHittable)
+        let activeFold = app.descendants(matching: .any)[&quot;active-fold&quot;]
+        XCTAssertTrue(activeFold.waitForExistence(timeout: 5), &quot;有効な折り目領域が取得できない&quot;)
+        XCTAssertFalse(activeFold.frame.isEmpty, &quot;折り目領域の寸法が空&quot;)
+        // 端に接するだけの位置を小数の計算誤差で重なりと誤判定しないよう、わずかに縮めて比べる
+        XCTAssertFalse(
+            saveButton.frame.insetBy(dx: 0.01, dy: 0.01).intersects(activeFold.frame),
+            &quot;saveButton が折り目に重なっている: button=\(saveButton.frame), fold=\(activeFold.frame)&quot;
+        )
         XCTAssertEqual(field.value as? String, &quot;draft&quot;)
 
         // 失敗調査とレビューのため、画像を結果バンドルに残す
@@ -4019,6 +4247,20 @@ final class DuoPoseUITests: XCTestCase {
         shot.name = &quot;half-open&quot;
         shot.lifetime = .keepAlways
         add(shot)
+
+        // T02: 全開で入力してから閉じる。閉じた状態で入れた文字だけでは、
+        // 全開での入力が閉じたときに消えても気付けない
+        hinge.angle = .pi
+        XCTAssertTrue(foldState.wait(for: \.label, toEqual: &quot;open&quot;, timeout: 15), &quot;全開に戻らない&quot;)
+        field.tap()
+        field.typeText(&quot;2&quot;)
+        // カーソルの位置によって文字の入る場所が変わるため、決めた文字列ではなく、入力後の値を控えて比べる
+        let openDraft = try XCTUnwrap(field.value as? String)
+        XCTAssertNotEqual(openDraft, &quot;draft&quot;, &quot;全開での入力が反映されていない&quot;)
+        hinge.angle = 0
+        XCTAssertTrue(foldState.wait(for: \.label, toEqual: &quot;closed&quot;, timeout: 15), &quot;閉じた状態に戻らない&quot;)
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertEqual(field.value as? String, openDraft)
     }
 }</code></pre>
             <p>
@@ -5086,6 +5328,9 @@ func test_各ポーズの監査() throws {
                 <li>Duoの起動は時間がかかるため、専用ジョブに分けます。</li>
                 <li>結果の保存は、失敗した場合にも必ず実行します。</li>
             </ul>
+            <p>
+                <strong>警告:</strong> 公開リポジトリの self-hosted ランナーでは、フォークからのプルリクエストのコードを実行してはいけません。<code>on: pull_request</code>はPR側のブランチにあるワークフロー定義を実行するため、フォークPRはYAMLを編集して<code>if</code>条件を削除できます。したがって、<strong>ワークフロー内の<code>if</code>条件だけではランナーを保護できません。</strong>下の例を公開リポジトリで使う場合は、GitHub Rulesetsの必須ワークフロー、デフォルトブランチ側の信頼されたワークフロー、認証情報と社内ネットワークから隔離したエフェメラル（使い捨て）ランナーのいずれかで、アクセスを制限してください。
+            </p>
             <pre class="yaml"><code>name: adaptive-tests
 on: pull_request
 jobs:
@@ -5273,7 +5518,7 @@ jobs:
                             <td>
                                 <a
                                     href="https://developer.apple.com/design/human-interface-guidelines/designing-for-iphone-duo"
-                                    >https://developer.apple.com/design/human-interface-guidelines/designing-for-iphone-duo</a
+                                     target="_blank" rel="noopener noreferrer">https://developer.apple.com/design/human-interface-guidelines/designing-for-iphone-duo</a
                                 >
                             </td>
                         </tr>
@@ -5283,7 +5528,7 @@ jobs:
                             <td>
                                 <a
                                     href="https://developer.apple.com/jp/design/human-interface-guidelines/designing-for-iphone-duo"
-                                    >https://developer.apple.com/jp/design/human-interface-guidelines/designing-for-iphone-duo</a
+                                     target="_blank" rel="noopener noreferrer">https://developer.apple.com/jp/design/human-interface-guidelines/designing-for-iphone-duo</a
                                 >
                             </td>
                         </tr>
@@ -5293,7 +5538,7 @@ jobs:
                             <td>
                                 <a
                                     href="https://developer.apple.com/documentation/technologyoverviews/preparing-your-app-for-iphone-duo"
-                                    >https://developer.apple.com/documentation/technologyoverviews/preparing-your-app-for-iphone-duo</a
+                                     target="_blank" rel="noopener noreferrer">https://developer.apple.com/documentation/technologyoverviews/preparing-your-app-for-iphone-duo</a
                                 >
                             </td>
                         </tr>
@@ -5302,7 +5547,7 @@ jobs:
                             <td>Developer Forums: iPhone Duo Group Labまとめ</td>
                             <td>
                                 <a href="https://developer.apple.com/forums/thread/847644"
-                                    >https://developer.apple.com/forums/thread/847644</a
+                                     target="_blank" rel="noopener noreferrer">https://developer.apple.com/forums/thread/847644</a
                                 >
                             </td>
                         </tr>
@@ -5311,7 +5556,7 @@ jobs:
                             <td>WWDC26: Modernize your UIKit app</td>
                             <td>
                                 <a href="https://developer.apple.com/videos/play/wwdc2026/278/"
-                                    >https://developer.apple.com/videos/play/wwdc2026/278/</a
+                                     target="_blank" rel="noopener noreferrer">https://developer.apple.com/videos/play/wwdc2026/278/</a
                                 >
                             </td>
                         </tr>
@@ -5321,7 +5566,7 @@ jobs:
                             <td>
                                 <a
                                     href="https://developer.apple.com/documentation/technotes/tn3192-migrating-your-app-from-the-deprecated-uirequiresfullscreen-key"
-                                    >https://developer.apple.com/documentation/technotes/tn3192-migrating-your-app-from-the-deprecated-uirequiresfullscreen-key</a
+                                     target="_blank" rel="noopener noreferrer">https://developer.apple.com/documentation/technotes/tn3192-migrating-your-app-from-the-deprecated-uirequiresfullscreen-key</a
                                 >
                             </td>
                         </tr>
@@ -5331,7 +5576,7 @@ jobs:
                             <td>
                                 <a
                                     href="https://developer.apple.com/documentation/technotes/tn3208-preparing-your-apps-launch-screen-to-meet-app-store-requirements"
-                                    >https://developer.apple.com/documentation/technotes/tn3208-preparing-your-apps-launch-screen-to-meet-app-store-requirements</a
+                                     target="_blank" rel="noopener noreferrer">https://developer.apple.com/documentation/technotes/tn3208-preparing-your-apps-launch-screen-to-meet-app-store-requirements</a
                                 >
                             </td>
                         </tr>
@@ -5341,7 +5586,7 @@ jobs:
                             <td>
                                 <a
                                     href="https://developer.apple.com/documentation/uikit/uiviewreservedregion"
-                                    >https://developer.apple.com/documentation/uikit/uiviewreservedregion</a
+                                     target="_blank" rel="noopener noreferrer">https://developer.apple.com/documentation/uikit/uiviewreservedregion</a
                                 >
                             </td>
                         </tr>
@@ -5351,7 +5596,7 @@ jobs:
                             <td>
                                 <a
                                     href="https://developer.apple.com/documentation/uikit/uiview/reservedregionsofkind:options"
-                                    >https://developer.apple.com/documentation/uikit/uiview/reservedregionsofkind:options</a
+                                     target="_blank" rel="noopener noreferrer">https://developer.apple.com/documentation/uikit/uiview/reservedregionsofkind:options</a
                                 >:
                             </td>
                         </tr>
@@ -5361,7 +5606,7 @@ jobs:
                             <td>
                                 <a
                                     href="https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications"
-                                    >https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications</a
+                                     target="_blank" rel="noopener noreferrer">https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications</a
                                 >
                             </td>
                         </tr>
@@ -5371,7 +5616,7 @@ jobs:
                             <td>
                                 <a
                                     href="https://developer.apple.com/documentation/xcuiautomation/xcuihinge"
-                                    >https://developer.apple.com/documentation/xcuiautomation/xcuihinge</a
+                                     target="_blank" rel="noopener noreferrer">https://developer.apple.com/documentation/xcuiautomation/xcuihinge</a
                                 >
                             </td>
                         </tr>
@@ -5380,7 +5625,7 @@ jobs:
                             <td>WWDC23: アクセシビリティ監査</td>
                             <td>
                                 <a href="https://developer.apple.com/videos/play/wwdc2023/10035/"
-                                    >https://developer.apple.com/videos/play/wwdc2023/10035/</a
+                                     target="_blank" rel="noopener noreferrer">https://developer.apple.com/videos/play/wwdc2023/10035/</a
                                 >
                             </td>
                         </tr>
@@ -5409,7 +5654,7 @@ jobs:
                             <td>iPhone Duo Simulator: Testing and optimizing your SwiftUI app</td>
                             <td>
                                 <a href="https://www.avanderlee.com/swiftui/iphone-duo-simulator/"
-                                    >https://www.avanderlee.com/swiftui/iphone-duo-simulator/</a
+                                     target="_blank" rel="noopener noreferrer">https://www.avanderlee.com/swiftui/iphone-duo-simulator/</a
                                 >
                             </td>
                         </tr>
@@ -5420,7 +5665,7 @@ jobs:
                             <td>
                                 <a
                                     href="https://www.ideaxecution.com/xcode-27-3-beta-aea-xcuihinge-ui-tests/"
-                                    >https://www.ideaxecution.com/xcode-27-3-beta-aea-xcuihinge-ui-tests/</a
+                                     target="_blank" rel="noopener noreferrer">https://www.ideaxecution.com/xcode-27-3-beta-aea-xcuihinge-ui-tests/</a
                                 >
                             </td>
                         </tr>
@@ -5433,7 +5678,7 @@ jobs:
                             </td>
                             <td>
                                 <a href="https://autosana.ai/blogs/iphone-duo-simulator"
-                                    >https://autosana.ai/blogs/iphone-duo-simulator</a
+                                     target="_blank" rel="noopener noreferrer">https://autosana.ai/blogs/iphone-duo-simulator</a
                                 >
                             </td>
                         </tr>
@@ -5443,7 +5688,7 @@ jobs:
                             <td>swift-snapshot-testing</td>
                             <td>
                                 <a href="https://github.com/pointfreeco/swift-snapshot-testing"
-                                    >https://github.com/pointfreeco/swift-snapshot-testing</a
+                                     target="_blank" rel="noopener noreferrer">https://github.com/pointfreeco/swift-snapshot-testing</a
                                 >
                             </td>
                         </tr>
@@ -5454,7 +5699,7 @@ jobs:
                             <td>
                                 <a
                                     href="https://appium.github.io/appium-xcuitest-driver/12.22/guides/duo/"
-                                    >https://appium.github.io/appium-xcuitest-driver/12.22/guides/duo/</a
+                                     target="_blank" rel="noopener noreferrer">https://appium.github.io/appium-xcuitest-driver/12.22/guides/duo/</a
                                 >
                             </td>
                         </tr>
@@ -5465,7 +5710,7 @@ jobs:
                             <td>
                                 <a
                                     href="https://onmyway133.com/posts/how-to-adapt-layout-for-iphone-duo/"
-                                    >https://onmyway133.com/posts/how-to-adapt-layout-for-iphone-duo/</a
+                                     target="_blank" rel="noopener noreferrer">https://onmyway133.com/posts/how-to-adapt-layout-for-iphone-duo/</a
                                 >
                             </td>
                         </tr>
@@ -5475,7 +5720,7 @@ jobs:
                             <td>iphone-duo-skill</td>
                             <td>
                                 <a href="https://github.com/d-date/iphone-duo-skill"
-                                    >https://github.com/d-date/iphone-duo-skill</a
+                                     target="_blank" rel="noopener noreferrer">https://github.com/d-date/iphone-duo-skill</a
                                 >
                             </td>
                         </tr>
@@ -5500,7 +5745,7 @@ jobs:
                             <td>
                                 <a
                                     href="https://9to5mac.com/2026/12/15/apple-releases-ios-27-4-beta-1-for-iphone/"
-                                    >https://9to5mac.com/2026/12/15/apple-releases-ios-27-4-beta-1-for-iphone/</a
+                                     target="_blank" rel="noopener noreferrer">https://9to5mac.com/2026/12/15/apple-releases-ios-27-4-beta-1-for-iphone/</a
                                 >
                             </td>
                         </tr>
@@ -5509,7 +5754,7 @@ jobs:
                             <td>9to5Mac</td>
                             <td>
                                 <a href="https://9to5mac.com/guides/ios-27-4/"
-                                    >https://9to5mac.com/guides/ios-27-4/</a
+                                     target="_blank" rel="noopener noreferrer">https://9to5mac.com/guides/ios-27-4/</a
                                 >
                             </td>
                         </tr>
@@ -5518,7 +5763,7 @@ jobs:
                             <td>Thomas Hanning（iOS開発者の2026年の振り返り）</td>
                             <td>
                                 <a href="https://www.thomashanning.com/2026-in-review/"
-                                    >https://www.thomashanning.com/2026-in-review/</a
+                                     target="_blank" rel="noopener noreferrer">https://www.thomashanning.com/2026-in-review/</a
                                 >
                             </td>
                         </tr>
