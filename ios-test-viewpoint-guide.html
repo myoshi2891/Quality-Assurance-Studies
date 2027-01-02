@@ -1170,11 +1170,20 @@
                     transform: translateX(-100%);
                     width: min(316px, 86vw);
                     box-shadow: var(--shadow-md);
-                    transition: transform 0.22s ease;
+                    /* 閉じた目次へTabキーで移動できないよう、移動が終わってから隠す */
+                    visibility: hidden;
+                    transition:
+                        transform 0.22s ease,
+                        visibility 0s linear 0.22s;
                 }
 
                 .sidebar.is-open {
                     transform: translateX(0);
+                    /* 開いた直後に閉じるボタンへフォーカスするため、遅延なしで表示する */
+                    visibility: visible;
+                    transition:
+                        transform 0.22s ease,
+                        visibility 0s;
                 }
 
                 .sidebar-close {
@@ -9979,8 +9988,10 @@ final class CouponUITests: XCTestCase {
                         const codeEl = block?.querySelector('pre code');
                         if (!codeEl) return;
                         const text = codeEl.textContent || '';
+                        let copied = false;
                         try {
                             await navigator.clipboard.writeText(text);
+                            copied = true;
                         } catch {
                             const ta = document.createElement('textarea');
                             ta.value = text;
@@ -9989,12 +10000,21 @@ final class CouponUITests: XCTestCase {
                             ta.style.opacity = '0';
                             document.body.appendChild(ta);
                             ta.select();
-                            document.execCommand('copy');
-                            document.body.removeChild(ta);
+                            try {
+                                copied = document.execCommand('copy');
+                            } catch (error) {
+                                console.error('コードのコピーに失敗しました', error);
+                            } finally {
+                                ta.remove();
+                            }
                         }
-                        btn.textContent = 'コピー済';
-                        btn.classList.add('is-copied');
-                        if (announcer) announcer.textContent = 'コードをクリップボードにコピーしました';
+                        btn.textContent = copied ? 'コピー済' : '手動でコピー';
+                        btn.classList.toggle('is-copied', copied);
+                        if (announcer) {
+                            announcer.textContent = copied
+                                ? 'コードをクリップボードにコピーしました'
+                                : 'コピーできませんでした。コードを選択して手動でコピーしてください';
+                        }
                         setTimeout(() => {
                             btn.textContent = 'コピー';
                             btn.classList.remove('is-copied');
