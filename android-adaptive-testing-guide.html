@@ -365,7 +365,6 @@
                 display: block;
                 width: 100%;
                 height: auto;
-                min-width: 0 !important;
                 margin: 0 auto;
                 fill: var(--text);
             }
@@ -692,6 +691,10 @@
                 main {
                     margin: 0;
                     width: auto;
+                }
+                /* 紙面では横スクロールできないため、図を紙幅に収める */
+                figure svg {
+                    min-width: 0 !important;
                 }
             }
         </style>
@@ -1840,7 +1843,7 @@ grep -rnE &quot;getRealMetrics|getDefaultDisplay|isTablet|\.orientation&quot; ap
                     width="100%"
                     xmlns="http://www.w3.org/2000/svg"
                     class="flowchart"
-                    style="max-width: 536.015625px"
+                    style="min-width: 536.015625px; max-width: 536.015625px"
                     viewBox="0 0 536.015625 747.90625"
                     role="graphics-document document"
                     aria-roledescription="flowchart-v2"
@@ -2881,7 +2884,7 @@ fun MailListDetail(mails: List&lt;Mail&gt;) {
                     width="100%"
                     xmlns="http://www.w3.org/2000/svg"
                     class="flowchart"
-                    style="max-width: 689.91015625px"
+                    style="min-width: 689.91015625px; max-width: 689.91015625px"
                     viewBox="0 0 689.91015625 933.515625"
                     role="graphics-document document"
                     aria-roledescription="flowchart-v2"
@@ -4590,7 +4593,7 @@ fun PlayerRoute() {
                     width="100%"
                     xmlns="http://www.w3.org/2000/svg"
                     class="statediagram"
-                    style="max-width: 403.2578125px"
+                    style="min-width: 403.2578125px; max-width: 403.2578125px"
                     viewBox="0 0 403.2578125 340.5"
                     role="graphics-document document"
                     aria-roledescription="stateDiagram"
@@ -5753,7 +5756,7 @@ adb shell pidof com.example.app</code></pre>
                     width="100%"
                     xmlns="http://www.w3.org/2000/svg"
                     class="flowchart"
-                    style="max-width: 466.5390625px"
+                    style="min-width: 466.5390625px; max-width: 466.5390625px"
                     viewBox="0 0 466.5390625 686.015625"
                     role="graphics-document document"
                     aria-roledescription="flowchart-v2"
