@@ -348,6 +348,10 @@
                 color: #eef2ff;
                 border-bottom-color: #fff;
             }
+            /* 青い背景では共通の枠線（--accent）が見えないため、白にする */
+            .hero-links a:focus-visible {
+                outline-color: #fff;
+            }
 
             /* ---- chapters ---- */
             .chapter {
