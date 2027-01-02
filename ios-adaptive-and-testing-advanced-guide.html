@@ -172,7 +172,8 @@
                 box-shadow: 0 0 0 4px rgba(53, 88, 214, 0.18);
             }
             nav a:focus-visible,
-            main a:focus-visible {
+            main a:focus-visible,
+            [role='region']:focus-visible {
                 outline: 2px solid var(--accent);
                 outline-offset: 2px;
             }
@@ -549,7 +550,7 @@
             <h1>iOSアダプティブ対応とテスト 実践ガイド</h1>
             <p>中級〜上級者向け / 情報の基準日: 2027年1月1日</p>
             <h2 id="最新状況2027年1月1日時点">最新状況（2027年1月1日時点）</h2>
-            <div class="tw">
+            <div class="tw" tabindex="0" role="region" aria-label="表: 最新状況（2027年1月1日時点）（日付・出来事・テストへの影響・根拠）">
                 <table>
                     <thead>
                         <tr class="header">
@@ -592,7 +593,7 @@
                 例えるなら、家具の寸法を部屋ごとに作り直すのではなく、部屋の広さに合わせて並べ替えられる家具を選ぶ考え方です。
             </p>
             <p>次の図は作業全体の流れです。上から下へ読んでください。</p>
-            <div class="dg">
+            <div class="dg" tabindex="0" role="region" aria-label="図 1: Step 0. 全体像">
                 <svg
                     id="mm0"
                     width="351.03125"
@@ -1564,7 +1565,7 @@
                 <li>不合格の場合は、まず固定前提の残りを疑います。</li>
             </ul>
             <h3 id="iphone-duoの要点">iPhone Duoの要点</h3>
-            <div class="tw">
+            <div class="tw" tabindex="0" role="region" aria-label="表: iPhone Duoの要点（項目・内容・根拠）">
                 <table>
                     <thead>
                         <tr class="header">
@@ -1622,7 +1623,7 @@
             <p>
                 SDK（＝アプリを作るための部品一式）の版によって、Duoでの表示が変わります。[S2][S9]
             </p>
-            <div class="tw">
+            <div class="tw" tabindex="0" role="region" aria-label="表: 1-1. SDKごとの見え方（ビルドに使うSDK・Duoでの挙動）">
                 <table>
                     <thead>
                         <tr class="header">
@@ -1647,7 +1648,7 @@
                 </table>
             </div>
             <h3 id="1-2-必須確認項目">1-2. 必須確認項目</h3>
-            <div class="tw">
+            <div class="tw" tabindex="0" role="region" aria-label="表: 1-2. 必須確認項目（項目・内容・根拠）">
                 <table>
                     <thead>
                         <tr class="header">
@@ -1697,7 +1698,7 @@
                 先に一覧化する理由は、不具合を画面ごとに追うより、原因を一括で除去するほうが漏れが少ないためです。
             </p>
             <pre
-                class="bash"
+                class="bash" tabindex="0" role="region" aria-label="コード例 1: Step 2. 固定前提のコードを棚卸しする"
             ><code># 画面全体の寸法に依存する箇所を探す。Duoには画面が2つあり「メイン画面」が曖昧になるため
 grep -rnE &quot;UIScreen\.main&quot; --include=&#39;*.swift&#39; --include=&#39;*.m&#39; .
 
@@ -1710,7 +1711,7 @@ grep -rnE &quot;interfaceOrientation|UIDevice\.current\.orientation|statusBarOri
 
 # 固定サイズとの比較を探す。新しい寸法では一致しなくなるため
 grep -rnE &quot;(width|height) *(==|&gt;=|&lt;=|&lt;|&gt;) *[0-9]{3,4}&quot; --include=&#39;*.swift&#39; .</code></pre>
-            <div class="tw">
+            <div class="tw" tabindex="0" role="region" aria-label="表: Step 2. 固定前提のコードを棚卸しする（見つかった書き方・置き換え先・理由）">
                 <table>
                     <thead>
                         <tr class="header">
@@ -1762,7 +1763,7 @@ grep -rnE &quot;(width|height) *(==|&gt;=|&lt;=|&lt;|&gt;) *[0-9]{3,4}&quot; --i
                 順位を決める理由は、根拠が混在すると、あるポーズで直すと別のポーズが壊れる状態になりやすいためです。
             </p>
             <p>次の図は判断の順番です。上の質問から順に答えてください。</p>
-            <div class="dg">
+            <div class="dg" tabindex="0" role="region" aria-label="図 2: Step 3. レイアウト判断の設計">
                 <svg
                     id="mm1"
                     width="1152.421875"
@@ -2713,7 +2714,7 @@ grep -rnE &quot;(width|height) *(==|&gt;=|&lt;=|&lt;|&gt;) *[0-9]{3,4}&quot; --i
             <p>
                 一覧と詳細の構成は<code>NavigationSplitView</code>に任せます。外側では1列、内側では2列へ自動で移ります。[S1]
             </p>
-            <pre class="swift"><code>struct LibraryView: View {
+            <pre class="swift" tabindex="0" role="region" aria-label="コード例 2: 3-1. SwiftUIの基本形"><code>struct LibraryView: View {
     // 選択状態を親が保持する理由:
     // 列数が変わるとビューの構造が組み替わり、子の状態は失われる可能性があるため
     @State private var selection: Book.ID?
@@ -2746,7 +2747,7 @@ grep -rnE &quot;(width|height) *(==|&gt;=|&lt;=|&lt;|&gt;) *[0-9]{3,4}&quot; --i
             <p>
                 重要な理由は、表示できる項目が減ると、主要な操作がオーバーフロー（＝「その他」メニュー）に隠れるためです。
             </p>
-            <div class="tw">
+            <div class="tw" tabindex="0" role="region" aria-label="表: Step 4. ナビゲーションとバーを適応させる（原則・内容・根拠）">
                 <table>
                     <thead>
                         <tr class="header">
@@ -2792,7 +2793,7 @@ grep -rnE &quot;(width|height) *(==|&gt;=|&lt;=|&lt;|&gt;) *[0-9]{3,4}&quot; --i
                     </tbody>
                 </table>
             </div>
-            <pre class="swift"><code>struct EditorView: View {
+            <pre class="swift" tabindex="0" role="region" aria-label="コード例 3: Step 4. ナビゲーションとバーを適応させる"><code>struct EditorView: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -2839,7 +2840,7 @@ grep -rnE &quot;(width|height) *(==|&gt;=|&lt;=|&lt;|&gt;) *[0-9]{3,4}&quot; --i
                 ここで扱うのは、自分で座標を決めているUIだけです。
             </p>
             <h3 id="5-1-予約領域の性質">5-1. 予約領域の性質</h3>
-            <div class="tw">
+            <div class="tw" tabindex="0" role="region" aria-label="表: 5-1. 予約領域の性質（種類・対象・有効になる条件）">
                 <table>
                     <thead>
                         <tr class="header">
@@ -2880,7 +2881,7 @@ grep -rnE &quot;(width|height) *(==|&gt;=|&lt;=|&lt;|&gt;) *[0-9]{3,4}&quot; --i
             </ol>
             <h3 id="5-2-判定ロジックを純粋関数に切り出す">5-2. 判定ロジックを純粋関数に切り出す</h3>
             <p>切り出す理由は、シミュレータを起動せずに単体テストできるからです。</p>
-            <pre class="swift"><code>import CoreGraphics
+            <pre class="swift" tabindex="0" role="region" aria-label="コード例 4: 5-2. 判定ロジックを純粋関数に切り出す"><code>import CoreGraphics
 
 enum Displacement {
     /// 小数の計算誤差として許す量。「収まるか」「重なるか」の判定と、候補作りで同じ値を使う
@@ -2943,7 +2944,7 @@ enum Displacement {
                     >x=430, y=500, 60×44</code
                 >の場合です。
             </p>
-            <div class="tw">
+            <div class="tw" tabindex="0" role="region" aria-label="表: 5-3. 動作トレース（候補・移動量・画面内に収まるか・採否）">
                 <table>
                     <thead>
                         <tr class="header">
@@ -3003,7 +3004,7 @@ enum Displacement {
                 カメラなどの領域がほかにもある場合は、その領域を避ける左右と上下の移動量も加えて組み合わせ、どれか1つの領域にでも重なる候補を除外します。左右だけ、上下だけでは避けられない場合も、斜めに動かせば収まる位置を見つけられます。画面の端に揃える候補は、本来の位置が画面からはみ出しているときに必要です。たとえば、右のカメラを避けるために左へ10、上へのはみ出しを戻すために下へ10動かす、という組み合わせを見つけられます。すべての候補が除外された場合は、<code>nil</code>を返します。<code>.zero</code>を返すと、領域に重なったままなのに「動かす必要がない」と区別できないためです。
             </p>
             <h3 id="5-4-swiftuiへの接続">5-4. SwiftUIへの接続</h3>
-            <pre class="swift"><code>@available(iOS 27.1, *)
+            <pre class="swift" tabindex="0" role="region" aria-label="コード例 5: 5-4. SwiftUIへの接続"><code>@available(iOS 27.1, *)
 struct FloatingActionLayer: View {
     var body: some View {
         GeometryReader { proxy in
@@ -3052,7 +3053,7 @@ struct FloatingActionLayer: View {
                 UIKitは、<code>updateConstraints()</code>内で読んだ予約領域を追跡し、変化すると再実行します。[S8]
                 そのため、折り目やカメラを監視する独自の処理は不要です。
             </p>
-            <pre class="swift"><code>@available(iOS 27.1, *)
+            <pre class="swift" tabindex="0" role="region" aria-label="コード例 6: 5-5. UIKitの場合"><code>@available(iOS 27.1, *)
 final class ActionContainerView: UIView {
     // 幅や高さを指定する場合は、button 自身の制約（定数）にする。下の寸法の計算に含まれるようにするため
     let button = UIButton(type: .system)
@@ -3129,7 +3130,7 @@ final class ActionContainerView: UIView {
             <p>💡 この章では、開閉の前後で利用者の作業が失われない設計を扱います。</p>
             <p>HIGは、両画面で機能と要素の状態を同じに保つよう求めています。[S1]</p>
             <p>次の図は、端末の状態と画面の移り変わりです。</p>
-            <div class="dg">
+            <div class="dg" tabindex="0" role="region" aria-label="図 3: Step 6. 状態を保持する">
                 <svg
                     id="mm2"
                     width="179.8125"
@@ -3743,7 +3744,7 @@ final class ActionContainerView: UIView {
                 <li>「半開き」では、折り目に操作部品が重ならないかを見ます。</li>
                 <li>「全開」では、選択中の項目が一覧側でも分かるかを見ます。</li>
             </ul>
-            <div class="tw">
+            <div class="tw" tabindex="0" role="region" aria-label="表: Step 6. 状態を保持する（保持すべき状態・置き場所の例・失われやすい原因）">
                 <table>
                     <thead>
                         <tr class="header">
@@ -3782,7 +3783,7 @@ final class ActionContainerView: UIView {
                 </table>
             </div>
             <pre
-                class="swift"
+                class="swift" tabindex="0" role="region" aria-label="コード例 7: Step 6. 状態を保持する"
             ><code>// 悪い例: 分岐のたびに別のビューになり、内部の @State が失われやすい
 // if sizeClass == .regular { WideForm() } else { NarrowForm() }
 
@@ -3832,7 +3833,7 @@ private struct AdaptiveStack&lt;Content: View&gt;: View {
             <p>
                 すべてをUIテストにすると遅く不安定になります。層を分けると、失敗の原因も絞れます。
             </p>
-            <div class="tw">
+            <div class="tw" tabindex="0" role="region" aria-label="表: Step 7. テスト戦略を設計する（層・対象・道具・実行頻度）">
                 <table>
                     <thead>
                         <tr class="header">
@@ -3886,7 +3887,7 @@ private struct AdaptiveStack&lt;Content: View&gt;: View {
             <p>
                 全組み合わせは数が膨らみます。まず次の軸を定義し、ペアワイズ法（＝2軸の組を一通り網羅する削減手法）で絞ります。
             </p>
-            <div class="tw">
+            <div class="tw" tabindex="0" role="region" aria-label="表: 7-1. テスト条件の組み合わせ（軸・値）">
                 <table>
                     <thead>
                         <tr class="header">
@@ -3923,7 +3924,7 @@ private struct AdaptiveStack&lt;Content: View&gt;: View {
                 </table>
             </div>
             <h3 id="7-2-優先して固定する高リスクケース">7-2. 優先して固定する高リスクケース</h3>
-            <div class="tw">
+            <div class="tw" tabindex="0" role="region" aria-label="表: 7-2. 優先して固定する高リスクケース（ID・前提・操作・期待結果）">
                 <table>
                     <thead>
                         <tr class="header">
@@ -3989,7 +3990,7 @@ private struct AdaptiveStack&lt;Content: View&gt;: View {
             <p>💡 この章では、L1からL4の実装例を示します。</p>
             <h3 id="8-1-l1-単体テスト">8-1. L1 単体テスト</h3>
             <p>シミュレータの状態に左右されず、境界値を高速に確認できます。</p>
-            <pre class="swift"><code>import Testing
+            <pre class="swift" tabindex="0" role="region" aria-label="コード例 8: 8-1. L1 単体テスト"><code>import Testing
 import CoreGraphics
 @testable import MyApp
 
@@ -4083,7 +4084,7 @@ struct DisplacementTests {
             <p>
                 Point-Freeのswift-snapshot-testingは、サイズとトレイトを指定して画像を比較できます。[S14]
             </p>
-            <pre class="swift"><code>import XCTest
+            <pre class="swift" tabindex="0" role="region" aria-label="コード例 9: 8-2. L2 スナップショットテスト"><code>import XCTest
 import SwiftUI
 import SnapshotTesting
 @testable import MyApp
@@ -4122,7 +4123,7 @@ final class LibrarySnapshotTests: XCTestCase {
                 27.3で、ヒンジ角度を設定できる<code>XCUIHinge</code>が追加されました。[S11][S12]
                 ポイントは次のとおりです。
             </p>
-            <div class="tw">
+            <div class="tw" tabindex="0" role="region" aria-label="表: 8-3. L3 UIテストで開閉を操作する（仕様・内容）">
                 <table>
                     <thead>
                         <tr class="header">
@@ -4156,7 +4157,7 @@ final class LibrarySnapshotTests: XCTestCase {
             <p>
                 角度を設定しても、画面の切り替えはすぐには終わりません。また、全開から半開きにしても画面の幅は変わりません。そこで、現在のポーズを示す目印を、テストのときだけアプリ側に置きます。
             </p>
-            <pre class="swift"><code>import SwiftUI
+            <pre class="swift" tabindex="0" role="region" aria-label="コード例 10: 8-3. L3 UIテストで開閉を操作する"><code>import SwiftUI
 
 // 画面全体を包むビューに付ける。デプロイ対象が iOS 27.1 未満なら #available で分岐する：
 // if #available(iOS 27.1, *) { RootView().background { FoldStateMarker() } } else { RootView() }
@@ -4191,7 +4192,7 @@ struct FoldStateMarker: View {
     }
 }</code></pre>
             <p>テストでは、角度を変えるたびに、目印が目的のポーズに変わるのを待ってから確認します。</p>
-            <pre class="swift"><code>import XCTest
+            <pre class="swift" tabindex="0" role="region" aria-label="コード例 11: 8-3. L3 UIテストで開閉を操作する"><code>import XCTest
 
 final class DuoPoseUITests: XCTestCase {
     @MainActor
@@ -4300,7 +4301,7 @@ final class DuoPoseUITests: XCTestCase {
             </p>
             <h3 id="8-4-l4-アクセシビリティ監査">8-4. L4 アクセシビリティ監査</h3>
             <p>リサイズで起きやすい、文字の切れや小さすぎる操作領域を自動検出します。[S16]</p>
-            <pre class="swift"><code>import XCTest
+            <pre class="swift" tabindex="0" role="region" aria-label="コード例 12: 8-4. L4 アクセシビリティ監査"><code>import XCTest
 
 // CIから -only-testing で指定できるよう、独立したクラスにする
 final class DuoAuditUITests: XCTestCase {
@@ -4366,7 +4367,7 @@ final class DuoAuditUITests: XCTestCase {
             </ol>
             <p>静止画の確認だけでは、状態の消失や切り替え中の位置の飛びを見逃します。[S10]</p>
             <h3 id="9-2-シミュレータと実機の分担">9-2. シミュレータと実機の分担</h3>
-            <div class="tw">
+            <div class="tw" tabindex="0" role="region" aria-label="表: 9-2. シミュレータと実機の分担（確認項目・シミュレータ・実機）">
                 <table>
                     <thead>
                         <tr class="header">
@@ -4425,7 +4426,7 @@ final class DuoAuditUITests: XCTestCase {
             <p>
                 CI（＝変更のたびに自動で検証する仕組み）では、速いテストを先に実行し、失敗を早く返します。
             </p>
-            <div class="dg">
+            <div class="dg" tabindex="0" role="region" aria-label="図 4: Step 10. CIに組み込む">
                 <svg
                     id="mm3"
                     width="410.90625"
@@ -5394,7 +5395,7 @@ final class DuoAuditUITests: XCTestCase {
                     <strong>フォーク PR では、<code>adaptive-tests-gate</code> は設計どおり失敗します。</strong> <code>if</code> 条件で <code>unit-snapshot</code> がスキップされ、それを <code>needs</code> に持つ <code>duo-ui</code> もスキップされるため、両方の <code>success</code> を求めるゲートは失敗します。設定の誤りではなく、検証していない変更をマージさせないための動作です。フォーク PR の変更は、チームで承認した次のどちらかの経路で検証してください。1つは、メンテナーが差分をレビューしてから本体リポジトリのブランチに取り込み、そのブランチの PR でテストを実行する方法です。もう1つは、GitHub ホストランナーで動く信頼されたワークフローで実行し、その結果をゲートの判定に使う方法です。フォーク PR を通すために、常設の self-hosted ランナーを使うジョブの <code>if</code> 条件を緩めないでください。
                 </li>
             </ul>
-            <pre class="yaml"><code>name: adaptive-tests
+            <pre class="yaml" tabindex="0" role="region" aria-label="コード例 13: Step 10. CIに組み込む"><code>name: adaptive-tests
 on: pull_request
 jobs:
   unit-snapshot:
@@ -5497,7 +5498,7 @@ jobs:
             echo &quot;Required jobs did not succeed: unit-snapshot=$UNIT_RESULT, duo-ui=$DUO_RESULT&quot;
             exit 1
           fi</code></pre>
-            <div class="tw">
+            <div class="tw" tabindex="0" role="region" aria-label="表: Step 10. CIに組み込む（不安定さの原因・対策・根拠）">
                 <table>
                     <thead>
                         <tr class="header">
@@ -5542,7 +5543,7 @@ jobs:
             </ul>
             <hr />
             <h2 id="付録a-完了の定義">付録A. 完了の定義</h2>
-            <div class="tw">
+            <div class="tw" tabindex="0" role="region" aria-label="表: 付録A. 完了の定義（分類・完了条件）">
                 <table>
                     <thead>
                         <tr class="header">
@@ -5591,7 +5592,7 @@ jobs:
                 </table>
             </div>
             <h2 id="付録b-よくある失敗">付録B. よくある失敗</h2>
-            <div class="tw">
+            <div class="tw" tabindex="0" role="region" aria-label="表: 付録B. よくある失敗（症状・主な原因・対処）">
                 <table>
                     <thead>
                         <tr class="header">
@@ -5645,7 +5646,7 @@ jobs:
                 2027年1月1日までに参照した情報（S1からS16は2026年12月27日確認、S17からS19は2027年1月1日確認）です。APIと制限事項は更新されるため、実装時は最新版を確認してください。
             </p>
             <h3 id="apple公式">Apple公式</h3>
-            <div class="tw">
+            <div class="tw" tabindex="0" role="region" aria-label="表: Apple公式（ID・資料・URL）">
                 <table>
                     <thead>
                         <tr class="header">
@@ -5780,7 +5781,7 @@ jobs:
                 S6はS5とコミュニティ記事内の参照から、S9はS13などの記事の引用から確認しており、本文ページは直接開いていません。S16は基準日の調査で再取得しておらず、既知の情報に基づきます。
             </p>
             <h3 id="国際的な開発者コミュニティ">国際的な開発者、コミュニティ</h3>
-            <div class="tw">
+            <div class="tw" tabindex="0" role="region" aria-label="表: 国際的な開発者、コミュニティ（ID・著者、提供元・資料・URL）">
                 <table>
                     <thead>
                         <tr class="header">
@@ -5872,7 +5873,7 @@ jobs:
             </div>
             <p>掲載コードは説明用の例で、この文書の作成時にXcodeでのビルドと実行はしていません。</p>
             <h3 id="2027年1月1日の追加確認">2027年1月1日の追加確認</h3>
-            <div class="tw">
+            <div class="tw" tabindex="0" role="region" aria-label="表: 2027年1月1日の追加確認（ID・提供元・URL）">
                 <table>
                     <thead>
                         <tr class="header">

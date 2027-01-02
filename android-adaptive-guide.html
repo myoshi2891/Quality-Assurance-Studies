@@ -173,7 +173,8 @@
             }
             #side a:focus-visible,
             main a:focus-visible,
-            #menu:focus-visible {
+            #menu:focus-visible,
+            [role='region']:focus-visible {
                 outline: 2px solid var(--accent);
                 outline-offset: 2px;
             }
@@ -734,7 +735,7 @@
                 例えるなら「水」です。コップに入れればコップの形に、皿に入れれば皿の形になります。アプリも入れ物（ウィンドウ）の形に合わせます。
             </p>
             <h3 id="s-似た言葉の整理">似た言葉の整理</h3>
-            <div class="table-scroll">
+            <div class="table-scroll" tabindex="0" role="region" aria-label="表: 似た言葉の整理（言葉・意味・例）">
                 <table>
                     <thead>
                         <tr>
@@ -782,7 +783,7 @@
                 予定を立てる前に期限を知る理由は、期限を過ぎると更新の公開ができなくなる可能性があるからです。Google
                 は2026年11月18日に新しい品質要件を発表しました <a class="ref" href="#S1">[S1]</a>。
             </p>
-            <div class="table-scroll">
+            <div class="table-scroll" tabindex="0" role="region" aria-label="表: 2. いつまでに何が必要か（時期・内容）">
                 <table>
                     <thead>
                         <tr>
@@ -836,7 +837,7 @@
                 以上）では画面の向きやサイズ変更の制限が無視されます。Android 16
                 にあった一時的な除外指定は使えなくなります <a class="ref" href="#S6">[S6]</a>。
             </p>
-            <div class="table-scroll">
+            <div class="table-scroll" tabindex="0" role="region" aria-label="表: Android 17 で変わること（無視される指定・意味）">
                 <table>
                     <thead>
                         <tr>
@@ -883,7 +884,7 @@
                 <a class="ref" href="#S2">[S2]</a>。
             </p>
             <p>この図は目指す順番を表しています。上から下へ読んでください。</p>
-            <div class="mermaid-diagram">
+            <div class="mermaid-diagram" tabindex="0" role="region" aria-label="図 1: 3. 品質ガイドラインの3つのTier">
                 <svg
                     id="dg0"
                     width="268.15625"
@@ -1657,7 +1658,7 @@
             <h3 id="s-Tier-3-の主な要件-S3-">
                 Tier 3 の主な要件 <a class="ref" href="#S3">[S3]</a>
             </h3>
-            <div class="table-scroll">
+            <div class="table-scroll" tabindex="0" role="region" aria-label="表: Tier 3 の主な要件 [S3]（ガイドラインID・内容）">
                 <table>
                     <thead>
                         <tr>
@@ -1713,7 +1714,7 @@
             <h3 id="s-Tier-2-の主な要件-S4-">
                 Tier 2 の主な要件 <a class="ref" href="#S4">[S4]</a>
             </h3>
-            <div class="table-scroll">
+            <div class="table-scroll" tabindex="0" role="region" aria-label="表: Tier 2 の主な要件 [S4]（分類・内容）">
                 <table>
                     <thead>
                         <tr>
@@ -1772,7 +1773,7 @@
                 ごとに画面を作り分けるのは現実的でないため、幅と高さを区分にまとめて扱います。服の
                 S・M・L サイズと同じ考え方です <a class="ref" href="#S5">[S5]</a>。
             </p>
-            <div class="table-scroll">
+            <div class="table-scroll" tabindex="0" role="region" aria-label="表: 4. ウィンドウサイズクラス（幅の区分・範囲・代表的な構成（このガイドの推奨例））">
                 <table>
                     <thead>
                         <tr>
@@ -1822,7 +1823,7 @@
                 公式の推奨テストサイズ
                 <a class="ref" href="#S2">[S2]</a> を区分に当てはめると、次のようになります。
             </p>
-            <div class="table-scroll">
+            <div class="table-scroll" tabindex="0" role="region" aria-label="表: 動作トレース：公式の推奨テスト端末に当てはめる（端末・サイズ・幅の区分・注目点）">
                 <table>
                     <thead>
                         <tr>
@@ -1879,7 +1880,7 @@
             <p>
                 順番を決める理由は、状態の保持が不安定なままレイアウトを変えると、不具合の原因を切り分けにくくなるからです。
             </p>
-            <div class="mermaid-diagram">
+            <div class="mermaid-diagram" tabindex="0" role="region" aria-label="図 2: 5. 実装ステップ">
                 <svg
                     id="dg1"
                     width="356.8515625"
@@ -3044,7 +3045,7 @@
             </ul>
             <h3 id="s-手順1-現状調査">手順1：現状調査</h3>
             <p>修正の範囲を先に知るために、次を検索します。</p>
-            <div class="table-scroll">
+            <div class="table-scroll" tabindex="0" role="region" aria-label="表: 手順1：現状調査（探すもの・問題になる理由）">
                 <table>
                     <thead>
                         <tr>
@@ -3089,7 +3090,7 @@
                 <a class="ref" href="#S9">[S9]</a> です。
             </p>
             <div class="codehilite">
-                <pre><span></span><code><span class="c1">// app/build.gradle.kts</span>
+                <pre tabindex="0" role="region" aria-label="コード例 1: 手順2：ライブラリ追加"><span></span><code><span class="c1">// app/build.gradle.kts</span>
 <span class="n">dependencies</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="c1">// ウィンドウ情報（サイズクラスや折りたたみ姿勢）を取得するため</span>
 <span class="w">    </span><span class="n">implementation</span><span class="p">(</span><span class="s">"androidx.compose.material3.adaptive:adaptive:1.3.0"</span><span class="p">)</span>
@@ -3112,7 +3113,7 @@
                 <a class="ref" href="#S6">[S6]</a
                 >。普通の変数に置いた値は消えるため、保存される仕組みを使います。
             </p>
-            <div class="table-scroll">
+            <div class="table-scroll" tabindex="0" role="region" aria-label="表: 手順3：状態の保持（保持方法・構成変更・プロセス終了後の復元・向いているデータ）">
                 <table>
                     <thead>
                         <tr>
@@ -3151,7 +3152,7 @@
                 </table>
             </div>
             <div class="codehilite">
-                <pre><span></span><code><span class="nd">@Composable</span>
+                <pre tabindex="0" role="region" aria-label="コード例 2: 手順3：状態の保持"><span></span><code><span class="nd">@Composable</span>
 <span class="kd">fun</span><span class="w"> </span><span class="nf">MemoField</span><span class="p">(</span><span class="n">modifier</span><span class="p">:</span><span class="w"> </span><span class="n">Modifier</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Modifier</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="c1">// remember ではなく rememberSaveable を使う。</span>
 <span class="w">    </span><span class="c1">// 端末の開閉で Activity が作り直されても入力を失わないため。</span>
@@ -3181,7 +3182,7 @@
                 <a class="ref" href="#S4">[S4]</a>。
             </p>
             <div class="codehilite">
-                <pre><span></span><code><span class="nd">@Composable</span>
+                <pre tabindex="0" role="region" aria-label="コード例 3: 手順4：ナビゲーション切り替え"><span></span><code><span class="nd">@Composable</span>
 <span class="kd">fun</span><span class="w"> </span><span class="nf">AppShell</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="c1">// 選択中のタブも開閉で失わないように保存する</span>
 <span class="w">    </span><span class="kd">var</span><span class="w"> </span><span class="nv">selected</span><span class="w"> </span><span class="k">by</span><span class="w"> </span><span class="n">rememberSaveable</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">mutableStateOf</span><span class="p">(</span><span class="s">"ホーム"</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
@@ -3216,7 +3217,7 @@
                 <a class="ref" href="#S4">[S4]</a>。
             </p>
             <div class="codehilite">
-                <pre><span></span><code><span class="c1">// id はサーバーなどが発行し、並び順が変わっても同じメールを指す値</span>
+                <pre tabindex="0" role="region" aria-label="コード例 4: 手順5：一覧と詳細の2ペイン化"><span></span><code><span class="c1">// id はサーバーなどが発行し、並び順が変わっても同じメールを指す値</span>
 <span class="kd">data</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nc">Mail</span><span class="p">(</span><span class="kd">val</span><span class="w"> </span><span class="nv">id</span><span class="p">:</span><span class="w"> </span><span class="kt">String</span><span class="p">,</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">subject</span><span class="p">:</span><span class="w"> </span><span class="kt">String</span><span class="p">,</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">body</span><span class="p">:</span><span class="w"> </span><span class="kt">String</span><span class="p">)</span>
 
 <span class="nd">@OptIn</span><span class="p">(</span><span class="n">ExperimentalMaterial3AdaptiveApi</span><span class="o">::</span><span class="n">class</span><span class="p">)</span><span class="w"> </span><span class="c1">// 一部が試験的APIの場合に備える</span>
@@ -3266,7 +3267,7 @@
                 >。判定は画面から分離した関数にすると、テストしやすくなります。
             </p>
             <div class="codehilite">
-                <pre><span></span><code><span class="kd">enum</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nc">PaneLayout</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">SINGLE</span><span class="p">,</span><span class="w"> </span><span class="n">DUAL</span><span class="w"> </span><span class="p">}</span>
+                <pre tabindex="0" role="region" aria-label="コード例 5: 手順6：入力と折りたたみ対応"><span></span><code><span class="kd">enum</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nc">PaneLayout</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">SINGLE</span><span class="p">,</span><span class="w"> </span><span class="n">DUAL</span><span class="w"> </span><span class="p">}</span>
 
 <span class="c1">// 画面に依存しない純粋な関数にする。端末なしで境界値を試せるようにするため。</span>
 <span class="kd">fun</span><span class="w"> </span><span class="nf">choosePaneLayout</span><span class="p">(</span><span class="n">sizeClass</span><span class="p">:</span><span class="w"> </span><span class="n">WindowSizeClass</span><span class="p">):</span><span class="w"> </span><span class="n">PaneLayout</span><span class="w"> </span><span class="o">=</span>
@@ -3318,7 +3319,7 @@
                 検証の観点は大きく2つです。<strong>見た目がサイズごとに正しいか</strong>と、<strong>構成変更で状態が保たれるか</strong>です
                 <a class="ref" href="#S11">[S11]</a>。
             </p>
-            <div class="mermaid-diagram">
+            <div class="mermaid-diagram" tabindex="0" role="region" aria-label="図 3: 6. テスト戦略">
                 <svg
                     id="dg2"
                     width="796.21875"
@@ -4378,7 +4379,7 @@
                 <li>「Compose UIテスト」：部品の表示や操作結果を確認する</li>
                 <li>「エミュレータや実機のテスト」：開閉、姿勢、カメラなどを確認する</li>
             </ul>
-            <div class="table-scroll">
+            <div class="table-scroll" tabindex="0" role="region" aria-label="表: 6. テスト戦略（ツール・得意なこと・端末）">
                 <table>
                     <thead>
                         <tr>
@@ -4466,7 +4467,7 @@
                 系の版をまとめて管理する一覧）を使う前提です。
             </p>
             <div class="codehilite">
-                <pre><span></span><code><span class="c1">// app/build.gradle.kts</span>
+                <pre tabindex="0" role="region" aria-label="コード例 6: 7. 自動テストの実装"><span></span><code><span class="c1">// app/build.gradle.kts</span>
 <span class="n">dependencies</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="n">testImplementation</span><span class="p">(</span><span class="s">"junit:junit:4.13.2"</span><span class="p">)</span><span class="w"> </span><span class="c1">// ローカル単体テストのため</span>
 <span class="w">    </span><span class="n">implementation</span><span class="p">(</span><span class="n">platform</span><span class="p">(</span><span class="n">libs</span><span class="p">.</span><span class="na">androidx</span><span class="p">.</span><span class="na">compose</span><span class="p">.</span><span class="na">bom</span><span class="p">))</span><span class="w"> </span><span class="c1">// debugImplementation にも効かせ、ui-test-manifest の版を決めるため</span>
@@ -4482,7 +4483,7 @@
             <h3 id="s-ステップ1-境界値の単体テスト">ステップ1：境界値の単体テスト</h3>
             <p>不具合は区分の境目で起きやすいため、境目の直前と直後を確認します。</p>
             <div class="codehilite">
-                <pre><span></span><code><span class="c1">// src/test/kotlin/PaneLayoutTest.kt</span>
+                <pre tabindex="0" role="region" aria-label="コード例 7: ステップ1：境界値の単体テスト"><span></span><code><span class="c1">// src/test/kotlin/PaneLayoutTest.kt</span>
 <span class="kd">class</span><span class="w"> </span><span class="nc">PaneLayoutTest</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="c1">// ウィンドウ寸法から公式の区分を計算する。WindowSizeClass(839, 900) は下限値の直接指定になるため使わない</span>
 <span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">sizeOf</span><span class="p">(</span><span class="n">widthDp</span><span class="p">:</span><span class="w"> </span><span class="kt">Float</span><span class="p">,</span><span class="w"> </span><span class="n">heightDp</span><span class="p">:</span><span class="w"> </span><span class="kt">Float</span><span class="p">)</span><span class="w"> </span><span class="o">=</span>
@@ -4509,7 +4510,7 @@
 </code></pre>
             </div>
 
-            <div class="table-scroll">
+            <div class="table-scroll" tabindex="0" role="region" aria-label="表: ステップ1：境界値の単体テスト（入力幅・判定の流れ・結果）">
                 <table>
                     <thead>
                         <tr>
@@ -4546,7 +4547,7 @@
                 <a class="ref" href="#S16">[S16]</a>。
             </p>
             <div class="codehilite">
-                <pre><span></span><code><span class="kd">class</span><span class="w"> </span><span class="nc">AdaptiveRouteTest</span><span class="w"> </span><span class="p">{</span>
+                <pre tabindex="0" role="region" aria-label="コード例 8: ステップ2：サイズを変える UI テスト"><span></span><code><span class="kd">class</span><span class="w"> </span><span class="nc">AdaptiveRouteTest</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="nd">@get</span><span class="p">:</span><span class="n">Rule</span>
 <span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">rule</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">createComposeRule</span><span class="p">()</span>
 
@@ -4578,7 +4579,7 @@
                 <a class="ref" href="#S10">[S10]</a>。
             </p>
             <div class="codehilite">
-                <pre><span></span><code><span class="kd">class</span><span class="w"> </span><span class="nc">MemoRestorationTest</span><span class="w"> </span><span class="p">{</span>
+                <pre tabindex="0" role="region" aria-label="コード例 9: ステップ3：状態復元テスト"><span></span><code><span class="kd">class</span><span class="w"> </span><span class="nc">MemoRestorationTest</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="nd">@get</span><span class="p">:</span><span class="n">Rule</span>
 <span class="w">    </span><span class="kd">val</span><span class="w"> </span><span class="nv">rule</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">createComposeRule</span><span class="p">()</span>
 
@@ -4616,14 +4617,14 @@
                 </p>
             </blockquote>
             <div class="codehilite">
-                <pre><span></span><code><span class="c1"># gradle.properties（試験的機能を明示的に有効にする必要がある）</span>
+                <pre tabindex="0" role="region" aria-label="コード例 10: ステップ4：スクリーンショットテスト"><span></span><code><span class="c1"># gradle.properties（試験的機能を明示的に有効にする必要がある）</span>
 <span class="na">android.experimental.enableScreenshotTest</span><span class="o">=</span><span class="s">true</span>
 <span class="na">android.experimental.testSuiteSupport</span><span class="o">=</span><span class="s">true</span>
 </code></pre>
             </div>
 
             <div class="codehilite">
-                <pre><span></span><code><span class="c1">// app/build.gradle.kts</span>
+                <pre tabindex="0" role="region" aria-label="コード例 11: ステップ4：スクリーンショットテスト"><span></span><code><span class="c1">// app/build.gradle.kts</span>
 <span class="n">android</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="n">testOptions</span><span class="w"> </span><span class="p">{</span>
 <span class="w">        </span><span class="n">screenshotTests</span><span class="p">.</span><span class="na">create</span><span class="p">(</span><span class="s">"screenshotTest"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="c1">// この名前がソースフォルダ名になる</span>
@@ -4640,7 +4641,7 @@
             </div>
 
             <div class="codehilite">
-                <pre><span></span><code><span class="c1">// src/screenshotTest/kotlin/ 配下に置く</span>
+                <pre tabindex="0" role="region" aria-label="コード例 12: ステップ4：スクリーンショットテスト"><span></span><code><span class="c1">// src/screenshotTest/kotlin/ 配下に置く</span>
 <span class="nd">@PreviewTest</span><span class="w"> </span><span class="c1">// 画像比較の対象にする目印</span>
 <span class="c1">// 公式の推奨サイズを名前付きで指定し、どの端末で崩れたか分かるようにする</span>
 <span class="nd">@Preview</span><span class="p">(</span><span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"phone"</span><span class="p">,</span><span class="w"> </span><span class="n">device</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"spec:width=411dp,height=891dp"</span><span class="p">)</span>
@@ -4655,7 +4656,7 @@
             </div>
 
             <div class="codehilite">
-                <pre><span></span><code><span class="c1"># 基準画像を作る。初回と、意図して見た目を変えたときだけ実行する</span>
+                <pre tabindex="0" role="region" aria-label="コード例 13: ステップ4：スクリーンショットテスト"><span></span><code><span class="c1"># 基準画像を作る。初回と、意図して見た目を変えたときだけ実行する</span>
 ./gradlew<span class="w"> </span>updateDebugScreenshotTestDefaultTestSuite
 
 <span class="c1"># 基準画像と比較する。CI ではこちらを実行する</span>
@@ -4676,7 +4677,7 @@
                 は、縦の折り目で半開きになると操作部品を右側へ移す仕様とします。
             </p>
             <div class="codehilite">
-                <pre><span></span><code><span class="kd">class</span><span class="w"> </span><span class="nc">FoldingTest</span><span class="w"> </span><span class="p">{</span>
+                <pre tabindex="0" role="region" aria-label="コード例 14: 発展：折り目を注入するテスト"><span></span><code><span class="kd">class</span><span class="w"> </span><span class="nc">FoldingTest</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="c1">// 表示を作る前に差し替えの準備が必要なので、順番を指定する</span>
 <span class="w">    </span><span class="nd">@get</span><span class="p">:</span><span class="n">Rule</span><span class="p">(</span><span class="n">order</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span><span class="p">)</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">composeRule</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">createAndroidComposeRule</span><span class="o">&lt;</span><span class="n">ComponentActivity</span><span class="o">&gt;</span><span class="p">()</span>
 <span class="w">    </span><span class="nd">@get</span><span class="p">:</span><span class="n">Rule</span><span class="p">(</span><span class="n">order</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">2</span><span class="p">)</span><span class="w"> </span><span class="kd">val</span><span class="w"> </span><span class="nv">windowRule</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">WindowLayoutInfoPublisherRule</span><span class="p">()</span>
@@ -4722,7 +4723,7 @@
                 手動テストが必要な理由は、実際の開閉、カメラ、キーボード、タッチペンの操作感は自動テストだけでは確認しきれないからです。
             </p>
             <h3 id="s-テスト環境">テスト環境</h3>
-            <div class="table-scroll">
+            <div class="table-scroll" tabindex="0" role="region" aria-label="表: テスト環境（環境・用途）">
                 <table>
                     <thead>
                         <tr>
@@ -4757,7 +4758,7 @@
                     </tbody>
                 </table>
             </div>
-            <div class="mermaid-diagram">
+            <div class="mermaid-diagram" tabindex="0" role="region" aria-label="図 4: テスト環境">
                 <svg
                     id="dg3"
                     width="481.0625"
@@ -5741,7 +5742,7 @@
                 <li>「起票」：再現手順を不具合管理に残す</li>
             </ul>
             <h3 id="s-テストケース例">テストケース例</h3>
-            <div class="table-scroll">
+            <div class="table-scroll" tabindex="0" role="region" aria-label="表: テストケース例（ID・対応する公式テストID・手順・期待結果）">
                 <table>
                     <thead>
                         <tr>
@@ -5820,7 +5821,7 @@
                 <a class="ref" href="#S4">[S4]</a> に対応します。
             </p>
             <h3 id="s-不具合票に書く項目">不具合票に書く項目</h3>
-            <div class="table-scroll">
+            <div class="table-scroll" tabindex="0" role="region" aria-label="表: 不具合票に書く項目（項目・記入例）">
                 <table>
                     <thead>
                         <tr>
@@ -5861,7 +5862,7 @@
             <hr />
             <h2 id="s-9-よくある不具合と対策">9. よくある不具合と対策</h2>
             <p>💡 この章では、症状から原因を絞り込みます。</p>
-            <div class="table-scroll">
+            <div class="table-scroll" tabindex="0" role="region" aria-label="表: 9. よくある不具合と対策（症状・考えられる原因・対策）">
                 <table>
                     <thead>
                         <tr>
@@ -5961,7 +5962,7 @@
                 </li>
             </ul>
             <h3 id="s-学習の進め方-提案-">学習の進め方（提案）</h3>
-            <div class="table-scroll">
+            <div class="table-scroll" tabindex="0" role="region" aria-label="表: 学習の進め方（提案）（週・目標）">
                 <table>
                     <thead>
                         <tr>
@@ -5999,7 +6000,7 @@
             <hr />
             <h2 id="s-11-参考ソース一覧">11. 参考ソース一覧</h2>
             <p>著者名があるものは併記しています。</p>
-            <div class="table-scroll">
+            <div class="table-scroll" tabindex="0" role="region" aria-label="表: 11. 参考ソース一覧（番号・タイトル・著者・URL）">
                 <table>
                     <thead>
                         <tr>

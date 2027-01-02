@@ -157,7 +157,8 @@
                 box-shadow: 0 0 0 4px rgba(53, 88, 214, 0.18);
             }
             nav a:focus-visible,
-            main a:focus-visible {
+            main a:focus-visible,
+            [role='region']:focus-visible {
                 outline: 2px solid var(--accent);
                 outline-offset: 2px;
             }
@@ -730,7 +731,7 @@
                 を組み替えること）は、例えると「部屋の広さに合わせて配置を変えられる組み立て家具」です。同じ部品を使い、広い部屋では横に並べ、狭い部屋では重ねます。
             </p>
             <h3 id="11-google-play-の新要件-s1">1.1 Google Play の新要件 <sup>[S1]</sup></h3>
-            <div class="t">
+            <div class="t" tabindex="0" role="region" aria-label="表: 1.1 Google Play の新要件 [S1]（時期・内容）">
                 <table>
                     <thead>
                         <tr class="header">
@@ -779,7 +780,7 @@
             <h3 id="12-スクリーンショットの要件-s1">
                 1.2 スクリーンショットの要件 <sup>[S1]</sup>
             </h3>
-            <div class="t">
+            <div class="t" tabindex="0" role="region" aria-label="表: 1.2 スクリーンショットの要件 [S1]（端末の種類・用意する画像）">
                 <table>
                     <thead>
                         <tr class="header">
@@ -810,7 +811,7 @@
             <p>
                 手戻りを減らすには、実装より先に現状を把握する必要があります。次の図は、調査からリリースまでの順序を表します。上から下へ読んでください。
             </p>
-            <figure>
+            <figure tabindex="0" role="region" aria-label="図 1: 1.3 対応の進め方">
                 <svg
                     id="svg0"
                     width="100%"
@@ -1626,7 +1627,7 @@
             </ul>
             <p>棚卸しに使える検索コマンドは次のとおりです。</p>
             <pre
-                class="bash"
+                class="bash" tabindex="0" role="region" aria-label="コード例 1: 1.3 対応の進め方"
             ><code><i># 向きやサイズの制限は、大画面の Android 17 で無視されるため洗い出す</i>
 grep -rnE &quot;screenOrientation|setRequestedOrientation|resizeableActivity|AspectRatio&quot; app/src/main
 
@@ -1644,7 +1645,7 @@ grep -rnE &quot;getRealMetrics|getDefaultDisplay|isTablet|\.orientation&quot; ap
                 💡 この章では、合否を判定する基準を確認します。テスト設計の土台になります。
             </p>
             <h3 id="21-3つのティア-s2">2.1 3つのティア <sup>[S2]</sup></h3>
-            <div class="t">
+            <div class="t" tabindex="0" role="region" aria-label="表: 2.1 3つのティア [S2]（ティア・名称・目標・Play 上の意味）">
                 <table>
                     <thead>
                         <tr class="header">
@@ -1685,7 +1686,7 @@ grep -rnE &quot;getRealMetrics|getDefaultDisplay|isTablet|\.orientation&quot; ap
             <h3 id="22-tier-3-の項目とテスト-id-s3">
                 2.2 Tier 3 の項目とテスト ID <sup>[S3]</sup>
             </h3>
-            <div class="t">
+            <div class="t" tabindex="0" role="region" aria-label="表: 2.2 Tier 3 の項目とテスト ID [S3]（分類・テスト ID・合格条件の要約）">
                 <table>
                     <thead>
                         <tr class="header">
@@ -1744,7 +1745,7 @@ grep -rnE &quot;getRealMetrics|getDefaultDisplay|isTablet|\.orientation&quot; ap
                 </table>
             </div>
             <h3 id="23-tier-2-の主な項目-s4">2.3 Tier 2 の主な項目 <sup>[S4]</sup></h3>
-            <div class="t">
+            <div class="t" tabindex="0" role="region" aria-label="表: 2.3 Tier 2 の主な項目 [S4]（分類・合格条件の要約）">
                 <table>
                     <thead>
                         <tr class="header">
@@ -1805,7 +1806,7 @@ grep -rnE &quot;getRealMetrics|getDefaultDisplay|isTablet|\.orientation&quot; ap
                     >API 37 をターゲットにするとオプトアウトできません</strong
                 >。
             </p>
-            <div class="t">
+            <div class="t" tabindex="0" role="region" aria-label="表: 3.1 向き・サイズ・縦横比の制限が無視される [S5]（無視されるもの・対象の値）">
                 <table>
                     <thead>
                         <tr class="header">
@@ -1833,7 +1834,7 @@ grep -rnE &quot;getRealMetrics|getDefaultDisplay|isTablet|\.orientation&quot; ap
                 </table>
             </div>
             <p>次の図は、制限が適用されるかどうかの判定です。ひし形が条件分岐です。</p>
-            <figure>
+            <figure tabindex="0" role="region" aria-label="図 2: 3.1 向き・サイズ・縦横比の制限が無視される [S5]">
                 <svg
                     id="svg1"
                     width="100%"
@@ -2576,7 +2577,7 @@ grep -rnE &quot;getRealMetrics|getDefaultDisplay|isTablet|\.orientation&quot; ap
             <p>
                 正式版ではなく、今後変わる可能性があります。アダプティブ対応に関係する点は次の2つです。
             </p>
-            <div class="t">
+            <div class="t" tabindex="0" role="region" aria-label="表: 3.3 Android 18 Beta 1（2026年12月公開）[S6]（変更・テストで確認すること）">
                 <table>
                     <thead>
                         <tr class="header">
@@ -2613,7 +2614,7 @@ grep -rnE &quot;getRealMetrics|getDefaultDisplay|isTablet|\.orientation&quot; ap
                 単位で作り分ける代わりに、区分ごとに型紙を用意します。
             </p>
             <h3 id="41-区分-s7">4.1 区分 <sup>[S7]</sup></h3>
-            <div class="t">
+            <div class="t" tabindex="0" role="region" aria-label="表: 4.1 区分 [S7]（幅の区分・範囲・ペイン数の目安）">
                 <table>
                     <thead>
                         <tr class="header">
@@ -2661,7 +2662,7 @@ grep -rnE &quot;getRealMetrics|getDefaultDisplay|isTablet|\.orientation&quot; ap
             <p>
                 公式が挙げる検証端末 <sup>[S2]</sup> を上の表に当てはめると、設計の盲点が見えます。
             </p>
-            <div class="t">
+            <div class="t" tabindex="0" role="region" aria-label="表: 4.2 公式の検証サイズを区分に当てはめる（検証端末・サイズ（dp）・幅の区分・高さの区分）">
                 <table>
                     <thead>
                         <tr class="header">
@@ -2723,7 +2724,7 @@ grep -rnE &quot;getRealMetrics|getDefaultDisplay|isTablet|\.orientation&quot; ap
                 <sup>[S8]</sup>。
             </p>
             <pre
-                class="kotlin"
+                class="kotlin" tabindex="0" role="region" aria-label="コード例 2: 4.3 実装"
             ><code><i>// 画面の型を列挙する。真偽値を複数持つと矛盾した組み合わせが生まれるため</i>
 enum class ScreenLayout { SinglePane, TwoPane, ShortWindow }
 
@@ -2755,7 +2756,7 @@ fun MailRoute(
             <h2 id="c4">第5章 レイアウトとナビゲーションの実装</h2>
             <p class="lead">💡 この章では、区分に応じて画面構成を組み替える方法を説明します。</p>
             <h3 id="51-手段の選び方">5.1 手段の選び方</h3>
-            <div class="t">
+            <div class="t" tabindex="0" role="region" aria-label="表: 5.1 手段の選び方（目的・使うもの）">
                 <table>
                     <thead>
                         <tr class="header">
@@ -2811,7 +2812,7 @@ fun MailRoute(
                 分岐ではなく公式の足場を使うのは、戻る操作、予測型バック、状態保存を自分で実装する量を減らせるためです
                 <sup>[S8]</sup>。
             </p>
-            <pre class="kotlin"><code>@OptIn(ExperimentalMaterial3AdaptiveApi::class)
+            <pre class="kotlin" tabindex="0" role="region" aria-label="コード例 3: 5.2 一覧と詳細の例"><code>@OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
 fun MailListDetail(mails: List&lt;Mail&gt;) {
     <i>// 型引数は保存できる String にする。大きなオブジェクトは再生成時の保存に向かないため</i>
@@ -2847,7 +2848,7 @@ fun MailListDetail(mails: List&lt;Mail&gt;) {
                 <sup>[S4]</sup>。
             </p>
             <pre
-                class="kotlin"
+                class="kotlin" tabindex="0" role="region" aria-label="コード例 4: 5.3 引き伸ばしを防ぐ"
             ><code>Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
     Column(
         Modifier
@@ -2874,7 +2875,7 @@ fun MailListDetail(mails: List&lt;Mail&gt;) {
                 状態の置き場所は、例えると「手元のメモ、机の引き出し、金庫」です。消えては困る度合いで使い分けます。
             </p>
             <p>次の図は、置き場所を選ぶ順序です。</p>
-            <figure>
+            <figure tabindex="0" role="region" aria-label="図 3: 第6章 状態の保持">
                 <svg
                     id="svg2"
                     width="100%"
@@ -3692,7 +3693,7 @@ fun MailListDetail(mails: List&lt;Mail&gt;) {
                 <li>「SavedStateHandle」: プロセス終了後の復元に必要な最小限の値を置きます。</li>
             </ul>
             <pre
-                class="kotlin"
+                class="kotlin" tabindex="0" role="region" aria-label="コード例 5: 第6章 状態の保持"
             ><code>class SearchViewModel(private val handle: SavedStateHandle) : ViewModel() {
     <i>// 検索語はプロセス終了後も戻したいので SavedStateHandle に置く</i>
     val query: StateFlow&lt;String&gt; = handle.getStateFlow(&quot;query&quot;, &quot;&quot;)
@@ -3710,7 +3711,7 @@ fun NoteEditor() {
     TextField(value = text, onValueChange = { text = it })
 }</code></pre>
             <p>レイアウトを切り替えるときは、次の点にも注意してください。</p>
-            <div class="t">
+            <div class="t" tabindex="0" role="region" aria-label="表: 第6章 状態の保持（落とし穴・対策）">
                 <table>
                     <thead>
                         <tr class="header">
@@ -3748,7 +3749,7 @@ fun NoteEditor() {
             <hr />
             <h2 id="c6">第7章 折りたたみ姿勢への対応</h2>
             <p class="lead">💡 この章では、半分開いた状態を活かす Tier 1 の実装を説明します。</p>
-            <div class="t">
+            <div class="t" tabindex="0" role="region" aria-label="表: 第7章 折りたたみ姿勢への対応（姿勢・条件・UI の例）">
                 <table>
                     <thead>
                         <tr class="header">
@@ -3776,7 +3777,7 @@ fun NoteEditor() {
                     </tbody>
                 </table>
             </div>
-            <pre class="kotlin"><code>@Composable
+            <pre class="kotlin" tabindex="0" role="region" aria-label="コード例 6: 第7章 折りたたみ姿勢への対応"><code>@Composable
 fun PlayerRoute() {
     <i>// ウィンドウ情報と一緒に姿勢も取得する。端末の機種名で判定しないため</i>
     val info = currentWindowAdaptiveInfoV2()
@@ -3815,7 +3816,7 @@ fun PlayerRoute() {
                 <sup>[S4]</sup>。
             </p>
             <pre
-                class="kotlin"
+                class="kotlin" tabindex="0" role="region" aria-label="コード例 7: 8.1 キーボード操作"
             ><code>fun Modifier.onEscape(onClose: () -&gt; Unit): Modifier = onKeyEvent { event -&gt;
     <i>// キーを離した時点だけ処理する。押下と解放で2回実行されないようにするため</i>
     if (event.type == KeyEventType.KeyUp &amp;&amp; event.key == Key.Escape) {
@@ -3843,7 +3844,7 @@ fun PlayerRoute() {
                 <strong>マルチ再開</strong>（複数のアプリが同時に RESUMED
                 状態になること）では、「再開中」と「最前面でフォーカスがある」が同じではありません。
             </p>
-            <div class="t">
+            <div class="t" tabindex="0" role="region" aria-label="表: 8.3 マルチウィンドウ（リソース・方針）">
                 <table>
                     <thead>
                         <tr class="header">
@@ -3881,7 +3882,7 @@ fun PlayerRoute() {
                 画面数をすべて実機で試すのは現実的ではありません。<strong>確認したい内容に対して、最も軽い手段</strong>を選びます。
             </p>
             <p>次の図は、下の層ほど数を多くする構成です。下から順に読んでください。</p>
-            <figure>
+            <figure tabindex="0" role="region" aria-label="図 4: 第9章 テスト戦略の設計">
                 <svg
                     id="svg3"
                     width="100%"
@@ -4554,7 +4555,7 @@ fun PlayerRoute() {
                 <li>「実機の探索的テスト」: 手触り、カメラ、周辺機器を確認します。</li>
             </ul>
             <h3 id="91-テスト条件の絞り込み">9.1 テスト条件の絞り込み</h3>
-            <div class="t">
+            <div class="t" tabindex="0" role="region" aria-label="表: 9.1 テスト条件の絞り込み（技法・適用例）">
                 <table>
                     <thead>
                         <tr class="header">
@@ -4583,7 +4584,7 @@ fun PlayerRoute() {
                 </table>
             </div>
             <p>次の図は、折りたたみ端末で起こる主な状態遷移です。</p>
-            <figure>
+            <figure tabindex="0" role="region" aria-label="図 5: 9.1 テスト条件の絞り込み">
                 <svg
                     id="svg4"
                     width="100%"
@@ -5373,7 +5374,7 @@ fun PlayerRoute() {
             <h2 id="c9">第10章 自動テストの実装</h2>
             <p class="lead">💡 この章では、層ごとのテストコードを示します。</p>
             <h3 id="101-道具の一覧-s10">10.1 道具の一覧 <sup>[S10]</sup></h3>
-            <div class="t">
+            <div class="t" tabindex="0" role="region" aria-label="表: 10.1 道具の一覧 [S10]（道具・得意なこと・限界）">
                 <table>
                     <thead>
                         <tr class="header">
@@ -5416,7 +5417,7 @@ fun PlayerRoute() {
                 境目の「直前」と「ちょうど」を組で調べるのは、<code>&gt;</code> と
                 <code>&gt;=</code> の取り違えを検出するためです。
             </p>
-            <pre class="kotlin"><code>class LayoutForTest {
+            <pre class="kotlin" tabindex="0" role="region" aria-label="コード例 8: 10.2 境界値の単体テスト"><code>class LayoutForTest {
     <i>// 公式の区分表と同じ計算を使う。テスト側で区分を手作りすると実態とずれるため</i>
     private fun sizeOf(w: Float, h: Float) =
         WindowSizeClass.BREAKPOINTS_V2.computeWindowSizeClass(widthDp = w, heightDp = h)
@@ -5436,7 +5437,7 @@ fun PlayerRoute() {
         assertEquals(ScreenLayout.ShortWindow, layoutFor(sizeOf(900f, 479f)))
 }</code></pre>
             <h3 id="103-サイズを強制する-ui-テスト">10.3 サイズを強制する UI テスト</h3>
-            <pre class="kotlin"><code>class MailScreenTest {
+            <pre class="kotlin" tabindex="0" role="region" aria-label="コード例 9: 10.3 サイズを強制する UI テスト"><code>class MailScreenTest {
     @get:Rule val rule = createComposeRule()
 
     @Test fun twoPane_showsListAndDetail() {
@@ -5461,7 +5462,7 @@ fun PlayerRoute() {
                 の結果まで期待どおりになるかは、利用するバージョンで確認してください。上の例のように引数で渡すと、この依存を避けられます。
             </p>
             <h3 id="104-状態復元のテスト">10.4 状態復元のテスト</h3>
-            <pre class="kotlin"><code>@Test fun inputSurvivesRestoration() {
+            <pre class="kotlin" tabindex="0" role="region" aria-label="コード例 10: 10.4 状態復元のテスト"><code>@Test fun inputSurvivesRestoration() {
     <i>// setContent はテスター経由で呼ぶ。直接呼ぶと復元を模擬できないため</i>
     val tester = StateRestorationTester(rule)
     tester.setContent { NoteEditor() }
@@ -5481,7 +5482,7 @@ fun PlayerRoute() {
                 は残るため、<strong>プロセス終了の確認にはなりません</strong>。そちらは第11章の手順で行います。
             </p>
             <h3 id="105-折り目のテスト-s10">10.5 折り目のテスト <sup>[S10]</sup></h3>
-            <pre class="kotlin"><code>class TabletopTest {
+            <pre class="kotlin" tabindex="0" role="region" aria-label="コード例 11: 10.5 折り目のテスト [S10]"><code>class TabletopTest {
     @get:Rule(order = 1) val rule = createAndroidComposeRule&lt;ComponentActivity&gt;()
     @get:Rule(order = 2) val windowRule = WindowLayoutInfoPublisherRule()
 
@@ -5518,7 +5519,7 @@ fun PlayerRoute() {
                 です。名前が同じなので、片方を import の別名にしてください。
             </p>
             <h3 id="106-キーボード操作のテスト">10.6 キーボード操作のテスト</h3>
-            <pre class="kotlin"><code>@OptIn(ExperimentalTestApi::class)
+            <pre class="kotlin" tabindex="0" role="region" aria-label="コード例 12: 10.6 キーボード操作のテスト"><code>@OptIn(ExperimentalTestApi::class)
 @Test fun escape_closesDialog() {
     var closed = false
     rule.setContent { SearchPanel(onClose = { closed = true }) }
@@ -5539,7 +5540,7 @@ fun PlayerRoute() {
                 10.7 スクリーンショットテスト <sup>[S11]</sup><sup>[S12]</sup>
             </h3>
             <pre
-                class="kotlin"
+                class="kotlin" tabindex="0" role="region" aria-label="コード例 13: 10.7 スクリーンショットテスト [S11][S12]"
             ><code><i>// 検証サイズを1つの注釈にまとめる。画面ごとの指定漏れを防ぐため</i>
 @Preview(name = &quot;phone&quot;, widthDp = 411, heightDp = 891)
 @Preview(name = &quot;fold_1x1&quot;, widthDp = 802, heightDp = 802)
@@ -5561,7 +5562,7 @@ fun MailScreenShot() {
                 は、内部で固定データを使う構成を想定しています。テストは
                 <code>src/screenshotTest</code> に置きます。
             </p>
-            <div class="t">
+            <div class="t" tabindex="0" role="region" aria-label="表: 10.7 スクリーンショットテスト [S11][S12]（構成・対象・備考）">
                 <table>
                     <thead>
                         <tr class="header">
@@ -5616,7 +5617,7 @@ fun MailScreenShot() {
             <h4 id="互換性上書きandroid-16-での制限無視の確認">
                 互換性上書き（Android 16 での制限無視の確認）
             </h4>
-            <pre class="bash"><code><i># 変更前の上書きの状態を控える。確認後に元へ戻すため</i>
+            <pre class="bash" tabindex="0" role="region" aria-label="コード例 14: 互換性上書き（Android 16 での制限無視の確認）"><code><i># 変更前の上書きの状態を控える。確認後に元へ戻すため</i>
 COMPAT=$(adb shell dumpsys platform_compat | tr -d &#39;\r&#39; | grep -w UNIVERSAL_RESIZABLE_BY_DEFAULT)
 echo &quot;$COMPAT&quot;
 <i># Android 16 端末で、制限を無視する挙動を先行して確認する</i>
@@ -5625,7 +5626,7 @@ adb shell am compat enable UNIVERSAL_RESIZABLE_BY_DEFAULT com.example.app</code>
                 ここでアプリを操作し、回転やウィンドウサイズ変更の挙動を確認します。確認が終わったら、次のコマンドで元の状態に戻します。
             </p>
             <pre
-                class="bash"
+                class="bash" tabindex="0" role="region" aria-label="コード例 15: 互換性上書き（Android 16 での制限無視の確認）"
             ><code><i># 確認後は控えた状態に戻す。packageOverrides にアプリがなければ、上書きは未設定だったので消す</i>
 case &quot;$COMPAT&quot; in
   *[{\ ]com.example.app=true*) ;;  <i># もともと有効だったので、そのまま残す</i>
@@ -5634,7 +5635,7 @@ case &quot;$COMPAT&quot; in
 esac</code></pre>
             <h4 id="表示サイズの上書き">表示サイズの上書き</h4>
             <pre
-                class="bash"
+                class="bash" tabindex="0" role="region" aria-label="コード例 16: 表示サイズの上書き"
             ><code><i># 変更前の表示サイズ上書きを控える。確認後に元の状態へ戻すため</i>
 WM_OVERRIDE=$(adb shell wm size | tr -d &#39;\r&#39; | sed -n &#39;s/^Override size: <i>//p&#39;)</i>
 echo &quot;wm_override=${WM_OVERRIDE:-none}&quot;
@@ -5644,7 +5645,7 @@ adb shell wm size 802dpx802dp</code></pre>
                 ここでアプリを操作し、画面区分の切り替わりやレイアウト崩れを確認します。確認が終わったら、次のコマンドで元の状態に戻します。
             </p>
             <pre
-                class="bash"
+                class="bash" tabindex="0" role="region" aria-label="コード例 17: 表示サイズの上書き"
             ><code><i># 確認後は控えた状態に戻す。もともと上書きがなかった場合だけ reset する</i>
 if [ -n &quot;$WM_OVERRIDE&quot; ]; then
   adb shell wm size &quot;$WM_OVERRIDE&quot;
@@ -5653,7 +5654,7 @@ else
 fi</code></pre>
             <h4 id="フォント倍率の変更">フォント倍率の変更</h4>
             <pre
-                class="bash"
+                class="bash" tabindex="0" role="region" aria-label="コード例 18: フォント倍率の変更"
             ><code><i># 変更前のフォント倍率を控える。確認後に、その端末の元の値へ戻すため</i>
 FONT_SCALE=$(adb shell settings get system font_scale | tr -d &#39;\r&#39;)
 echo &quot;font_scale=$FONT_SCALE&quot;
@@ -5663,7 +5664,7 @@ adb shell settings put system font_scale 2.0</code></pre>
                 ここでアプリを操作し、文字の欠けやボタンの重なりを確認します。確認が終わったら、次のコマンドで元の状態に戻します。
             </p>
             <pre
-                class="bash"
+                class="bash" tabindex="0" role="region" aria-label="コード例 19: フォント倍率の変更"
             ><code><i># 確認後は控えた値に戻す。null は未設定だったことを表すため、1.0 を書き込まず設定ごと消す</i>
 if [ &quot;$FONT_SCALE&quot; = &quot;null&quot; ]; then
   adb shell settings delete system font_scale
@@ -5671,18 +5672,18 @@ else
   adb shell settings put system font_scale &quot;$FONT_SCALE&quot;
 fi</code></pre>
             <h4 id="折りたたみ開閉とプロセス終了後の復元">折りたたみ開閉とプロセス終了後の復元</h4>
-            <pre class="bash"><code><i># 折りたたみエミュレータを閉じる</i>
+            <pre class="bash" tabindex="0" role="region" aria-label="コード例 20: 折りたたみ開閉とプロセス終了後の復元"><code><i># 折りたたみエミュレータを閉じる</i>
 adb emu fold</code></pre>
             <p>
                 ここで、閉じた状態のレイアウトと、入力内容やスクロール位置が保たれていることを確認します。続けて開くと、閉じた状態の崩れを見逃すためです。確認が終わったら、次のコマンドで開きます。
             </p>
-            <pre class="bash"><code><i># 折りたたみエミュレータを開く</i>
+            <pre class="bash" tabindex="0" role="region" aria-label="コード例 21: 折りたたみ開閉とプロセス終了後の復元"><code><i># 折りたたみエミュレータを開く</i>
 adb emu unfold</code></pre>
             <p>
                 開いた状態でも、レイアウトと、入力内容やスクロール位置を確認します。確認が終わったら、プロセス終了後の復元に進みます。
             </p>
             <pre
-                class="bash"
+                class="bash" tabindex="0" role="region" aria-label="コード例 22: 折りたたみ開閉とプロセス終了後の復元"
             ><code><i># プロセス終了後の復元を確認する。先にホームへ移動してから停止する</i>
 adb shell input keyevent KEYCODE_HOME
 adb shell am kill com.example.app
@@ -5706,7 +5707,7 @@ adb shell pidof com.example.app</code></pre>
                 例えば「動画を再生中に、開く → 分割する → 別のアプリにフォーカスする →
                 閉じる」のように、操作を連続させます。
             </p>
-            <div class="t">
+            <div class="t" tabindex="0" role="region" aria-label="表: 11.3 探索的テストの観点（確認項目・期待する結果）">
                 <table>
                     <thead>
                         <tr class="header">
@@ -5746,7 +5747,7 @@ adb shell pidof com.example.app</code></pre>
                 <strong>CI</strong
                 >（変更のたびにビルドとテストを自動実行する仕組み）では、速い検査を先に置くと、失敗を早く知ることができます。
             </p>
-            <figure>
+            <figure tabindex="0" role="region" aria-label="図 6: 第12章 CI とリリース判定">
                 <svg
                     id="svg5"
                     width="100%"
@@ -6594,7 +6595,7 @@ adb shell pidof com.example.app</code></pre>
                 >（テスト用の仮想端末をビルド設定で管理する仕組み）を使うと、誰が実行しても同じ条件になります
                 <sup>[S10]</sup>。
             </p>
-            <pre class="kotlin"><code>android {
+            <pre class="kotlin" tabindex="0" role="region" aria-label="コード例 23: 第12章 CI とリリース判定"><code>android {
     testOptions {
         managedDevices {
             localDevices {
@@ -6614,14 +6615,14 @@ adb shell pidof com.example.app</code></pre>
         }
     }
 }</code></pre>
-            <pre class="bash"><code><i># 端末名がそのまま Gradle タスク名になる</i>
+            <pre class="bash" tabindex="0" role="region" aria-label="コード例 24: 第12章 CI とリリース判定"><code><i># 端末名がそのまま Gradle タスク名になる</i>
 ./gradlew foldApi36DebugAndroidTest</code></pre>
             <p>
                 実機の幅を広げる場合は、Firebase Test Lab などの端末ファームを併用します
                 <sup>[S10]</sup>。ターゲット API 37 の検証には、API 37 の端末も追加してください。
             </p>
             <h3 id="121-リリース判定の例">12.1 リリース判定の例</h3>
-            <div class="t">
+            <div class="t" tabindex="0" role="region" aria-label="表: 12.1 リリース判定の例（判定項目・基準の例）">
                 <table>
                     <thead>
                         <tr class="header">
@@ -6657,7 +6658,7 @@ adb shell pidof com.example.app</code></pre>
             <hr />
             <h2 id="c12">第13章 不具合の切り分けとチェックリスト</h2>
             <p class="lead">💡 この章では、症状から原因を探す手がかりをまとめます。</p>
-            <div class="t">
+            <div class="t" tabindex="0" role="region" aria-label="表: 第13章 不具合の切り分けとチェックリスト（症状・主な原因の候補・確認と対策）">
                 <table>
                     <thead>
                         <tr class="header">
@@ -6761,7 +6762,7 @@ adb shell pidof com.example.app</code></pre>
             <p>
                 2027年1月1日時点で確認した情報です。日本語版の公式ページには機械翻訳が含まれるため、迷う場合は英語版も確認してください。
             </p>
-            <div class="t">
+            <div class="t" tabindex="0" role="region" aria-label="表: 第14章 参考ソース（番号・内容・発信者・URL）">
                 <table>
                     <thead>
                         <tr class="header">
@@ -6941,7 +6942,7 @@ adb shell pidof com.example.app</code></pre>
                 </table>
             </div>
             <h3 id="補足資料">補足資料</h3>
-            <div class="t">
+            <div class="t" tabindex="0" role="region" aria-label="表: 補足資料（内容・発信者・URL）">
                 <table>
                     <thead>
                         <tr class="header">

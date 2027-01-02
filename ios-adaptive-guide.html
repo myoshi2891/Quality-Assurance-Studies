@@ -171,6 +171,11 @@
                 outline: 3px solid var(--fold);
                 outline-offset: 2px;
             }
+            /* 外側の枠で輪郭が切れないよう、内側に描く */
+            [role='region']:focus-visible {
+                outline: 3px solid var(--fold);
+                outline-offset: -3px;
+            }
             .scroll {
                 overflow-x: auto;
                 margin: 18px 0;
@@ -416,7 +421,7 @@
                     >（＝使える画面の広さや状況に合わせて、アプリが自分で見た目を調整すること）は、水にたとえると分かりやすいです。水はコップにも皿にも、器の形に合わせて収まります。アプリの画面も同じように、器（ウィンドウ）に合わせて形を変えます。
                 </p>
                 <p>重要になった理由は、iPhoneアプリの画面サイズが固定ではなくなったからです。</p>
-                <div class="scroll">
+                <div class="scroll" tabindex="0" role="region" aria-label="表: 1. アダプティブ対応とは（場面・起きること）">
                     <table>
                         <thead>
                             <tr>
@@ -457,7 +462,7 @@
                 </aside>
                 <hr />
                 <h3 id="年末時点の状況">年末時点の状況</h3>
-                <div class="scroll">
+                <div class="scroll" tabindex="0" role="region" aria-label="表: 年末時点の状況（日付・時期・内容）">
                     <table>
                         <thead>
                             <tr>
@@ -505,7 +510,7 @@
                     <code>regular</code>（広い）の2段階で表す指標）は次のとおりです
                     <code>[S2]</code>。
                 </p>
-                <div class="scroll">
+                <div class="scroll" tabindex="0" role="region" aria-label="表: 2.1 サイズクラス（状態・横・縦）">
                     <table>
                         <thead>
                             <tr>
@@ -555,7 +560,7 @@ flowchart TD
                     <li>「Split View」：使える幅が減り、余白が左右非対称になることがあります</li>
                 </ul>
                 <h3 id="23-ビルドするsdkで見え方が変わる">2.3 ビルドするSDKで見え方が変わる</h3>
-                <div class="scroll">
+                <div class="scroll" tabindex="0" role="region" aria-label="表: 2.3 ビルドするSDKで見え方が変わる（ビルドに使うSDK・内側ディスプレイでの見え方）">
                     <table>
                         <thead>
                             <tr>
@@ -591,7 +596,7 @@ flowchart TD
                 <hr />
                 <h2 id="3-開発環境を整える">3. 開発環境を整える</h2>
                 <p class="lead">この章では、テストできる環境を用意します。</p>
-                <div class="scroll">
+                <div class="scroll" tabindex="0" role="region" aria-label="表: 3. 開発環境を整える（道具・できること）">
                     <table>
                         <thead>
                             <tr>
@@ -658,7 +663,7 @@ flowchart TD
                 <h2 id="4-step-1固定値と決めつけをなくす">4. STEP 1：固定値と決めつけをなくす</h2>
                 <p class="lead">この章では、崩れの原因になる書き方を直します。</p>
                 <h3 id="41-避ける書き方">4.1 避ける書き方</h3>
-                <div class="scroll">
+                <div class="scroll" tabindex="0" role="region" aria-label="表: 4.1 避ける書き方（避ける・理由・代わりに使う）">
                     <table>
                         <thead>
                             <tr>
@@ -701,14 +706,14 @@ flowchart TD
                     <figcaption>
                         <span>ターミナル</span><button type="button">コピー</button>
                     </figcaption>
-                    <pre><code><span class="c1"># 直す候補を洗い出す。ヒットしても全部が誤りではないため、1件ずつ目で確認する</span>
+                    <pre tabindex="0" role="region" aria-label="コード例 1: 4.1 避ける書き方"><code><span class="c1"># 直す候補を洗い出す。ヒットしても全部が誤りではないため、1件ずつ目で確認する</span>
 grep<span class="w"> </span>-rnE<span class="w"> </span><span class="s2">"UIScreen\.main|userInterfaceIdiom|interfaceOrientation"</span><span class="w"> </span>--include<span class="o">=</span><span class="s2">"*.swift"</span><span class="w"> </span>.
 </code></pre>
                 </figure>
                 <h3 id="42-修正例">4.2 修正例</h3>
                 <figure class="code">
                     <figcaption><span>Swift</span><button type="button">コピー</button></figcaption>
-                    <pre><code><span class="kd">import</span><span class="w"> </span><span class="nc">SwiftUI</span>
+                    <pre tabindex="0" role="region" aria-label="コード例 2: 4.2 修正例"><code><span class="kd">import</span><span class="w"> </span><span class="nc">SwiftUI</span>
 
 <span class="kd">struct</span><span class="w"> </span><span class="nc">BannerView</span><span class="p">:</span><span class="w"> </span><span class="n">View</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="kd">var</span><span class="w"> </span><span class="nv">body</span><span class="p">:</span><span class="w"> </span><span class="n">some</span><span class="w"> </span><span class="n">View</span><span class="w"> </span><span class="p">{</span>
@@ -750,7 +755,7 @@ flowchart TD
                 <h3 id="51-swiftui">5.1 SwiftUI</h3>
                 <figure class="code">
                     <figcaption><span>Swift</span><button type="button">コピー</button></figcaption>
-                    <pre><code><span class="kd">struct</span><span class="w"> </span><span class="nc">ProfileView</span><span class="p">:</span><span class="w"> </span><span class="n">View</span><span class="w"> </span><span class="p">{</span>
+                    <pre tabindex="0" role="region" aria-label="コード例 3: 5.1 SwiftUI"><code><span class="kd">struct</span><span class="w"> </span><span class="nc">ProfileView</span><span class="p">:</span><span class="w"> </span><span class="n">View</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="c1">// システムが渡す値を読む。値が変わると画面が自動で描き直される</span>
 <span class="w">    </span><span class="p">@</span><span class="n">Environment</span><span class="p">(</span><span class="err">\</span><span class="p">.</span><span class="n">horizontalSizeClass</span><span class="p">)</span><span class="w"> </span><span class="kd">private</span><span class="w"> </span><span class="kd">var</span><span class="w"> </span><span class="nv">sizeClass</span>
 <span class="w">    </span><span class="p">@</span><span class="n">State</span><span class="w"> </span><span class="kd">private</span><span class="w"> </span><span class="kd">var</span><span class="w"> </span><span class="nv">memo</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s">""</span>
@@ -777,7 +782,7 @@ flowchart TD
                 <p>計算を画面から切り離すと、第11章で単体テストできます。</p>
                 <figure class="code">
                     <figcaption><span>Swift</span><button type="button">コピー</button></figcaption>
-                    <pre><code><span class="c1">/// 使える幅から列数を決める</span>
+                    <pre tabindex="0" role="region" aria-label="コード例 4: 5.2 列数は幅から計算する"><code><span class="c1">/// 使える幅から列数を決める</span>
 <span class="kd">func</span><span class="w"> </span><span class="nf">columnCount</span><span class="p">(</span><span class="k">for</span><span class="w"> </span><span class="n">width</span><span class="p">:</span><span class="w"> </span><span class="n">CGFloat</span><span class="p">,</span><span class="w"> </span><span class="n">minItemWidth</span><span class="p">:</span><span class="w"> </span><span class="n">CGFloat</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="mi">160</span><span class="p">)</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="nb">Int</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="c1">// 最初のレイアウトで幅が0になることがあるため、最低1列を保証する</span>
 <span class="w">    </span><span class="c1">// 最小幅も確かめる。0以下や非数では、列数を計算できないため</span>
@@ -792,7 +797,7 @@ flowchart TD
                 <p>単純なグリッドなら、自分で計算せず次の書き方で足ります。</p>
                 <figure class="code">
                     <figcaption><span>Swift</span><button type="button">コピー</button></figcaption>
-                    <pre><code><span class="c1">// .adaptiveは「最小幅を守りながら、入るだけ並べる」指定</span>
+                    <pre tabindex="0" role="region" aria-label="コード例 5: 5.2 列数は幅から計算する"><code><span class="c1">// .adaptiveは「最小幅を守りながら、入るだけ並べる」指定</span>
 <span class="n">LazyVGrid</span><span class="p">(</span><span class="n">columns</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="n">GridItem</span><span class="p">(.</span><span class="n">adaptive</span><span class="p">(</span><span class="n">minimum</span><span class="p">:</span><span class="w"> </span><span class="mi">160</span><span class="p">))])</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="n">ForEach</span><span class="p">(</span><span class="mf">1.</span><span class="p">..</span><span class="mi">20</span><span class="p">,</span><span class="w"> </span><span class="n">id</span><span class="p">:</span><span class="w"> </span><span class="err">\</span><span class="p">.</span><span class="kc">self</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Text</span><span class="p">(</span><span class="s">"商品 </span><span class="si">\(</span><span class="nv">$0</span><span class="si">)</span><span class="s">"</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
 <span class="p">}</span>
@@ -801,7 +806,7 @@ flowchart TD
                 <h3 id="53-uikit">5.3 UIKit</h3>
                 <figure class="code">
                     <figcaption><span>Swift</span><button type="button">コピー</button></figcaption>
-                    <pre><code><span class="kr">final</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nc">ProfileViewController</span><span class="p">:</span><span class="w"> </span><span class="bp">UIViewController</span><span class="w"> </span><span class="p">{</span>
+                    <pre tabindex="0" role="region" aria-label="コード例 6: 5.3 UIKit"><code><span class="kr">final</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nc">ProfileViewController</span><span class="p">:</span><span class="w"> </span><span class="bp">UIViewController</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">let</span><span class="w"> </span><span class="nv">stack</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="bp">UIStackView</span><span class="p">()</span>
 
 <span class="w">    </span><span class="kr">override</span><span class="w"> </span><span class="kd">func</span><span class="w"> </span><span class="nf">viewDidLoad</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
@@ -843,7 +848,7 @@ flowchart TD
                 <h2 id="6-step-3標準コンテナを使う">6. STEP 3：標準コンテナを使う</h2>
                 <p class="lead">この章では、システムに任せて対応範囲を広げます。</p>
                 <p>標準の部品は、開閉や向きの変化にまとめて対応します <code>[S2]</code>。</p>
-                <div class="scroll">
+                <div class="scroll" tabindex="0" role="region" aria-label="表: 6. STEP 3：標準コンテナを使う（部品・自動で行うこと）">
                     <table>
                         <thead>
                             <tr>
@@ -872,7 +877,7 @@ flowchart TD
                 </div>
                 <figure class="code">
                     <figcaption><span>Swift</span><button type="button">コピー</button></figcaption>
-                    <pre><code><span class="kd">struct</span><span class="w"> </span><span class="nc">NotesView</span><span class="p">:</span><span class="w"> </span><span class="n">View</span><span class="w"> </span><span class="p">{</span>
+                    <pre tabindex="0" role="region" aria-label="コード例 7: 6. STEP 3：標準コンテナを使う"><code><span class="kd">struct</span><span class="w"> </span><span class="nc">NotesView</span><span class="p">:</span><span class="w"> </span><span class="n">View</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="c1">// 選択状態を画面の外側で持つ理由：開閉で列の構成が変わっても選択を残すため</span>
 <span class="w">    </span><span class="p">@</span><span class="n">State</span><span class="w"> </span><span class="kd">private</span><span class="w"> </span><span class="kd">var</span><span class="w"> </span><span class="nv">selected</span><span class="p">:</span><span class="w"> </span><span class="nb">Int</span><span class="p">?</span>
 
@@ -900,7 +905,7 @@ flowchart TD
                 </p>
                 <figure class="code">
                     <figcaption><span>Swift</span><button type="button">コピー</button></figcaption>
-                    <pre><code><span class="c1">// defaultTabBarPlacement は iOS 27.0以降のAPI。デプロイ対象がそれより古い場合は #available で分岐する</span>
+                    <pre tabindex="0" role="region" aria-label="コード例 8: 6. STEP 3：標準コンテナを使う"><code><span class="c1">// defaultTabBarPlacement は iOS 27.0以降のAPI。デプロイ対象がそれより古い場合は #available で分岐する</span>
 <span class="n">TabView</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="cm">/* タブの中身 */</span><span class="w"> </span><span class="p">}</span>
 <span class="w">    </span><span class="p">.</span><span class="n">tabViewStyle</span><span class="p">(.</span><span class="n">sidebarAdaptable</span><span class="p">)</span><span class="w"> </span><span class="c1">// 下の指定は、この形式のタブに対して働く</span>
 <span class="w">    </span><span class="p">.</span><span class="n">defaultTabBarPlacement</span><span class="p">(.</span><span class="n">sidebar</span><span class="p">)</span>
@@ -912,7 +917,7 @@ flowchart TD
                 </p>
                 <figure class="code">
                     <figcaption><span>Swift</span><button type="button">コピー</button></figcaption>
-                    <pre><code><span class="n">Button</span><span class="p">(</span><span class="s">"書き出す"</span><span class="p">,</span><span class="w"> </span><span class="n">systemImage</span><span class="p">:</span><span class="w"> </span><span class="s">"square.and.arrow.up"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">export</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+                    <pre tabindex="0" role="region" aria-label="コード例 9: 6. STEP 3：標準コンテナを使う"><code><span class="n">Button</span><span class="p">(</span><span class="s">"書き出す"</span><span class="p">,</span><span class="w"> </span><span class="n">systemImage</span><span class="p">:</span><span class="w"> </span><span class="s">"square.and.arrow.up"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">export</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
 </code></pre>
                 </figure>
                 <aside class="terms">
@@ -932,7 +937,7 @@ flowchart TD
                     >（＝カメラやバーに隠されない安全な領域）には、次の使い分けがあります
                     <code>[S2]</code>。
                 </p>
-                <div class="scroll">
+                <div class="scroll" tabindex="0" role="region" aria-label="表: 7.1 セーフエリア（要素・置き方）">
                     <table>
                         <thead>
                             <tr>
@@ -954,7 +959,7 @@ flowchart TD
                 </div>
                 <figure class="code">
                     <figcaption><span>Swift</span><button type="button">コピー</button></figcaption>
-                    <pre><code><span class="n">ZStack</span><span class="w"> </span><span class="p">{</span>
+                    <pre tabindex="0" role="region" aria-label="コード例 10: 7.1 セーフエリア"><code><span class="n">ZStack</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="n">Color</span><span class="p">.</span><span class="n">indigo</span><span class="p">.</span><span class="n">ignoresSafeArea</span><span class="p">()</span><span class="w">   </span><span class="c1">// 背景だけを端まで広げる</span>
 <span class="w">    </span><span class="n">Button</span><span class="p">(</span><span class="s">"開始"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">}</span><span class="w">               </span><span class="c1">// 操作部品は安全な領域に残る</span>
 <span class="w">        </span><span class="p">.</span><span class="n">buttonStyle</span><span class="p">(.</span><span class="n">borderedProminent</span><span class="p">)</span>
@@ -964,7 +969,7 @@ flowchart TD
                 <p>UIKitで手計算する場合は、左右を別々に扱います。</p>
                 <figure class="code">
                     <figcaption><span>Swift</span><button type="button">コピー</button></figcaption>
-                    <pre><code><span class="c1">// 誤り：左右の余白が同じという前提</span>
+                    <pre tabindex="0" role="region" aria-label="コード例 11: 7.1 セーフエリア"><code><span class="c1">// 誤り：左右の余白が同じという前提</span>
 <span class="kd">let</span><span class="w"> </span><span class="nv">wrong</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="n">view</span><span class="p">.</span><span class="n">bounds</span><span class="p">.</span><span class="n">width</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">view</span><span class="p">.</span><span class="n">safeAreaInsets</span><span class="p">.</span><span class="kr">left</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">2</span>
 <span class="c1">// 正しい：四辺の余白をそれぞれ反映する</span>
 <span class="kd">let</span><span class="w"> </span><span class="nv">correct</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="n">view</span><span class="p">.</span><span class="n">bounds</span><span class="p">.</span><span class="n">inset</span><span class="p">(</span><span class="n">by</span><span class="p">:</span><span class="w"> </span><span class="n">view</span><span class="p">.</span><span class="n">safeAreaInsets</span><span class="p">).</span><span class="n">width</span>
@@ -977,7 +982,7 @@ flowchart TD
                 </p>
                 <figure class="code">
                     <figcaption><span>Swift</span><button type="button">コピー</button></figcaption>
-                    <pre><code><span class="kd">struct</span><span class="w"> </span><span class="nc">PlayerScreen</span><span class="p">:</span><span class="w"> </span><span class="n">View</span><span class="w"> </span><span class="p">{</span>
+                    <pre tabindex="0" role="region" aria-label="コード例 12: 7.2 ArrangementView（iOS 27.1以降）"><code><span class="kd">struct</span><span class="w"> </span><span class="nc">PlayerScreen</span><span class="p">:</span><span class="w"> </span><span class="n">View</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="kd">var</span><span class="w"> </span><span class="nv">body</span><span class="p">:</span><span class="w"> </span><span class="n">some</span><span class="w"> </span><span class="n">View</span><span class="w"> </span><span class="p">{</span>
 <span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="cp">#available</span><span class="p">(</span><span class="cp">iOS</span><span class="w"> </span><span class="mf">27.1</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
 <span class="w">            </span><span class="n">ArrangementView</span><span class="w"> </span><span class="p">{</span>
@@ -1002,7 +1007,7 @@ flowchart TD
                     >（＝折り目やカメラがあり、避けたい場所）は、独自描画のときに調べます
                     <code>[S7]</code>。
                 </p>
-                <div class="scroll">
+                <div class="scroll" tabindex="0" role="region" aria-label="表: 7.3 予約領域（reserved region）（種類・例・対処）">
                     <table>
                         <thead>
                             <tr>
@@ -1027,7 +1032,7 @@ flowchart TD
                 </div>
                 <figure class="code">
                     <figcaption><span>Swift</span><button type="button">コピー</button></figcaption>
-                    <pre><code><span class="n">GeometryReader</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">proxy</span><span class="w"> </span><span class="k">in</span>
+                    <pre tabindex="0" role="region" aria-label="コード例 13: 7.3 予約領域（reserved region）"><code><span class="n">GeometryReader</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">proxy</span><span class="w"> </span><span class="k">in</span>
 <span class="w">    </span><span class="c1">// iOS 27.1以降のAPI。実際に使う場合は #available で囲む</span>
 <span class="w">    </span><span class="c1">// 無効な領域は避ける必要がないため、有効なものだけを使う</span>
 <span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="nv">folds</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="n">proxy</span><span class="p">.</span><span class="n">reservedRegions</span><span class="p">(</span><span class="n">kind</span><span class="p">:</span><span class="w"> </span><span class="p">.</span><span class="n">division</span><span class="p">).</span><span class="bp">filter</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nv">$0</span><span class="p">.</span><span class="n">isActive</span><span class="w"> </span><span class="p">}</span>
@@ -1073,7 +1078,7 @@ flowchart TD
                     AppleのHIG（＝Human Interface Guidelines、設計の指針）<code>[S1]</code>
                     と合わせて確認してください。下表は、Appleの開発者向け資料と著名開発者の解説に基づく要点です。
                 </p>
-                <div class="scroll">
+                <div class="scroll" tabindex="0" role="region" aria-label="表: 8. STEP 5：デザイン面の確認（観点・確認すること）">
                     <table>
                         <thead>
                             <tr>
@@ -1129,7 +1134,7 @@ flowchart TD
                     <li>「UIテスト」：実際に操作して確認します</li>
                     <li>「手動」「実機」：自動化しにくい感覚的な品質を確認します</li>
                 </ul>
-                <div class="scroll">
+                <div class="scroll" tabindex="0" role="region" aria-label="表: 9. テスト戦略（層・見つかる不具合・頻度の目安）">
                     <table>
                         <thead>
                             <tr>
@@ -1175,7 +1180,7 @@ flowchart TD
                     <code>[S7]</code>。
                 </p>
                 <h3 id="101-基本シナリオ">10.1 基本シナリオ</h3>
-                <div class="scroll">
+                <div class="scroll" tabindex="0" role="region" aria-label="表: 10.1 基本シナリオ（ID・操作・期待結果）">
                     <table>
                         <thead>
                             <tr>
@@ -1229,7 +1234,7 @@ flowchart TD
                     </table>
                 </div>
                 <h3 id="102-アクセシビリティ">10.2 アクセシビリティ</h3>
-                <div class="scroll">
+                <div class="scroll" tabindex="0" role="region" aria-label="表: 10.2 アクセシビリティ（項目・確認すること）">
                     <table>
                         <thead>
                             <tr>
@@ -1278,7 +1283,7 @@ flowchart TD
                 </p>
                 <figure class="code">
                     <figcaption><span>Swift</span><button type="button">コピー</button></figcaption>
-                    <pre><code><span class="kd">import</span><span class="w"> </span><span class="nc">Testing</span>
+                    <pre tabindex="0" role="region" aria-label="コード例 14: 11.1 単体テスト（Swift Testing）"><code><span class="kd">import</span><span class="w"> </span><span class="nc">Testing</span>
 <span class="p">@</span><span class="n">testable</span><span class="w"> </span><span class="kd">import</span><span class="w"> </span><span class="nc">MyApp</span><span class="w">   </span><span class="c1">// MyAppは自分のモジュール名に置き換える</span>
 
 <span class="p">@</span><span class="n">Test</span><span class="p">(</span><span class="s">"幅に応じた列数"</span><span class="p">,</span><span class="w"> </span><span class="n">arguments</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
@@ -1307,7 +1312,7 @@ flowchart TD
                 </p>
                 <figure class="code">
                     <figcaption><span>Swift</span><button type="button">コピー</button></figcaption>
-                    <pre><code><span class="kd">import</span><span class="w"> </span><span class="nc">XCTest</span>
+                    <pre tabindex="0" role="region" aria-label="コード例 15: 11.2 スナップショットテスト"><code><span class="kd">import</span><span class="w"> </span><span class="nc">XCTest</span>
 <span class="kd">import</span><span class="w"> </span><span class="nc">SwiftUI</span>
 <span class="kd">import</span><span class="w"> </span><span class="nc">SnapshotTesting</span>
 <span class="p">@</span><span class="n">testable</span><span class="w"> </span><span class="kd">import</span><span class="w"> </span><span class="nc">MyApp</span>
@@ -1368,7 +1373,7 @@ flowchart TD
                 </p>
                 <figure class="code">
                     <figcaption><span>Swift</span><button type="button">コピー</button></figcaption>
-                    <pre><code><span class="kd">import</span><span class="w"> </span><span class="nc">SwiftUI</span>
+                    <pre tabindex="0" role="region" aria-label="コード例 16: 11.3 UIテスト（開閉の自動化）"><code><span class="kd">import</span><span class="w"> </span><span class="nc">SwiftUI</span>
 
 <span class="c1">// 画面全体を包むルートビューに付ける（分割ビューの列の中では、開いていてもcompactになる）</span>
 <span class="c1">// 使い方（デプロイ対象が iOS 27.1 未満なら、#available で分岐しないとビルドできない）：</span>
@@ -1396,7 +1401,7 @@ flowchart TD
                 <p>テストでは、角度を変えるたびに画面の変化を待ってから本文を確認します。実機では、閉じた状態からプログラムで開く操作に対応していないため（<a href="https://www.ideaxecution.com/xcode-27-3-beta-aea-xcuihinge-ui-tests/" target="_blank" rel="noopener noreferrer">解説記事</a>）、このテストはシミュレータだけで実行し、実機ではスキップします。</p>
                 <figure class="code">
                     <figcaption><span>Swift</span><button type="button">コピー</button></figcaption>
-                    <pre><code><span class="kd">import</span><span class="w"> </span><span class="nc">XCTest</span>
+                    <pre tabindex="0" role="region" aria-label="コード例 17: 11.3 UIテスト（開閉の自動化）"><code><span class="kd">import</span><span class="w"> </span><span class="nc">XCTest</span>
 
 <span class="kr">final</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nc">DuoUITests</span><span class="p">:</span><span class="w"> </span><span class="n">XCTestCase</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="p">@</span><span class="n">MainActor</span>
@@ -1459,7 +1464,7 @@ flowchart TD
                 <h3 id="114-アクセシビリティ監査">11.4 アクセシビリティ監査</h3>
                 <figure class="code">
                     <figcaption><span>Swift</span><button type="button">コピー</button></figcaption>
-                    <pre><code><span class="p">@</span><span class="n">MainActor</span>
+                    <pre tabindex="0" role="region" aria-label="コード例 18: 11.4 アクセシビリティ監査"><code><span class="p">@</span><span class="n">MainActor</span>
 <span class="kd">func</span><span class="w"> </span><span class="nf">testAccessibility</span><span class="p">()</span><span class="w"> </span><span class="kr">throws</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="nv">app</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="n">XCUIApplication</span><span class="p">()</span>
 <span class="w">    </span><span class="n">app</span><span class="p">.</span><span class="n">launch</span><span class="p">()</span>
@@ -1479,7 +1484,7 @@ flowchart TD
                     <figcaption>
                         <span>ターミナル</span><button type="button">コピー</button>
                     </figcaption>
-                    <pre><code><span class="c1"># 通常のiPhone。端末名は xcrun simctl list devices で確認して合わせる</span>
+                    <pre tabindex="0" role="region" aria-label="コード例 19: 12.1 CIでの実行"><code><span class="c1"># 通常のiPhone。端末名は xcrun simctl list devices で確認して合わせる</span>
 xcodebuild<span class="w"> </span><span class="nb">test</span><span class="w"> </span>-scheme<span class="w"> </span>MyApp<span class="w"> </span>-destination<span class="w"> </span><span class="s1">'platform=iOS Simulator,name=iPhone 18 Pro'</span>
 
 <span class="c1"># 開閉テストを含むDuo</span>
@@ -1487,7 +1492,7 @@ xcodebuild<span class="w"> </span><span class="nb">test</span><span class="w"> <
 </code></pre>
                 </figure>
                 <h3 id="122-テストマトリクス">12.2 テストマトリクス</h3>
-                <div class="scroll">
+                <div class="scroll" tabindex="0" role="region" aria-label="表: 12.2 テストマトリクス（条件・標準iPhone・Duo閉・Duo半開き・Duo全開・iPad・リサイズ）">
                     <table>
                         <thead>
                             <tr>
@@ -1568,7 +1573,7 @@ xcodebuild<span class="w"> </span><span class="nb">test</span><span class="w"> <
                     <code>[S10]</code>。提出前にApp Store Connectの最新要件を確認してください。
                 </p>
                 <h3 id="124-よくある失敗">12.4 よくある失敗</h3>
-                <div class="scroll">
+                <div class="scroll" tabindex="0" role="region" aria-label="表: 12.4 よくある失敗（症状・主な原因・対処）">
                     <table>
                         <thead>
                             <tr>
@@ -1618,7 +1623,7 @@ xcodebuild<span class="w"> </span><span class="nb">test</span><span class="w"> <
                 <hr />
                 <h2 id="13-参考資料">13. 参考資料</h2>
                 <h3 id="一次情報apple">一次情報（Apple）</h3>
-                <div class="scroll">
+                <div class="scroll" tabindex="0" role="region" aria-label="表: 一次情報（Apple）（番号・資料・URL）">
                     <table>
                         <thead>
                             <tr>
@@ -1705,7 +1710,7 @@ xcodebuild<span class="w"> </span><span class="nb">test</span><span class="w"> <
                     の使い方は、次の解説S12も参考にしています。
                 </p>
                 <h3 id="著名な開発者プロジェクト">著名な開発者・プロジェクト</h3>
-                <div class="scroll">
+                <div class="scroll" tabindex="0" role="region" aria-label="表: 著名な開発者・プロジェクト（番号・著者・URL）">
                     <table>
                         <thead>
                             <tr>
@@ -1748,7 +1753,7 @@ xcodebuild<span class="w"> </span><span class="nb">test</span><span class="w"> <
                     </table>
                 </div>
                 <h3 id="補足資料第三者によるまとめ">補足資料（第三者によるまとめ）</h3>
-                <div class="scroll">
+                <div class="scroll" tabindex="0" role="region" aria-label="表: 補足資料（第三者によるまとめ）（番号・資料・URL）">
                     <table>
                         <thead>
                             <tr>
@@ -1795,7 +1800,7 @@ xcodebuild<span class="w"> </span><span class="nb">test</span><span class="w"> <
                     </table>
                 </div>
                 <h3 id="年末時点の追加資料">年末時点の追加資料</h3>
-                <div class="scroll">
+                <div class="scroll" tabindex="0" role="region" aria-label="表: 年末時点の追加資料（番号・資料・URL）">
                     <table>
                         <thead>
                             <tr>
