@@ -942,7 +942,7 @@
                 padding-top: 20px;
                 border-top: 1px solid var(--border);
                 font-size: 13px;
-                color: var(--text-faint);
+                color: var(--text-dim);
             }
 
             @media (max-width: 960px) {
@@ -6168,7 +6168,7 @@
                                 <tr class="odd">
                                     <td>ログアウト処理</td>
                                     <td>復元キーが残り、ログアウトしたのに復元される</td>
-                                    <td>C-01</td>
+                                    <td>C-01、C-07</td>
                                 </tr>
                                 <tr class="even">
                                     <td>サーバー検証</td>
@@ -9086,8 +9086,8 @@ adb<span class="w"> </span>shell<span class="w"> </span>bmgr<span class="w"> </s
                             <tbody>
                                 <tr class="odd">
                                     <td>C-01</td>
-                                    <td>ログアウトし、方針に応じた時点まで待ってから、バックアップして復元。<br>・即時失効の方針: サーバーログで <code>credId</code> の失効を確認した後<br>・猶予期間を設ける方針: 合意した猶予期間が終わった後</td>
-                                    <td>復元されない。この時点より前の復元は、仕様で許される場合があるため、不合格にしない（下の注意を参照）</td>
+                                    <td>(1) ログイン中にバックアップする（セッションは、6.2節の手順5と同様に、あらかじめ除外しておく）<br>(2) ログアウトし、方針に応じた時点まで待つ<br>・即時失効の方針: サーバーログで <code>credId</code> の失効を確認した後<br>・猶予期間を設ける方針: 合意した猶予期間が終わった後<br>(3) アプリを入れ直し、(1)のバックアップを復元して起動する（ログアウト後に取り直さない）</td>
+                                    <td>ログイン画面。ログアウト前の <code>credId</code> がサーバーに届き、拒否されたことを、サーバーログで確認する。届かなかった場合は、ログイン画面だけで合格とせず、端末ログの鍵の取得結果と、届かなかった理由を記録する。(2)の時点より前の復元は、仕様で許される場合があるため、不合格にしない（下の注意を参照）</td>
                                     <td><span class="prio prio-p0">P0</span></td>
                                     <td><span class="tag tag-official">公式</span></td>
                                 </tr>
@@ -9126,6 +9126,13 @@ adb<span class="w"> </span>shell<span class="w"> </span>bmgr<span class="w"> </s
                                     <td><span class="prio prio-p2">P2</span></td>
                                     <td><span class="tag tag-official">公式</span></td>
                                 </tr>
+                                <tr class="odd">
+                                    <td>C-07</td>
+                                    <td>ログアウトし、端末で復元キーの削除が失敗していないことをログで確認してから、バックアップして復元（クラウドの場合は、削除が反映されてから）</td>
+                                    <td>端末ログで鍵が取得されず（<code>NoCredentialException</code> など）、ログイン画面。サーバーが古い鍵を拒否することは確かめられないため、C-01の代わりにはしない</td>
+                                    <td><span class="prio prio-p0">P0</span></td>
+                                    <td><span class="tag tag-official">公式</span></td>
+                                </tr>
                             </tbody>
                         </table>
                     </div>
@@ -9155,6 +9162,12 @@ adb<span class="w"> </span>shell<span class="w"> </span>bmgr<span class="w"> </s
                             </p>
                             <p>
                                 削除がクラウドに反映される前のバックアップから復元すると、古い鍵が新端末に届きます。猶予期間中はサーバーがその鍵を受け入れるため、ログアウト後でもログイン済みになることがあります。ログアウトの直後から必ず防ぐ場合は、サーバー側で <code>credId</code> をすぐに無効にし、Tier 1（背景での復元）とTier 2のどちらでも拒否されることを確認してください（<span
+                                    class="tag tag-proposal"
+                                    >提案</span
+                                >）。
+                            </p>
+                            <p>
+                                C-01とC-07は、別の不具合を見つけるためのケースです。ログアウト後のバックアップには復元キーが入らないため、サーバー側の失効が壊れていても、C-07は合格します。サーバー側の失効は、復元キーが入ったログアウト前のバックアップを使うC-01で確認します。クラウドのバックアップでは、待つ間に鍵の削除が反映され、古い鍵がサーバーに届かないことがあります（<span
                                     class="tag tag-proposal"
                                     >提案</span
                                 >）。
