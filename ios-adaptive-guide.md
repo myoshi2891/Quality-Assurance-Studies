@@ -1,6 +1,6 @@
 # iOSアダプティブ対応とテスト 初学者向け完全ガイド（iPhone Duo対応）
 
-(最終更新日: 2026-12-31)
+(最終更新日: 2027-01-02)
 
 > 情報基準日：2026年12月26日
 > 対象読者：SwiftUIやUIKitを学び始めたエンジニア、QAエンジニア
@@ -318,7 +318,9 @@ struct NotesView: View {
 内側画面でタブをサイドバーにしたい場合は、次の指定を使います `[S2]`。
 
 ```swift
+// defaultTabBarPlacement は iOS 27.0以降のAPI。デプロイ対象がそれより古い場合は #available で分岐する
 TabView { /* タブの中身 */ }
+    .tabViewStyle(.sidebarAdaptable) // 下の指定は、この形式のタブに対して働く
     .defaultTabBarPlacement(.sidebar)
 ```
 
@@ -595,7 +597,8 @@ Xcode 27.3で `XCUIHinge` が追加され、UIテストからヒンジ角度を�
 import SwiftUI
 
 // 画面全体を包むルートビューに付ける（分割ビューの列の中に置くと、開いていてもcompactになり閉じた状態と区別できない）
-// 使い方：NotesView().background { FoldStateMarker() }
+// 使い方（デプロイ対象が iOS 27.1 未満なら、#available で分岐しないとビルドできない）：
+// if #available(iOS 27.1, *) { NotesView().background { FoldStateMarker() } } else { NotesView() }
 @available(iOS 27.1, *)
 struct FoldStateMarker: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -616,7 +619,7 @@ struct FoldStateMarker: View {
 }
 ```
 
-テストでは、角度を変えるたびに画面の変化を待ってから本文を確認します。
+テストでは、角度を変えるたびに画面の変化を待ってから本文を確認します。実機では、閉じた状態からプログラムで開く操作に対応していないため（[解説記事](https://www.ideaxecution.com/xcode-27-3-beta-aea-xcuihinge-ui-tests/)）、このテストはシミュレータだけで実行し、実機ではスキップします。
 
 ```swift
 import XCTest
@@ -624,11 +627,17 @@ import XCTest
 final class DuoUITests: XCTestCase {
     @MainActor
     func testSelectionSurvivesUnfolding() throws {
+        // 実機では閉じた状態からプログラムで開けないため、角度を変える前にスキップする
+        #if !targetEnvironment(simulator)
+        try XCTSkipIf(true, "ヒンジの操作はシミュレータだけで確認する")
+        #endif
         // ヒンジがない端末ではnilになるため、失敗ではなくスキップにする
         guard let hinge = XCUIDevice.shared.hinge else {
             throw XCTSkip("ヒンジのない端末のため対象外")
         }
         continueAfterFailure = false          // 切り替わらないまま後の確認へ進まない
+        // 途中で失敗しても、後のテストに影響しないよう閉じた状態へ戻す
+        addTeardownBlock { @MainActor in XCUIDevice.shared.hinge?.angle = 0 }
         hinge.angle = 0                       // 開始状態をそろえる（閉じる）
 
         let app = XCUIApplication()
@@ -662,8 +671,6 @@ final class DuoUITests: XCTestCase {
         XCTAssertTrue(foldState.wait(for: \.label, toEqual: "folded", timeout: 15), "半開きにならない")
         XCTAssertTrue(detail.label.contains("3"))
         XCTAssertTrue(detail.isHittable, "半開きで本文が隠れている")
-
-        hinge.angle = 0                       // 後のテストに影響しないよう戻す
     }
 }
 ```

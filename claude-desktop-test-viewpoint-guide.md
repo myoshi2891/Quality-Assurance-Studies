@@ -1,5 +1,7 @@
 # Claude デスクトップ版 × Google Drive × GitHub で作る「テスト観点」実践ガイド
 
+(最終更新日: 2027-01-02)
+
 > **対象**: テスト観点づくりがはじめての QA・開発者
 > **扱う案件**: 新規開発、追加改修、保守対応
 > **情報の基準日**: 2026年12月29日
@@ -154,7 +156,7 @@ Claude は、整理された資料ほど正確に使えます。
 
 1. Git をインストールします。
 2. GitHub CLI(`gh`)をインストールして認証します。
-3. 対象リポジトリをローカルにクローンします。
+3. 対象リポジトリをローカルにクローンし、調べる変更が入ったブランチに切り替えます。クローンした直後は既定のブランチのままなので、切り替えないと、影響分析(Step 5)の差分が空になります。PR も変更のブランチもまだなく、要件から観点を作る段階なら、マージ先にするブランチのままで構いません。
 4. デスクトップ版の Code タブを開き、そのフォルダを選びます。
 5. 権限モードを **Plan** にします。
 6. **+** メニューから Google Drive コネクタを追加すると、同じセッションで仕様書とコードを扱えます。
@@ -167,8 +169,22 @@ gh auth status
 gh repo clone your-org/your-repo
 cd your-repo
 
-# 最新の状態を取得する
-git fetch origin
+# 切り替える前に、PR の作成者、フォークからの PR かどうか、変更されたファイルを確認する
+gh pr view https://github.com/your-org/your-repo/pull/123 --json author,isCrossRepository
+gh pr diff https://github.com/your-org/your-repo/pull/123 --name-only
+```
+
+**切り替える前に、PR の中身を確認してください。** PR は、`.claude/`(フックや許可ルール)、`.mcp.json`(MCPサーバー)、`CLAUDE.md`(Claudeへの指示)も変更できます。切り替えたフォルダを Code タブで開いて信頼すると、その設定が使われ、手元のPCでコマンドが実行されるおそれがあります。テストやビルドを実行すると、PR のコードも動きます。
+
+- これらのファイルが変更されていたら、差分を読み、問題がないと分かるまで切り替えません。
+- 作成者を信頼できない PR(特に、知らない人のフォークからの PR)は、手元で開かず、読み取り専用の GitHub MCP サーバー(3.7)か、認証情報のない隔離環境で調べます。
+
+```bash
+# 調べる変更が入った PR に切り替える。PR のページの URL をそのまま渡す
+# （番号だけを渡すと、手元のクローンの設定によっては、フォーク側の PRを探してしまう）
+# PR がまだない場合は、git switch で変更のブランチに切り替える
+# 変更のブランチもまだない場合は、次のコマンドを実行せず、マージ先にするブランチ（main など）のままにする
+gh pr checkout https://github.com/your-org/your-repo/pull/123
 ```
 
 ### 3.6 権限を絞る
@@ -331,38 +347,67 @@ Google Drive とリポジトリから、この案件の情報源を集めてく�
 
 ### Step 5. 影響範囲を分析する
 
-改修と保守で特に重要です。Code タブを Plan モードにして進めます。PR のマージ先ブランチ（`main` や `develop` など）は案件によって異なるため、先に PR の実際のターゲットブランチを確認して `git fetch` します。`origin/<ターゲットブランチ>...HEAD` はコミット済みの変更だけを対象とするため、未コミットの変更（ステージ済み・未ステージ・未追跡ファイル）もあわせて確認するか、`git status` で作業ツリーがきれいな状態であることを確認してから分析します。
+改修と保守で特に重要です。Code タブを Plan モードにして進めます。変更のマージ先ブランチ（`main` や `develop` など）は案件によって異なるため、先に実際のマージ先(リポジトリとブランチ)を確認して `git fetch` します。PR がある場合は PR から取得し、まだない場合は直接指定します。非公開リポジトリの `git fetch` で認証に失敗する場合は、`gh auth setup-git` を実行してからやり直します。`$BASE...HEAD` はコミット済みの変更だけを対象とするため、未コミットの変更（ステージ済み・未ステージ・未追跡ファイル）もあわせて確認するか、`git status` で作業ツリーがきれいな状態であることを確認してから分析します。
+
+マージ先の指定は、PR の有無に合わせて次の**どちらか一方**を実行します。
+
+PR がある場合:
 
 ```bash
-# PR の実際のターゲットブランチを確認して取得する（123 は対象の PR 番号に置き換える）
-TARGET_BRANCH=$(gh pr view 123 --json baseRefName -q .baseRefName)
-git fetch origin "$TARGET_BRANCH"
+# PR のページの URL に置き換える（番号だけでは、フォーク側を探すことがある）
+PR_URL=https://github.com/your-org/your-repo/pull/123
+TARGET_REPO=${PR_URL%/pull/*}
+# 取得に失敗した場合は空にする。前に使った値が残ったまま比較しないため
+TARGET_BRANCH=$(gh pr view "$PR_URL" --json baseRefName -q .baseRefName) || TARGET_BRANCH=""
+```
+
+PR がまだない場合:
+
+```bash
+# PR がないので URL は空にし、マージ先のリポジトリとブランチを直接指定する
+PR_URL=""
+TARGET_REPO=https://github.com/your-org/your-repo
+TARGET_BRANCH=main
+```
+
+続けて、次を実行します。「マージ先を取得できていません」と表示されたら、指定をやり直してください。
+
+```bash
+# 前の値が残らないように、比較の基準を空にしてから取得する
+BASE=""
+# フォークからの PR では、origin がマージ先とは限らない。マージ先のリポジトリから直接取得する
+# ブランチ名だけを渡すと、同じ名前のタグがある場合にタグを取得してしまうため、refs/heads/ を付けてブランチに限定する
+# ブランチ名が空なら取得しない（BASE は空のままになり、下の確認で止まる）
+[ -n "$TARGET_BRANCH" ] && git fetch "$TARGET_REPO" "refs/heads/$TARGET_BRANCH" && BASE=$(git rev-parse FETCH_HEAD)
+# BASE が空のまま比較すると、エラーにならず差分なしに見える。以降は空なら止まる書き方にする
+# 表示された値は、下の依頼文にも使う
+echo "${BASE:?マージ先を取得できていません}"
 
 # 未コミットの変更や未追跡ファイルの有無を確認
 git status --short
 
 # コミット済みの変更ファイルの一覧と規模
-git diff --stat "origin/$TARGET_BRANCH...HEAD"
+git diff --stat "${BASE:?}...HEAD"
 
 # コミット済みの変更内容
-git diff "origin/$TARGET_BRANCH...HEAD"
+git diff "${BASE:?}...HEAD"
 
 # 未コミットの変更内容（ステージ済み・未ステージ）
 git diff --cached
 git diff
 
 # 変更の意図
-git log --oneline "origin/$TARGET_BRANCH..HEAD"
+git log --oneline "${BASE:?}..HEAD"
 
 # 変更した関数の呼び出し元
 git grep -n "calculateOrderTotal"
 
-# PR の説明とコメント
-gh pr view 123 --json title,body,files,comments
+# PR の説明とコメント（PR がない場合は実行されない）
+[ -n "$PR_URL" ] && gh pr view "$PR_URL" --json title,body,files,comments
 ```
 
 ```markdown
-PR のターゲットブランチ（例: origin/<TARGET_BRANCH>）との差分、および未コミットの変更(ステージ済み・未ステージ・未追跡ファイル)を分析し、影響範囲を調べてください。コードは変更しないでください。
+マージ先（コミット <BASE の値>）との差分、および未コミットの変更(ステージ済み・未ステージ・未追跡ファイル)を分析し、影響範囲を調べてください。コードは変更しないでください。
 
 次の表にしてください。
 | 変更箇所 | 直接の影響 | 呼び出し元 | 共有データ | 既存テスト | テストがない箇所 |
@@ -813,37 +858,37 @@ Bash のルールはコマンドの書き方で判定するため、`/usr/bin/cu
 
 | 内容 | URL |
 |---|---|
-| Code タブのリファレンス | https://code.claude.com/docs/en/desktop |
-| Claude Code ベストプラクティス | https://code.claude.com/docs/en/best-practices |
-| GitHub 連携 | https://support.claude.com/en/articles/10167454-use-the-github-integration |
-| Google Drive コネクタ | https://claude.com/docs/connectors/google/drive |
-| コネクタの使い方 | https://support.claude.com/en/articles/10166901-using-connectors |
-| Google Docs、Sheets、Slides 対応の発表 | https://claude.com/ja/blog/claude-now-works-in-google-docs-sheets-and-slides |
-| Skill の使い方 | https://claude.com/docs/skills/how-to |
+| Code タブのリファレンス | <https://code.claude.com/docs/en/desktop> |
+| Claude Code ベストプラクティス | <https://code.claude.com/docs/en/best-practices> |
+| GitHub 連携 | <https://support.claude.com/en/articles/10167454-use-the-github-integration> |
+| Google Drive コネクタ | <https://claude.com/docs/connectors/google/drive> |
+| コネクタの使い方 | <https://support.claude.com/en/articles/10166901-using-connectors> |
+| Google Docs、Sheets、Slides 対応の発表 | <https://claude.com/ja/blog/claude-now-works-in-google-docs-sheets-and-slides> |
+| Skill の使い方 | <https://claude.com/docs/skills/how-to> |
 
 ### GitHub 公式
 
 | 内容 | URL |
 |---|---|
-| GitHub MCP サーバーの設定 | https://raw.githubusercontent.com/github/github-mcp-server/main/docs/server-configuration.md |
+| GitHub MCP サーバーの設定 | <https://raw.githubusercontent.com/github/github-mcp-server/main/docs/server-configuration.md> |
 
 ### 開発者・テスト専門家
 
 | 内容 | URL |
 |---|---|
-| Simon Willison: First run the tests | https://simonwillison.net/guides/agentic-engineering-patterns/first-run-the-tests |
-| Simon Willison: Red/green TDD | https://simonwillison.net/guides/agentic-engineering-patterns/red-green-tdd/ |
-| Simon Willison: Agentic manual testing | https://simonwillison.net/guides/agentic-engineering-patterns/agentic-manual-testing/ |
-| Simon Willison: The lethal trifecta | https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/ |
-| Birgitta Böckeler: Harness engineering | https://www.martinfowler.com/articles/exploring-gen-ai/harness-engineering.html |
-| Birgitta Böckeler: TDD inside the agent loop | https://martinfowler.com/articles/exploring-gen-ai/tdd-in-the-agent-loop.html |
-| Kent Beck: Augmented Coding | https://kentbeck.com/summaries/augmented-coding-beyond-the-vibes/ |
-| Heuristic Test Strategy Model | https://developsense.com/htsm |
-| Test Heuristics Cheat Sheet | https://www.ministryoftesting.com/articles/test-heuristics-cheat-sheet |
+| Simon Willison: First run the tests | <https://simonwillison.net/guides/agentic-engineering-patterns/first-run-the-tests> |
+| Simon Willison: Red/green TDD | <https://simonwillison.net/guides/agentic-engineering-patterns/red-green-tdd/> |
+| Simon Willison: Agentic manual testing | <https://simonwillison.net/guides/agentic-engineering-patterns/agentic-manual-testing/> |
+| Simon Willison: The lethal trifecta | <https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/> |
+| Birgitta Böckeler: Harness engineering | <https://www.martinfowler.com/articles/exploring-gen-ai/harness-engineering.html> |
+| Birgitta Böckeler: TDD inside the agent loop | <https://martinfowler.com/articles/exploring-gen-ai/tdd-in-the-agent-loop.html> |
+| Kent Beck: Augmented Coding | <https://kentbeck.com/summaries/augmented-coding-beyond-the-vibes/> |
+| Heuristic Test Strategy Model | <https://developsense.com/htsm> |
+| Test Heuristics Cheat Sheet | <https://www.ministryoftesting.com/articles/test-heuristics-cheat-sheet> |
 
 ### 標準・シラバス
 
 | 内容 | URL |
 |---|---|
-| ISTQB CTFL シラバス v4.0.1 | https://www.istqb.org/wp-content/uploads/2024/11/ISTQB_CTFL_Syllabus_v4.0.1.pdf |
-| ISO/IEC 25010:2023 | https://www.iso.org/standard/78176.html |
+| ISTQB CTFL シラバス v4.0.1 | <https://www.istqb.org/wp-content/uploads/2024/11/ISTQB_CTFL_Syllabus_v4.0.1.pdf> |
+| ISO/IEC 25010:2023 | <https://www.iso.org/standard/78176.html> |

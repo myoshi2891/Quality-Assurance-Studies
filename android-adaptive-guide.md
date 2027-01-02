@@ -236,6 +236,8 @@ dependencies {
     implementation("androidx.compose.material3.adaptive:adaptive-navigation:1.3.0")
     // 下部ナビとレールを自動で切り替えるため
     implementation("androidx.compose.material3:material3-adaptive-navigation-suite:1.5.0")
+    // Icons.Default.Home を使うため。Material 3 はこの部品を自動では追加しない
+    implementation("androidx.compose.material:material-icons-core:1.7.8")
 }
 ```
 
@@ -341,7 +343,14 @@ fun MailScreen(mails: List<Mail>) {
                 val mailId = navigator.currentDestination?.contentKey
                 val mail = mails.firstOrNull { it.id == mailId }
                 // 2ペインでは未選択でも詳細側が見えるので、空表示を用意する。削除されたメールでも使う
-                Text(mail?.body ?: "項目を選んでください")
+                // key で囲み、別のメールを選んだら先頭から表示する。前のメールのスクロール位置を引き継がないため
+                key(mailId) {
+                    Text(
+                        text = mail?.body ?: "項目を選んでください",
+                        // 長い本文でも最後まで読めるようにする
+                        modifier = Modifier.verticalScroll(rememberScrollState())
+                    )
+                }
             }
         }
     )

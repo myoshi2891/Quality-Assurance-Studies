@@ -1,6 +1,6 @@
 # iOSアダプティブ対応とテスト 実践ガイド（中級〜上級者向け）
 
-(最終更新日: 2026-12-31)
+(最終更新日: 2027-01-02)
 
 > 情報の基準日: **2026年12月27日**
 > 対象: SwiftUIまたはUIKitでの開発経験があるエンジニアとQAエンジニア
@@ -92,7 +92,7 @@ SDK（＝アプリを作るための部品一式）の版によって、Duoで�
 
 | 項目 | 内容 | 根拠 |
 |---|---|---|
-| UIScene | 最新SDKでビルドするUIKitアプリは必須。未対応だと起動しない | [S4] |
+| UIScene | iOS 27以降のSDKでビルドしたUIKitアプリを、iOS 27以降で動かすときに必須。未対応だと起動に失敗する。iOS 26以前では起動できるため、iOS 26での起動テストでは確認にならない | [S4] |
 | `UIRequiresFullScreen` | iOS 27 SDKではリサイズを拒否できない。非推奨 | [S5] |
 | 起動画面 | iOS 27以降、App Store提出に必須 | [S5] [S6] |
 | Duo用スクリーンショット | iOS 27.1 SDK以降のアプリは2027年4月から必須 | [S9] |
@@ -186,6 +186,8 @@ struct LibraryView: View {
         NavigationSplitView {
             List(books, selection: $selection) { book in
                 Text(book.title)
+                    // UIテスト（8-3）が題名に頼らずに行を探せるよう、IDから作った識別子を付ける
+                    .accessibilityIdentifier("book.\(book.id)")
             }
         } detail: {
             // 端末種別ではなく「何が選択されているか」だけで描画する。
@@ -232,12 +234,20 @@ struct EditorView: View {
                     // VoiceOverの読み上げとオーバーフロー表示で使われるため
                     Button("閉じる", systemImage: "xmark") { dismiss() }
                 }
-                ToolbarItem(placement: .topBarPinnedTrailing) {
+                ToolbarItem(placement: exportPlacement) {
                     Button("書き出す", systemImage: "square.and.arrow.up") {
                         export()
                     }
                 }
             }
+    }
+
+    // topBarPinnedTrailing は iOS 27.0以降のAPI。それより前のOSでは、主要操作の位置で代用する
+    private var exportPlacement: ToolbarItemPlacement {
+        if #available(iOS 27.0, *) {
+            return .topBarPinnedTrailing
+        }
+        return .primaryAction
     }
 
     private func export() { /* 書き出し処理 */ }
@@ -282,10 +292,12 @@ import CoreGraphics
 enum Displacement {
     /// 小数の計算誤差として許す量。「収まるか」「重なるか」の判定と、候補作りで同じ値を使う
     private static let tolerance: CGFloat = 0.01
+    /// 許容量ちょうどの位置を、2進数の丸めで落とさないために足すごく小さな値。許容量そのものは広げない
+    private static let rounding: CGFloat = 1e-9
 
     /// frame が bounds に収まるかを返す。端に揃えた位置を、小数の計算誤差で「画面外」と判定しないよう、わずかに縮めて比べる
     static func fits(_ frame: CGRect, in bounds: CGRect) -> Bool {
-        bounds.contains(frame.insetBy(dx: tolerance, dy: tolerance))
+        bounds.contains(frame.insetBy(dx: tolerance + rounding, dy: tolerance + rounding))
     }
 
     /// 1つの向きの移動量の候補を作る。0 は「その向きには動かさない」を表す。
@@ -293,7 +305,7 @@ enum Displacement {
     /// この位置を見落とさないよう、差が許容量の2倍（両側の分）以内の2つの端については、中間も加える
     private static func candidates(aligningTo edges: [CGFloat]) -> [CGFloat] {
         let midpoints = edges.flatMap { a in
-            edges.filter { $0 > a && $0 - a <= tolerance * 2 }.map { (a + $0) / 2 }
+            edges.filter { $0 > a && $0 - a <= (tolerance + rounding) * 2 }.map { (a + $0) / 2 }
         }
         return [0] + edges + midpoints
     }
@@ -325,7 +337,7 @@ enum Displacement {
             .filter { shift in
                 let moved = frame.offsetBy(dx: shift.width, dy: shift.height)
                 // 領域の端に接するだけの位置を、小数の計算誤差で重なりと判定しないよう、わずかに縮める
-                let inner = moved.insetBy(dx: tolerance, dy: tolerance)
+                let inner = moved.insetBy(dx: tolerance + rounding, dy: tolerance + rounding)
                 return fits(moved, in: bounds) && !regions.contains { inner.intersects($0) }
             }
             // 移動距離が最小の候補を選ぶ。大きく動く操作部品は見失われやすいため
@@ -687,6 +699,16 @@ struct DisplacementTests {
         #expect(shift != nil)
     }
 
+    @Test("隙間の不足が許容量の上限ちょうどでも、丸め誤差で見落とさない", arguments: [100.0, 107.3, 400.0, 633.3])
+    func toleratedGapAtLimit(gapStart: Double) {
+        // 隙間はボタンの幅より0.02だけ狭い。中間に置くと、両側とも許容量の0.01ちょうどになる
+        let gapEnd = gapStart + 59.98
+        let left = CGRect(x: 0, y: 0, width: gapStart, height: 600)
+        let right = CGRect(x: gapEnd, y: 0, width: 900 - gapEnd, height: 600)
+        let button = CGRect(x: gapStart - 20, y: 500, width: 60, height: 44)
+        #expect(Displacement.offset(for: button, avoiding: [left, right], in: bounds) != nil)
+    }
+
     @Test("避けられる場所がなければ nil を返す")
     func noRoom() {
         // 上下左右のどこにもボタンが入らない大きさにする
@@ -744,7 +766,7 @@ Xcode 27.3で、ヒンジ角度を設定できる`XCUIHinge`が追加されま�
 | `XCUIDevice.shared.hinge` | ヒンジがない端末では`nil` |
 | `angle` | 単位はラジアン。取得と設定が可能 |
 | 画面切り替え | 角度の設定で表示画面が切り替わることがある |
-| 実機の制約 | 閉じた状態からプログラムで開く操作は未対応で、テストが失敗する |
+| 実機の制約 | 閉じた状態からプログラムで開く操作は未対応で、テストが失敗する。そのため、8-3と8-4のテストはシミュレータだけで実行し、実機ではスキップする |
 
 次のコードの「0が閉、πが全開、π/2が半開き」という対応は、**公式に値の定義を確認できていない仮定**です。手元の環境で確かめてください。
 
@@ -795,6 +817,10 @@ import XCTest
 final class DuoPoseUITests: XCTestCase {
     @MainActor
     func test_T01_T02_開閉しても詳細と入力が残る() throws {
+        // 実機では、閉じた状態からプログラムで開けず失敗するため、角度を変える前にスキップする
+        #if !targetEnvironment(simulator)
+        try XCTSkipIf(true, "ヒンジの操作はシミュレータだけで確認する")
+        #endif
         // Duo以外の実行先では失敗ではなくスキップにする。
         // 同じテストターゲットを全端末で使えるようにするため
         guard let hinge = XCUIDevice.shared.hinge else {
@@ -813,6 +839,7 @@ final class DuoPoseUITests: XCTestCase {
         // 外側画面へ切り替わるのを待つ。待たないと、内側画面のまま操作を始め、
         // その幅を閉じた状態の幅（closedWidth）として記録してしまう
         XCTAssertTrue(foldState.wait(for: \.label, toEqual: "closed", timeout: 15), "閉じた状態にならない")
+        // 一覧の行（3-1）に付けた識別子で探す。固定データには、idが1の本を必ず入れておく
         let row = app.staticTexts["book.1"]
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         // 開閉後に同じ本かを照合できるよう、一覧で選んだ題名を控える
@@ -866,6 +893,22 @@ final class DuoPoseUITests: XCTestCase {
         shot.name = "half-open"
         shot.lifetime = .keepAlways
         add(shot)
+
+        // T02: 全開で入力してから閉じる。閉じた状態で入れた文字だけでは、
+        // 全開での入力が閉じたときに消えても気付けない
+        hinge.angle = .pi
+        XCTAssertTrue(foldState.wait(for: \.label, toEqual: "open", timeout: 15), "全開に戻らない")
+        // 入力する前に、開き直しても元の文字が残っていることを確かめる。入力後の値だけでは、ここで消えても気付けない
+        XCTAssertEqual(field.value as? String, "draft", "開き直すと入力が失われた")
+        field.tap()
+        field.typeText("2")
+        // カーソルの位置によって文字の入る場所が変わるため、決めた文字列ではなく、入力後の値を控えて比べる
+        let openDraft = try XCTUnwrap(field.value as? String)
+        XCTAssertNotEqual(openDraft, "draft", "全開での入力が反映されていない")
+        hinge.angle = 0
+        XCTAssertTrue(foldState.wait(for: \.label, toEqual: "closed", timeout: 15), "閉じた状態に戻らない")
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertEqual(field.value as? String, openDraft)
     }
 }
 ```
@@ -885,6 +928,10 @@ import XCTest
 final class DuoAuditUITests: XCTestCase {
     @MainActor
     func test_各ポーズの監査() throws {
+        // 実機では、閉じた状態からプログラムで開けず失敗するため、角度を変える前にスキップする
+        #if !targetEnvironment(simulator)
+        try XCTSkipIf(true, "ヒンジの操作はシミュレータだけで確認する")
+        #endif
         guard let hinge = XCUIDevice.shared.hinge else {
             throw XCTSkip("ヒンジのない端末")
         }
@@ -988,9 +1035,12 @@ flowchart TD
 - L1とL2は短時間で終わるため、先に置きます。
 - Duoの起動は時間がかかるため、専用ジョブに分けます。
 - 結果の保存は、失敗した場合にも必ず実行します。
-- **公開リポジトリの self-hosted ランナーでは、フォークからのプルリクエストのコードを実行してはいけません。** `on: pull_request` は PR 側のブランチにあるワークフロー定義を実行するため、フォーク PR は YAML 自体を編集して `if` 条件を削除できます。したがって、**ワークフロー内の `if` 条件だけでは self-hosted ランナーをフォーク PR のコードから保護できません。** ランナーへのアクセス制御は、GitHub Rulesets の必須ワークフロー、デフォルトブランチ側の信頼されたワークフロー、または認証情報・他ジョブ・社内ネットワークから隔離されたエフェメラル（使い捨て）ランナーなど、フォーク PR から改変できない仕組みで制限してください。下の `unit-snapshot` の `if` 条件は、それらの仕組みと併用する補助的な絞り込みです（`duo-ui` は `needs: unit-snapshot` によりこの条件を引き継ぐため、依存関係を変更する場合に限り `duo-ui` にも同じ `if` 条件を付けてください）。
+- **公開リポジトリでは、まず GitHub ホストランナーを使ってください。self-hosted ランナーを使うなら、非公開リポジトリに限るのが基本です。** GitHub 公式も、self-hosted ランナーを公開リポジトリで使うことはほぼ避けるべきだとしています（[公式の説明](https://docs.github.com/en/actions/reference/security/secure-use)）。誰でもフォークからプルリクエストを送り、ランナーの上で任意のコードを実行できるおそれがあるためです。下の例は、非公開リポジトリで使う前提です。
+- **ワークフロー内の `if` 条件だけでは、self-hosted ランナーをフォーク PR のコードから保護できません。** `on: pull_request` は PR 側のブランチにあるワークフロー定義を実行するため、フォーク PR は YAML 自体を編集して `if` 条件を削除できます。下の `unit-snapshot` の `if` 条件は、補助的な絞り込みです（`duo-ui` は `needs: unit-snapshot` によりこの条件を引き継ぐため、依存関係を変更する場合に限り `duo-ui` にも同じ `if` 条件を付けてください）。
+- **公開リポジトリで self-hosted ランナーがどうしても必要な場合は、ランナーグループで利用元を制限してください。** 専用のランナーグループを作り、対象のリポジトリだけに許可します。さらに「Workflow access」を「Selected workflows」にして、信頼できる ref に固定したワークフロー（例: `your-org/ci/.github/workflows/duo-tests.yml@<コミットの完全な SHA>`）だけを許可します（[公式の手順](https://docs.github.com/en/enterprise-cloud@latest/actions/how-tos/manage-runners/self-hosted-runners/manage-access)）。このグループを使えるのは、選んだワークフローに直接定義されたジョブだけです。そのため、self-hosted ランナーを使うジョブは、固定した再利用可能ワークフローへ移し、PR 側の YAML からは呼び出すだけにします。フォーク PR を除く `if` 条件も、PR から改変できない、呼び出される側に置きます。ランナーグループは組織の機能で、GitHub Free の組織でも、self-hosted ランナー用のグループを追加で作れます（[GitHub の発表](https://github.blog/changelog/2024-10-17-actions-runner-groups-now-available-for-organizations-on-free-plan)）。公開リポジトリからの利用は既定で無効なので、対象のリポジトリに限って許可します。ワークフロー単位の制限は Enterprise Cloud 版の文書で確認したもので、必要なプランは明記されていません。自分の組織の設定画面で使えるかを先に確かめ、使えなければ、公開リポジトリでは self-hosted ランナーを使わないでください。
+- **次の2つは、ランナーへのアクセス制御の代わりになりません。** エフェメラル（使い捨て）ランナーによる隔離は、悪意のあるコードが実行された後の被害を小さくする手段で、実行そのものは防ぎません。GitHub Rulesets の必須ワークフローは、条件を満たさない PR のマージを止めるゲートで、どのワークフローがランナーを使えるかは制限しません。
 - また、スキップされたジョブは GitHub の必須チェック上で合格扱いになるため、`unit-snapshot` と `duo-ui` の両方を `needs` に持ち `if: always()` で必ず実行されるゲートジョブ（`adaptive-tests-gate`）を設け、**両方とも `success` のときだけ成功**させます。ブランチ保護やルールセットでは、このゲートジョブだけを必須チェックに設定し、このゲート自体もフォーク PR から改変できない場所（GitHub Rulesets の必須ワークフローやデフォルトブランチ側の信頼されたワークフローなど）に定義してください。
-- **フォーク PR では、`adaptive-tests-gate` は設計どおり失敗します。** `if` 条件で `unit-snapshot` がスキップされ、それを `needs` に持つ `duo-ui` もスキップされるため、両方の `success` を求めるゲートは失敗します。設定の誤りではなく、検証していない変更をマージさせないための動作です。フォーク PR の変更は、チームで承認した次のどちらかの経路で検証してください。1つは、メンテナーが差分をレビューしてから本体リポジトリのブランチに取り込み、そのブランチの PR でテストを実行する方法です。もう1つは、隔離されたエフェメラルランナー上の信頼されたワークフローで実行し、その結果をゲートの判定に使う方法です。フォーク PR を通すために、常設の self-hosted ランナーを使うジョブの `if` 条件を緩めないでください。
+- **フォーク PR では、`adaptive-tests-gate` は設計どおり失敗します。** `if` 条件で `unit-snapshot` がスキップされ、それを `needs` に持つ `duo-ui` もスキップされるため、両方の `success` を求めるゲートは失敗します。設定の誤りではなく、検証していない変更をマージさせないための動作です。フォーク PR の変更は、チームで承認した次のどちらかの経路で検証してください。1つは、メンテナーが差分をレビューしてから本体リポジトリのブランチに取り込み、そのブランチの PR でテストを実行する方法です。もう1つは、GitHub ホストランナーで動く信頼されたワークフローで実行し、その結果をゲートの判定に使う方法です。フォーク PR を通すために、常設の self-hosted ランナーを使うジョブの `if` 条件を緩めないでください。
 
 ```yaml
 name: adaptive-tests
@@ -998,8 +1048,9 @@ on: pull_request
 jobs:
   unit-snapshot:
     # 補助的な絞り込み。pull_request の YAML はフォーク PR から改変できるため、
-    # この if 単独では self-hosted ランナーを保護できない（Rulesets の必須ワークフロー、
-    # 信頼されたデフォルトブランチ側ワークフロー、または隔離されたエフェメラルランナーで制限する）
+    # この if 単独では self-hosted ランナーを保護できない。この例は非公開リポジトリ用で、
+    # 公開リポジトリでは GitHub ホストランナーを使う。self-hosted が必要なら、信頼できる ref に
+    # 固定したワークフローだけが使えるランナーグループで制限する
     if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: [self-hosted, macOS, xcode-27-3]
     timeout-minutes: 20
@@ -1080,6 +1131,7 @@ jobs:
   adaptive-tests-gate:
     # unit-snapshot と duo-ui のどちらかが失敗またはスキップされた場合も必ず実行し、
     # 両方が success でなければ失敗させる。必須チェックはこのジョブだけに設定する。
+    # マージを止めるゲートであり、ランナーの利用は制限しない。
     # フォークPRから改変されないよう、Rulesets の必須ワークフロー等で定義する
     if: always()
     needs: [unit-snapshot, duo-ui]

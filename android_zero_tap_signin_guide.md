@@ -1,6 +1,6 @@
 # Android Zero-Tap Sign-In 対応とテスト 完全ガイド（中級者〜上級者向け）
 
-(最終更新日: 2026-12-31)
+(最終更新日: 2027-01-02)
 
 | 項目 | 内容 |
 |------|------|
@@ -178,6 +178,13 @@ flowchart TD
 | MFA（多要素認証） | 認可の直前に要求 | API は MFA を扱わない。D2D 復元に追加 MFA は不要という見解 [S3] |
 | ログアウト時のサーバー鍵 | TTL（有効期限）を設けるか即時失効 | 旧端末のログアウトと新端末の復元が前後するため [S5] [S7] |
 
+ログアウトで端末の鍵を消しても、クラウドにある鍵のコピーが消えるのは、端末がオンラインで同期した後です [S5]。その前にクラウドから復元すると、古い鍵が新端末に届くことがあります。このとき復元を止められるのは、サーバーだけです。公式は、単一端末の通常ログアウトはアプリのログイン方式で選ぶ（即時失効を優先しないなら TTL）、紛失・盗難の報告、セッションの取り消し、パスワード再設定、全端末ログアウトは即時失効、と案内しています [S5]。
+
+- **即時失効**: 失効がサーバーに届いた後は、古い `credId` が拒否されるので、未ログインのままです。オフラインでのログアウトや通信の失敗で届いていない間は、防げません。送れなかった失効の要求は端末に記録し、届くまで再試行します。
+- **TTL**: 期限が切れるまでは、サーバーが古い `credId` を受け入れ、ログアウト後でも自動ログインすることがあります。「ログアウト後は復元されない」と約束する場合は、選べません。
+
+4.3 の `signOut()` は TTL の方針の例なので、失効を依頼しません。即時失効にする場合は、ログアウトの要求を受けたサーバーが、その端末の鍵を失効させるようにします。
+
 `allowBackup` が `false` でも、復元キー自体は転送されます [S3] [S5]。ただし、第1段の復元と、アプリデータの引き継ぎには影響します。
 
 📖 このセクションで登場した用語
@@ -232,7 +239,7 @@ flowchart TD
 - `REPO`: 作成、復元、削除の判断を持ちます。Android に依存しません。
 - `GW`: Credential Manager の呼び出しと例外の変換を担当します。
 - `SV`: 自社サーバーとの通信です。
-- `MK`: 鍵を作成済みか、その鍵がクラウド復元に対応しているか、作成、削除、ログアウトが未完了かを記録します。
+- `MK`: 鍵を作成済みか、その鍵がクラウド復元に対応しているか、作成、復元キーの削除、通常の認証状態の削除、ログアウトが未完了かを記録します。
 
 ### 4.3 判断ロジック（純 Kotlin）
 
@@ -298,7 +305,8 @@ interface RestoreServer {
 
 // ログイン状態の保存先。currentAccountId()（4.6・4.7）が読む場所と同じにする
 interface SessionStore {
-    fun save(session: String)
+    fun currentAccountId(): String?  // ログイン中のアカウント。未ログインなら null
+    fun save(accountId: String, session: String)
     fun clear()  // 消せずに残った場合は例外を投げる
 }
 
@@ -331,6 +339,7 @@ class RestoreKeyRepository(
     private val server: RestoreServer,
     private val synced: SyncMarker,        // 鍵の登録が完了した目印
     private val pendingClear: SyncMarker,  // 鍵の削除が終わっていない目印
+    private val pendingProviderClear: SyncMarker, // 通常の認証状態の削除が終わっていない目印
     private val signingOut: SignOutMarker, // ログアウト要求を世代付きで記録する目印
     private val cloudBacked: SyncMarker,   // 登録済みの鍵がクラウド復元に対応している目印
     private val replacing: SyncMarker,     // 鍵の作成からサーバー登録までが終わっていない目印
@@ -369,6 +378,7 @@ class RestoreKeyRepository(
             signOutLocked()
             return@withLock SignInOutcome.Cancelled
         }
+        retryProviderClear()  // 新しいログインの認証状態ができる前に済ませる。失敗してもログインは止めない
         val records = keyRecords.all()
         // 旧端末から届いた鍵（restored = true）は旧端末も使っているため、サーバー失効の対象に含めない
         val revocableKeys = records.filterNot { it.restored }
@@ -427,7 +437,7 @@ class RestoreKeyRepository(
         }
         // ログイン要求の応答待ち中にログアウトが始まっていたら、セッションを保存せず中断として返す
         if (signingOut.isPending()) return@withLock SignInOutcome.Cancelled
-        sessions.save(result.session)
+        sessions.save(result.accountId, result.session)
         // 同一アカウントへの再ログインで元々 pendingClear が無ければ、既存の鍵をそのまま使い続けられるよう目印を戻す
         if (!hadPendingClear && records.isNotEmpty() && otherKeys.isEmpty()) {
             try {
@@ -443,6 +453,9 @@ class RestoreKeyRepository(
 
     private suspend fun ensureKeyLocked(accountId: String) {
         if (signingOut.isPending()) return  // ログアウトが始まっていたら、鍵を作らない
+        // 順番を待つ間に別のアカウントへ切り替わっていたら中止する。続けると、今のアカウントの鍵を上書きし、失効もしてしまう
+        // セッションを変える処理も同じロックを使うので、確認はここで1回すれば足りる
+        if (sessions.currentAccountId() != accountId) return
         val otherKeys = keyRecords.all().filter { it.accountId != accountId }
         val otherOwnedKeys = otherKeys.filterNot { it.restored }
         val otherRestoredKeys = otherKeys.filter { it.restored }
@@ -484,22 +497,26 @@ class RestoreKeyRepository(
             cloudBackup = false
             gateway.create(options, cloudBackup = false)  // D2D だけでも使えるようにする
         }
+        // 古い鍵は上書き済みなので、その削除の記録は登録の前に消す。残したまま登録すると、直後に終了してセッションも切れたときに、
+        // 次の起動の restore() が、登録済みの新しい鍵を古い鍵とみなして消してしまう。消せなければ例外で中止し、登録しない
+        pendingClear.delete()
+        // 旧端末から届いた鍵も上書き済みなので、その記録も登録の前に消す。別アカウントの記録を残したまま登録の応答を失うと、
+        // 次の ensureKey() が、登録済みの新しい鍵を古い鍵とみなして消してしまう。続く作成にも失敗すると、端末に鍵が残らない
+        keyRecords.remove(keyRecords.all().filter { it.restored })
         val keyId = UUID.randomUUID().toString()
         // 登録の前に保存する。応答が失われたり途中で終了したりしても、登録されたかもしれない鍵を後で失効するため
         // 保存できなければ例外で中止し、失効できない鍵をサーバーに登録しない
         keyRecords.add(KeyRecord(accountId, keyId))
         server.register(response, keyId)
-        // 旧端末から届いた鍵は上書き済み。残すと、アカウントの切替時に旧端末の鍵まで失効してしまう
-        keyRecords.remove(keyRecords.all().filter { it.restored })
         if (cloudBackup) cloudBacked.set() else cloudBacked.delete()
         synced.set()  // サーバー登録の成功後にのみ立てる。失敗時は次回やり直すため
         replacing.delete()  // ほかの目印より後に消す。先に消すと、途中で終了したときに古い記録を信用してしまう
-        pendingClear.delete()  // 古い鍵は上書き済み。残すと次回に新しい鍵を消してしまう
     }
 
     private suspend fun restoreLocked(): RestoreOutcome {
         // ログアウト直後の鍵で勝手に再ログインしないようにする
         if (signingOut.isPending()) return RestoreOutcome.NO_KEY
+        retryProviderClear()  // 失敗しても復元は止めない。復元キーの削除が終わったかどうかは、次の pendingClear で判断する
         if (pendingClear.exists()) {
             retryClear()  // ログアウト状態の起動でも削除を再試行する
             return RestoreOutcome.NO_KEY
@@ -513,7 +530,7 @@ class RestoreKeyRepository(
                     keyRecords.add(verified.restoredKey.copy(restored = true))
                     // 応答を待つ間にログアウトが始まっていたら、受け取ったセッションを保存せずに捨てる
                     if (signingOut.isPending()) return RestoreOutcome.NO_KEY
-                    sessions.save(verified.session)
+                    sessions.save(verified.restoredKey.accountId, verified.session)
                     RestoreOutcome.SIGNED_IN
                 }
                 VerifyResult.Rejected -> {
@@ -535,14 +552,9 @@ class RestoreKeyRepository(
         val generation = signingOut.currentGeneration() ?: return
         // 鍵の削除に失敗しても、次の起動で再試行できるよう先に記録する
         pendingClear.set()
+        pendingProviderClear.set()  // 復元キーとは別に記録する。片方の削除だけが失敗しても、残りを再試行できるようにするため
         sessions.clear()  // 先に終わった restore() が保存したセッションも消す
-        try {
-            gateway.clearProviderState()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            // プロバイダが無くても、復元キーの削除は続ける必要がある
-        }
+        retryProviderClear()  // プロバイダが無くて失敗しても、復元キーの削除は続ける
         // ログアウト単独ではサーバー即時失効を呼ばない（移行中の新端末をログアウト TTL で救うため）
         // keyRecords も残し、後から別アカウントが有効になったときに古い鍵を失効できるようにする
         retryClear()
@@ -551,6 +563,7 @@ class RestoreKeyRepository(
     }
 
     private suspend fun dropKeyLocked(accountId: String) {
+        if (sessions.currentAccountId() != accountId) return  // 理由は ensureKeyLocked() と同じ
         val otherKeys = keyRecords.all().filter { it.accountId != accountId }
         val otherOwnedKeys = otherKeys.filterNot { it.restored }
         val otherRestoredKeys = otherKeys.filter { it.restored }
@@ -569,6 +582,20 @@ class RestoreKeyRepository(
         if (records.isEmpty()) return
         server.revoke(records.map { it.keyId })
         keyRecords.remove(records)  // 失効に成功した後で消す。失敗したら例外で中止し、次の起動でやり直す
+    }
+
+    // 通常の認証状態の削除が終わっていなければ試す。復元キーには触れない
+    private suspend fun retryProviderClear() {
+        // ログイン中は消さない。今のログインの認証状態まで消えるため、次のログアウトか、未ログインでの復元・ログインまで待つ
+        if (!pendingProviderClear.exists() || sessions.currentAccountId() != null) return
+        try {
+            gateway.clearProviderState()
+            pendingProviderClear.delete()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // 目印を残し、次のログインか復元の前に再試行する
+        }
     }
 
     private suspend fun retryClear() {
@@ -603,6 +630,10 @@ class RestoreKeyRepository(
 
 さらに、`signOut()` が重なって呼ばれた場合に、先の完了が後から始まったログアウト要求の目印を消さないよう、`signingOut` には永続的な要求世代（`SignOutMarker`）を持たせます。実行中の `signOutLocked()` は開始時の世代と一致する場合だけ目印を消すため、途中に別の `signOut()` が重なってプロセスが停止しても、後から順番待ちしていた `signIn()` が目印なしでセッションを残すことを防ぎます。
 
+復元キーの削除（`pendingClear`）と、通常の認証状態の削除（`pendingProviderClear`）は、別々に記録します。片方だけが失敗したときに、もう片方の成功で記録が消えないようにするためです。通常の認証状態の削除は、ログインと復元の前に、未ログインのときだけ再試行します。失敗しても、ログインも復元も止めません。復元を止めるのは、古い復元キーが残っているおそれがある `pendingClear` だけです。
+
+`ensureKey()` と `dropKey()` は、ロックを得た後に、引数のアカウントがログイン中のアカウントと同じかを確かめます。`Mutex` は処理を1つずつ実行させますが、呼び出し元が先に読んだアカウント ID が古くなることは防げません。起動画面が A を読んだ後、順番を待つ間に B へ切り替わった場合、確かめずに進めると、B の鍵を別アカウントの鍵として失効してしまいます。
+
 起動画面の `restore()` は未ログインのときだけ動くため、その画面のボタンからログアウトが始まることはありません。重なり得るのは、次の経路です。
 
 - 直前の画面で始めたログアウトがアプリ全体のスコープで続いている間に、起動画面が開き直された場合
@@ -613,6 +644,8 @@ class RestoreKeyRepository(
 公式ページには、クラウドの条件が揃ったかを事前に調べる API の記載がありません。そのため、D2D 専用の鍵を持つ端末では、`ensureKey()` のたびにクラウド対応での作成を試します。作成に失敗しても、既存の鍵は残ります [S5]。通信が気になる場合は、1日1回などに間引いてください（筆者の推奨）。
 
 一方、作成に成功すると、端末の古い鍵は上書きされます。サーバーに登録する前にアプリが終了すると、端末にはサーバーが知らない鍵だけが残ります。作成の応答も失われるため、次の起動で鍵を作り直して登録します。`replacing` は、この作り直しが必要かを見分ける目印です。`replacing` が残っている間は、間引かずに `ensureKey()` を実行してください。
+
+`pendingClear` は、作成に成功した後、サーバーに登録する前に消します。そのため、登録済みの新しい鍵と `pendingClear` が同時に残ることはありません。旧端末から届いた鍵の記録（`restored = true`）も、同じく登録の前に消します。別アカウントの記録が残ったまま登録の応答を失うと、次の `ensureKey()` が登録済みの新しい鍵を先に消し、続く作成にも失敗したときに、端末に鍵が残らないためです。登録の直後にアプリが終了し、その後セッションが切れても、次の起動の `restore()` は新しい鍵を消さずに、復元に使います。作成に失敗した場合は、古い鍵も `pendingClear` も残るので、これまでどおり削除を再試行し、終わるまで復元しません。
 
 また、端末の `pendingClear` はバックアップされないため、別アカウントへ切り替えた後に「古い鍵の削除」と「新しい鍵の作成」の両方が失敗すると、移行先で前のアカウントが復元される恐れがあります。手動ログイン時は上記のとおり `signIn()` から渡した端末固有の `keyId` をサーバー側でセッション発行と同時に失効します。さらに `ensureKey()` と `dropKey()` でも、新しい鍵の作成や登録の前に、`KeyRecordStore` に残っている他アカウントの端末固有の `keyId`（旧端末と共有する `restored = true` の鍵を除く）の失効をサーバーに依頼します（`signIn()` 後の記録削除失敗や、手動ログイン以外の切替経路への備え）。一方、ログアウト単独の `signOut()` では失効を依頼しないため、ログアウト TTL による移行中の新端末の復元は妨げません。
 
@@ -709,7 +742,7 @@ class NoBackupSignOutMarker(context: Context, name: String) : SignOutMarker {
         }
         generation
     }
-    override fun clearIfCurrent(generation: String) = synchronized(fileLock) {
+    override fun clearIfCurrent(generation: String): Unit = synchronized(fileLock) {
         if (!file.exists() || file.readText() != generation) return
         if (!file.delete() && file.exists()) throw IOException("Failed to delete marker: ${file.name}")
     }
@@ -1055,9 +1088,12 @@ flowchart TD
 | R2 | ログイン中 | `true` | D2D | 自動ログイン |
 | R3 | ログイン中 | `false` | D2D | 自動ログイン |
 | R4 | ログイン中 | `false` | クラウド復元 | 通常ログイン |
-| R5 | ログアウト済み | 鍵は削除済み | 任意 | 未ログインのまま |
+| R5 | ログアウト済み | 端末の鍵を削除済み。クラウドにも反映済みか、サーバーで失効済み | 任意 | 未ログインのまま |
 | R6 | ゲスト | 鍵なし | 任意 | ゲストのまま |
 | R7 | ログイン中 | 任意 | データ移行をスキップ | 通常ログイン |
+| R8 | ログアウト済み | 端末の鍵は削除済み。クラウドには未反映で、サーバーでも未失効（TTL 内、または失効の要求がサーバーに未着） | クラウド復元 | 自動ログインすることがある。TTL が切れるか、失効がサーバーに届いた後は、未ログインのまま |
+
+R5 の「サーバーで失効済み」では、古い鍵が新端末に届いても、サーバーが `credId` を必ず拒否します。第1段（バックグラウンド復元）も第2段も同じ検証 API を通るため、どちらでもログイン済みになりません。R8 になるのは、TTL の期限内と、即時失効の要求がまだサーバーに届いていない間です（Step 3）。端末の鍵の削除に失敗したまま移行した場合は、D2D でも古い鍵が届くため、R8 と同じように扱います。
 
 📖 このセクションで登場した用語
 
@@ -1078,6 +1114,7 @@ flowchart TD
 
 ```kotlin
 import java.io.IOException
+import java.util.UUID
 import kotlin.test.*
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -1089,29 +1126,36 @@ import kotlinx.coroutines.test.runTest
 
 class FakeGateway(
     private val cloudOk: Boolean = true,      // false で画面ロックなし等を再現する
-    private val createFails: Boolean = false, // 鍵作成自体の失敗を再現する
-    private val clearFails: Boolean = false,  // 削除失敗を再現する
+    var createFails: Boolean = false,         // 鍵作成自体の失敗を再現する。途中で切り替えられる
+    var clearFails: Boolean = false,          // 削除失敗を再現する。途中で切り替えられる
     private val diesAfterCreate: Boolean = false,  // 鍵を上書きした直後の終了を再現する
     private val clearGate: CompletableDeferred<Unit>? = null,  // 鍵削除を好きな時点まで待たせる
+    private val providerClearFails: Boolean = false,  // 通常の認証状態だけ消せない状況を再現する
 ) : CredentialGateway {
     val createCalls = mutableListOf<Boolean>()  // 呼び出し順も検証できるようにする
     var clearCalls = 0
-    var hasLocalKey = true
+    var providerClearCalls = 0
+    private var localKey: String? = "key-from-old-device"  // 端末にある鍵。最初は、旧端末から届いた鍵を持つ
     override suspend fun create(requestJson: String, cloudBackup: Boolean): String {
         createCalls += cloudBackup
         if (createFails) throw IllegalStateException("create failed")
         if (cloudBackup && !cloudOk) throw CloudKeyUnavailableException()
+        // 作るたびに別の鍵にする。登録と復元で、同じ鍵が使われたかを見分けるため
+        val created = UUID.randomUUID().toString()
+        localKey = created
         if (diesAfterCreate) throw CancellationException("process died")
-        hasLocalKey = true
-        return "registration"
+        return created
     }
-    override suspend fun get(requestJson: String): String? = if (hasLocalKey) "assertion" else null
-    override suspend fun clearProviderState() = Unit
+    override suspend fun get(requestJson: String): String? = localKey
+    override suspend fun clearProviderState() {
+        providerClearCalls++
+        if (providerClearFails) throw IllegalStateException("provider clear failed")
+    }
     override suspend fun clearRestoreKey() {
         clearGate?.await()
         clearCalls++
         if (clearFails) throw IllegalStateException("clear failed")
-        hasLocalKey = false
+        localKey = null
     }
 }
 
@@ -1120,13 +1164,14 @@ class FakeServer(
     private val registerFails: Boolean = false, // 登録だけ失敗する状況を再現する
     private val verifyGate: CompletableDeferred<Unit>? = null,  // verify() の応答を好きな時点まで待たせる
     private val registerGate: CompletableDeferred<Unit>? = null,  // 登録の応答を好きな時点まで待たせる
-    var result: VerifyResult =  // 届いた鍵の検証結果。失効済みの鍵なら、この値にかかわらず拒否する
+    var result: VerifyResult =  // 旧端末から届いた鍵の検証結果。失効済みの鍵なら、この値にかかわらず拒否する
         VerifyResult.SignedIn("session-a", KeyRecord("user-a", "key-old", restored = true)),
 ) : RestoreServer {
     var responseLost = false  // 登録は済んだのに、応答が届かない状況を再現する
     var sessionAccountId = "user-a"  // ログイン中のセッションの持ち主。本物のサーバーと同じく、鍵の持ち主はここから決める
     val registeredKeys = mutableListOf<String>()
     val registeredOwners = mutableMapOf<String, String>()
+    private val keyIdByCredential = mutableMapOf<String, String>()  // 端末の鍵と、登録時の keyId の対応
     val revokedKeys = mutableListOf<String>()
     override suspend fun creationOptions() = "{}"
     override suspend fun register(responseJson: String, keyId: String) {
@@ -1134,6 +1179,7 @@ class FakeServer(
         if (registerFails) throw IOException("register failed")
         registeredKeys += keyId
         registeredOwners[keyId] = sessionAccountId
+        keyIdByCredential[responseJson] = keyId
         if (responseLost) throw IOException("response lost")
     }
     fun signIn(accountId: String, session: String, deviceKeyIds: List<String>): AuthResult {
@@ -1153,7 +1199,12 @@ class FakeServer(
     override suspend fun verify(responseJson: String): VerifyResult {
         verifyGate?.await()
         val signedIn = result as? VerifyResult.SignedIn ?: return result
-        return if (signedIn.restoredKey.keyId in revokedKeys) VerifyResult.Rejected else signedIn
+        // このサーバーに登録した鍵なら、登録時の keyId と持ち主、その持ち主のセッションを返す。それ以外は、旧端末から届いた鍵として扱う
+        val verified = keyIdByCredential[responseJson]?.let { keyId ->
+            val owner = registeredOwners.getValue(keyId)
+            VerifyResult.SignedIn("session-${owner.removePrefix("user-")}", KeyRecord(owner, keyId, restored = true))
+        } ?: signedIn
+        return if (verified.restoredKey.keyId in revokedKeys) VerifyResult.Rejected else verified
     }
 }
 
@@ -1196,16 +1247,27 @@ class FakeKeyRecordStore : KeyRecordStore {
 }
 
 class FakeSessionStore : SessionStore {
+    private var accountId: String? = null
     var current: String? = null
+        private set
     var saveCalls = 0
-    override fun save(session: String) { saveCalls++; current = session }
-    override fun clear() { current = null }
+    override fun currentAccountId() = accountId
+    override fun save(accountId: String, session: String) {
+        saveCalls++
+        this.accountId = accountId
+        current = session
+    }
+    override fun clear() {
+        accountId = null
+        current = null
+    }
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)  // runCurrent() を使うため
 class RestoreKeyRepositoryTest {
     private val synced = FakeMarker()
     private val pending = FakeMarker()
+    private val providerPending = FakeMarker()
     private val signingOut = FakeSignOutMarker()
     private val cloudBacked = FakeMarker()
     private val replacing = FakeMarker()
@@ -1213,41 +1275,47 @@ class RestoreKeyRepositoryTest {
     private val sessions = FakeSessionStore()
 
     private fun repo(g: CredentialGateway = FakeGateway(), s: RestoreServer = FakeServer()) =
-        RestoreKeyRepository(g, s, synced, pending, signingOut, cloudBacked, replacing, keyRecords, sessions)
+        RestoreKeyRepository(g, s, synced, pending, providerPending, signingOut, cloudBacked, replacing, keyRecords, sessions)
 
     // 移行直後の新端末を再現する。鍵だけが届き、バックアップされない目印と鍵の記録は無い
     private fun newDevice(s: RestoreServer, sessions: SessionStore) = RestoreKeyRepository(
-        FakeGateway(), s, FakeMarker(), FakeMarker(), FakeSignOutMarker(), FakeMarker(), FakeMarker(), FakeKeyRecordStore(), sessions,
+        FakeGateway(), s, FakeMarker(), FakeMarker(), FakeMarker(), FakeSignOutMarker(), FakeMarker(), FakeMarker(), FakeKeyRecordStore(), sessions,
     )
+
+    // ログイン済みの起動を再現する。ensureKey() は、ログイン中のアカウントと一致しなければ何もしない
+    private suspend fun RestoreKeyRepository.ensureKeyAs(accountId: String) {
+        sessions.save(accountId, "session-of-$accountId")
+        ensureKey(accountId)
+    }
 
     @Test fun `暗号化不可ならD2D専用の鍵を作る`() = runTest {
         val gateway = FakeGateway(cloudOk = false)
-        repo(gateway).ensureKey("user-a")
+        repo(gateway).ensureKeyAs("user-a")
         assertEquals(listOf(true, false), gateway.createCalls)  // 必ずクラウドを先に試す
     }
 
     @Test fun `D2D専用の鍵は条件が揃ったらクラウド対応で作り直す`() = runTest {
-        repo(FakeGateway(cloudOk = false)).ensureKey("user-a")  // D2D 専用の鍵を持つ状態にする
+        repo(FakeGateway(cloudOk = false)).ensureKeyAs("user-a")  // D2D 専用の鍵を持つ状態にする
         val notReady = FakeGateway(cloudOk = false)
-        repeat(2) { repo(notReady).ensureKey("user-a") }
+        repeat(2) { repo(notReady).ensureKeyAs("user-a") }
         assertEquals(listOf(true, true), notReady.createCalls)  // 揃うまでは今の鍵を使い続ける
         val ready = FakeGateway()
-        repeat(2) { repo(ready).ensureKey("user-a") }
+        repeat(2) { repo(ready).ensureKeyAs("user-a") }
         assertEquals(listOf(true), ready.createCalls)  // 作り直しは1回だけで済む
     }
 
     @Test fun `鍵の上書き後に終了したら次の起動で作り直して登録する`() = runTest {
         synced.set()  // D2D 専用の鍵を登録済みの状態にする
         keyRecords.add(KeyRecord("user-a", "key-a"))
-        assertFailsWith<CancellationException> { repo(FakeGateway(diesAfterCreate = true)).ensureKey("user-a") }
+        assertFailsWith<CancellationException> { repo(FakeGateway(diesAfterCreate = true)).ensureKeyAs("user-a") }
         val gateway = FakeGateway(cloudOk = false)  // 次の起動では画面ロックが外れている
-        repo(gateway).ensureKey("user-a")
+        repo(gateway).ensureKeyAs("user-a")
         assertEquals(listOf(true, false), gateway.createCalls)  // synced を信用すると未登録の鍵のまま終わる
         assertFalse(replacing.exists())
     }
 
     @Test fun `サーバー登録に失敗したら目印を立てない`() = runTest {
-        assertFailsWith<IOException> { repo(s = FakeServer(registerFails = true)).ensureKey("user-a") }
+        assertFailsWith<IOException> { repo(s = FakeServer(registerFails = true)).ensureKeyAs("user-a") }
         assertFalse(synced.exists())  // 立つと二度と登録されなくなる
     }
 
@@ -1265,7 +1333,7 @@ class RestoreKeyRepositoryTest {
         val repository = repo(gateway, FakeServer(result = VerifyResult.Rejected))
         repository.restore()
         assertEquals(1, gateway.clearCalls)
-        repository.ensureKey("user-a")  // 手動ログインの直後を再現する
+        repository.ensureKeyAs("user-a")  // 手動ログインの直後を再現する
         assertEquals(1, gateway.createCalls.size)  // synced が残っていると作られない
     }
 
@@ -1278,7 +1346,7 @@ class RestoreKeyRepositoryTest {
         val repository = repo(gateway, FakeServer(result = VerifyResult.Rejected))
         assertEquals(RestoreOutcome.TRANSIENT_FAILURE, repository.restore())
         assertTrue(pending.exists())  // 削除が未完了だと分かる
-        repository.ensureKey("user-a")  // 手動ログインの直後を再現する
+        repository.ensureKeyAs("user-a")  // 手動ログインの直後を再現する
         assertEquals(1, gateway.createCalls.size)  // 目印を信用すると作られない
         assertEquals(2, gateway.clearCalls)  // 作り直す前に、鍵の削除も再試行する
     }
@@ -1296,7 +1364,7 @@ class RestoreKeyRepositoryTest {
 
     @Test fun `ログアウトの削除が失敗しても再ログインしない`() = runTest {
         val server = FakeServer()
-        repo(s = server).ensureKey("user-a")
+        repo(s = server).ensureKeyAs("user-a")
         val repository = repo(FakeGateway(clearFails = true), server)
         repository.signOut()
         assertTrue(pending.exists())
@@ -1306,11 +1374,11 @@ class RestoreKeyRepositoryTest {
 
     @Test fun `別アカウント有効化後に削除と作成が両方失敗しても前の鍵をサーバーで失効する`() = runTest {
         val server = FakeServer()
-        repo(s = server).ensureKey("user-a")
+        repo(s = server).ensureKeyAs("user-a")
         repo(FakeGateway(clearFails = true), server).signOut()
         // 削除も新しい鍵の作成も失敗するが、サーバー側では A の鍵が即時失効される
         assertFailsWith<IllegalStateException> {
-            repo(FakeGateway(clearFails = true, createFails = true), server).ensureKey("user-b")
+            repo(FakeGateway(clearFails = true, createFails = true), server).ensureKeyAs("user-b")
         }
         assertEquals(1, server.registeredKeys.size)
         assertEquals(server.registeredKeys, server.revokedKeys)
@@ -1319,20 +1387,20 @@ class RestoreKeyRepositoryTest {
 
     @Test fun `登録の応答が失われた鍵も別アカウントへの切替時に失効する`() = runTest {
         val server = FakeServer().apply { responseLost = true }
-        assertFailsWith<IOException> { repo(s = server).ensureKey("user-a") }
+        assertFailsWith<IOException> { repo(s = server).ensureKeyAs("user-a") }
         server.responseLost = false
-        repo(s = server).ensureKey("user-a")  // 次の起動で作り直しても、結果が分からない鍵の記録は残る
+        repo(s = server).ensureKeyAs("user-a")  // 次の起動で作り直しても、結果が分からない鍵の記録は残る
         val keysOfA = server.registeredKeys.toList()
         assertEquals(2, keysOfA.size)
         server.sessionAccountId = "user-b"
-        repo(s = server).ensureKey("user-b")
+        repo(s = server).ensureKeyAs("user-b")
         assertEquals(keysOfA, server.revokedKeys)
     }
 
     @Test fun `鍵の記録を保存できなければサーバーに登録しない`() = runTest {
         keyRecords.addFails = true
         val server = FakeServer()
-        assertFailsWith<IOException> { repo(s = server).ensureKey("user-a") }
+        assertFailsWith<IOException> { repo(s = server).ensureKeyAs("user-a") }
         assertEquals(emptyList(), server.registeredKeys)  // 登録すると、失効できない鍵が残る
         assertFalse(synced.exists())
     }
@@ -1340,9 +1408,9 @@ class RestoreKeyRepositoryTest {
     @Test fun `新しい鍵を登録したら旧端末と共有する鍵は失効の対象から外す`() = runTest {
         val server = FakeServer()
         repo(s = server).restore()
-        repo(s = server).ensureKey("user-a")
+        repo(s = server).ensureKeyAs("user-a")
         server.sessionAccountId = "user-b"
-        repo(s = server).ensureKey("user-b")
+        repo(s = server).ensureKeyAs("user-b")
         assertFalse("key-old" in server.revokedKeys)  // 失効すると、旧端末から次の移行ができない
     }
 
@@ -1369,9 +1437,9 @@ class RestoreKeyRepositoryTest {
     }
 
     @Test fun `鍵の登録中に始まったログアウトは途中で終了しても次の起動で再開する`() = runTest {
-        sessions.current = "session-a"
+        sessions.save("user-a", "session-a")
         val gate = CompletableDeferred<Unit>()
-        val ensuring = launch { repo(s = FakeServer(registerGate = gate)).ensureKey("user-a") }
+        val ensuring = launch { repo(s = FakeServer(registerGate = gate)).ensureKeyAs("user-a") }
         runCurrent()  // 登録の応答待ちまで進める
         val interrupted = launch { repo().signOut() }
         runCurrent()
@@ -1385,9 +1453,9 @@ class RestoreKeyRepositoryTest {
     }
 
     @Test fun `ログインの順番待ち中に始まったログアウトが途中で終了してもセッションを残さない`() = runTest {
-        sessions.current = "session-a"
+        sessions.save("user-a", "session-a")
         val gate = CompletableDeferred<Unit>()
-        val ensuring = launch { repo(s = FakeServer(registerGate = gate)).ensureKey("user-a") }
+        val ensuring = launch { repo(s = FakeServer(registerGate = gate)).ensureKeyAs("user-a") }
         runCurrent()  // 登録の応答待ちまで進める
         var authCalls = 0
         val authenticate: suspend (List<String>) -> AuthResult = {
@@ -1410,7 +1478,7 @@ class RestoreKeyRepositoryTest {
 
     @Test fun `別アカウントの手動ログイン直後に終了しても前の鍵で復元しない`() = runTest {
         val server = FakeServer()
-        repo(s = server).ensureKey("user-a")
+        repo(s = server).ensureKeyAs("user-a")
         // 移行先には A の鍵が届く。失効前なら復元できることを先に確かめ、最後の拒否が失効によるものだと分かるようにする
         server.result = VerifyResult.SignedIn(
             "session-a", KeyRecord("user-a", server.registeredKeys.single(), restored = true),
@@ -1449,7 +1517,7 @@ class RestoreKeyRepositoryTest {
 
     @Test fun `切り替えを記録できなければ認証要求も送らずセッションも保存しない`() = runTest {
         val server = FakeServer()
-        repo(s = server).ensureKey("user-a")
+        repo(s = server).ensureKeyAs("user-a")
         pending.setFails = true
         var called = false
         assertFailsWith<IOException> {
@@ -1460,13 +1528,13 @@ class RestoreKeyRepositoryTest {
         }
         assertFalse(called)
         assertEquals(emptyList(), server.revokedKeys)
-        assertNull(sessions.current)
+        assertEquals("user-a", sessions.currentAccountId())  // B のセッションに置き換わっていない
     }
 
     @Test fun `ログイン応答が失われても古い鍵の目印を信用せず作り直す`() = runTest {
         val server = FakeServer()
-        repo(s = server).ensureKey("user-a")
-        sessions.current = "session-a"
+        repo(s = server).ensureKeyAs("user-a")
+        sessions.save("user-a", "session-a")
         assertFailsWith<IOException> {
             repo(s = server).signIn { ids ->
                 server.signIn("user-b", "session-b", ids)  // サーバー側では A の鍵が失効済み
@@ -1475,7 +1543,7 @@ class RestoreKeyRepositoryTest {
         }
         assertTrue(pending.exists())
         val gateway = FakeGateway()
-        repo(gateway, server).ensureKey("user-a")  // 古いセッションが残っていても synced を信用しない
+        repo(gateway, server).ensureKeyAs("user-a")  // 古いセッションが残っていても synced を信用しない
         assertEquals(1, gateway.createCalls.size)
     }
 
@@ -1495,13 +1563,13 @@ class RestoreKeyRepositoryTest {
 
     @Test fun `認証が確定的に拒否された場合はpendingClearを戻して既存の鍵を保つ`() = runTest {
         val server = FakeServer()
-        repo(s = server).ensureKey("user-a")
+        repo(s = server).ensureKeyAs("user-a")
         val outcome = repo(s = server).signIn { AuthResult.Rejected }
         assertEquals(SignInOutcome.Rejected, outcome)
         assertFalse(pending.exists())
-        assertNull(sessions.current)
+        assertEquals("user-a", sessions.currentAccountId())
         val gateway = FakeGateway()
-        repo(gateway, server).ensureKey("user-a")  // 既存の鍵が保たれているため作り直さない
+        repo(gateway, server).ensureKeyAs("user-a")  // 既存の鍵が保たれているため作り直さない
         assertEquals(emptyList(), gateway.createCalls)
     }
 
@@ -1518,7 +1586,7 @@ class RestoreKeyRepositoryTest {
     }
 
     @Test fun `重なったログアウトでは先の完了が後の要求の目印を消さず待機中のsignInも中断する`() = runTest {
-        sessions.current = "session-a"
+        sessions.save("user-a", "session-a")
         val clearGate = CompletableDeferred<Unit>()
         val firstSignOut = launch { repo(FakeGateway(clearGate = clearGate)).signOut() }
         runCurrent()  // 先の signOut() が鍵削除の完了待ちに入った状態まで進める
@@ -1540,6 +1608,87 @@ class RestoreKeyRepositoryTest {
         assertEquals(0, authCalls)
         assertNull(sessions.current)
         assertFalse(signingOut.isPending())
+    }
+
+    @Test fun `通常の認証状態だけ消せなければ記録を残し次の復元の前に再試行する`() = runTest {
+        sessions.save("user-a", "session-a")
+        val failing = FakeGateway(providerClearFails = true)
+        repo(failing).signOut()
+        assertEquals(1, failing.clearCalls)   // 復元キーの削除は止めない
+        assertFalse(pending.exists())
+        assertTrue(providerPending.exists())  // 復元キーとは別に、未完了だと分かる
+        val gateway = FakeGateway()
+        repo(gateway).restore()
+        assertEquals(1, gateway.providerClearCalls)
+        assertEquals(0, gateway.clearCalls)   // 復元キーの削除はやり直さない
+        assertFalse(providerPending.exists())
+    }
+
+    @Test fun `通常の認証状態の削除はログインの前に再試行しログイン中は行わない`() = runTest {
+        providerPending.set()
+        val failing = FakeGateway(providerClearFails = true)
+        repo(failing).signIn { AuthResult.SignedIn(SignInResult("user-b", "session-b")) }
+        assertEquals(1, failing.providerClearCalls)            // 認証の前に一度だけ試す
+        assertEquals("user-b", sessions.currentAccountId())    // 失敗してもログインは止めない
+        val gateway = FakeGateway()
+        repo(gateway).ensureKey("user-b")
+        repo(gateway).signIn { AuthResult.Rejected }           // ログイン中のアカウント切替
+        assertEquals(0, gateway.providerClearCalls)            // B の認証状態まで消さない
+        assertTrue(providerPending.exists())
+    }
+
+    @Test fun `登録を終えた新しい鍵はセッションが切れた次の起動で消さずに復元に使う`() = runTest {
+        pending.set()  // 前のログアウトで、古い鍵の削除が終わっていない
+        providerPending.set()
+        val gateway = FakeGateway(clearFails = true, providerClearFails = true)
+        val server = FakeServer().apply { responseLost = true }  // 登録の直後に終了した状況を再現する
+        assertFailsWith<IOException> { repo(gateway, server).ensureKeyAs("user-a") }
+        assertEquals(1, server.registeredKeys.size)
+        sessions.clear()  // セッション切れを再現する
+        gateway.clearCalls = 0
+        assertEquals(RestoreOutcome.SIGNED_IN, repo(gateway, server).restore())
+        assertEquals(0, gateway.clearCalls)  // 登録済みの新しい鍵を、古い鍵の削除に巻き込まない
+        // 復元に使われたのが、旧端末の鍵ではなく、登録した新しい鍵であることを確かめる
+        assertEquals(server.registeredKeys, keyRecords.all().filter { it.restored }.map { it.keyId })
+        assertEquals("user-a", sessions.currentAccountId())
+    }
+
+    @Test fun `切替後の登録の応答が失われ作り直しにも失敗しても新しい鍵を残す`() = runTest {
+        val gateway = FakeGateway(clearFails = true)
+        val server = FakeServer()
+        repo(gateway, server).restore()  // 旧端末と共有する A の鍵を受け取る
+        repo(gateway, server).signIn { ids -> server.signIn("user-b", "session-b", ids) }  // A の鍵の削除に失敗する
+        server.responseLost = true
+        assertFailsWith<IOException> { repo(gateway, server).ensureKey("user-b") }  // B の鍵で上書きし、登録も済んでいる
+        gateway.clearFails = false
+        gateway.createFails = true
+        gateway.clearCalls = 0
+        assertFailsWith<IllegalStateException> { repo(gateway, server).ensureKey("user-b") }  // 次の起動では作成に失敗する
+        assertEquals(0, gateway.clearCalls)  // A の記録が残っていると、代わりが無いまま B の鍵を消してしまう
+        sessions.clear()  // セッション切れを再現する
+        assertEquals(RestoreOutcome.SIGNED_IN, repo(gateway, server).restore())
+        assertEquals("user-b", sessions.currentAccountId())
+    }
+
+    @Test fun `古い鍵の削除記録を消せなければ新しい鍵を登録しない`() = runTest {
+        pending.set()
+        pending.deleteFails = true
+        val server = FakeServer()
+        assertFailsWith<IOException> { repo(s = server).ensureKeyAs("user-a") }
+        assertEquals(emptyList(), server.registeredKeys)  // 登録すると、次の起動で登録済みの鍵を消してしまう
+    }
+
+    @Test fun `順番待ちの間に切り替わったら前のアカウントの鍵の作成も削除もしない`() = runTest {
+        val server = FakeServer()
+        server.sessionAccountId = "user-b"
+        repo(s = server).ensureKeyAs("user-b")  // B への切り替えと、B の鍵の登録が終わっている
+        val gateway = FakeGateway()
+        repo(gateway, server).ensureKey("user-a")  // 切り替えの前に A を読み取った処理が、後から動く
+        repo(gateway, server).dropKey("user-a")
+        assertEquals(emptyList(), gateway.createCalls)
+        assertEquals(0, gateway.clearCalls)
+        assertEquals(emptyList(), server.revokedKeys)  // B の鍵を、別アカウントの鍵として失効しない
+        assertTrue(synced.exists())
     }
 }
 ```
@@ -1724,7 +1873,7 @@ CI に組み込むときの注意点です [S9]。
 | ZT-01 | P0 | 新規ログイン後、クラウド復元 | 無操作でログイン済み |
 | ZT-02 | P0 | 新規ログイン後、D2D 移行 | 同上 |
 | ZT-03 | P0 | ログイン済みのまま対応版へ更新し、1回起動して移行 | 鍵が作成され、自動ログイン |
-| ZT-04 | P0 | ログアウト後に移行 | 未ログイン |
+| ZT-04 | P0 | ログアウトし、端末の鍵の削除を確認してから D2D 移行 | 未ログイン |
 | ZT-05 | P0 | サーバーでセッションや鍵を失効後に移行 | 拒否し、端末の鍵を削除して通常ログイン |
 | ZT-06 | P0 | 復元中と初回起動がオフライン | 通常画面へ。鍵は保持 |
 | ZT-07 | P0 | A のログアウト後に B でログインして移行 | B だけが復元される |
@@ -1740,6 +1889,9 @@ CI に組み込むときの注意点です [S9]。
 | ZT-17 | P2 | 新端末に画面ロックなし | 復元後、機密表示の前に方針どおり確認 |
 | ZT-18 | P2 | 復元中に画面回転や起動し直し | 二重ログインやちらつきがない |
 | ZT-19 | P2 | 復元後に WebView を開く | 新しい Cookie で認証済み |
+| ZT-20 | P0 | ログイン中にクラウドへバックアップし、ログアウト後に、そのバックアップから復元 | 即時失効なら、失効がサーバーに届いた後は、第1段でも第2段でもサーバーが古い `credId` を拒否し、未ログイン。TTL なら、期限が切れた後に同じ結果 |
+
+ZT-20 は、ログアウトがクラウドに反映される前の復元（6.2 の R5 と R8）を再現します。ログアウト後に新しいバックアップを作ると、鍵の無いバックアップになり、確認になりません。画面だけで判断せず、古い `credId` を拒否したことをサーバーログで確かめてください。TTL の場合は、期限内に自動ログインしたことも記録し、仕様として合意した動作かを確認します。
 
 ZT-08 は、GMS が無い、または古い端末の確認です。ZT-17 は、復元が画面ロック無しでも成功し得るためです [S5]。
 
