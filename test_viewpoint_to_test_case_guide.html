@@ -12230,6 +12230,8 @@ pytest -q            <span class="c"># -q は結果を短く表示し、失敗�
                     const reduced = window.matchMedia(
                         '(prefers-reduced-motion: reduce)',
                     ).matches;
+                    // ボタンは最上部で消えるため、先にフォーカスを見出しへ移す
+                    document.querySelector('h1')?.focus({ preventScroll: true });
                     window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
                 });
 

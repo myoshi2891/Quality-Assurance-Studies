@@ -1161,7 +1161,7 @@
             <main id="main-content">
                 <header class="hero">
                     <p class="hero-eyebrow">Claude Desktop × Google Drive × GitHub</p>
-                    <h1>デスクトップ版Claude × Google Drive × GitHub テスト設計ガイド</h1>
+                    <h1 tabindex="-1">デスクトップ版Claude × Google Drive × GitHub テスト設計ガイド</h1>
                     <p>
                         <strong
                             >テスト観点の洗い出しからテストケース作成まで(新規開発・追加改修・保守対応)</strong
@@ -3705,6 +3705,8 @@ unzip -l test-design-review.zip
 
                 if (backToTop) {
                     backToTop.addEventListener('click', () => {
+                        // ボタンは最上部で消えるため、先にフォーカスを見出しへ移す
+                        document.querySelector('h1')?.focus({ preventScroll: true });
                         window.scrollTo({
                             top: 0,
                             behavior: prefersReducedMotion ? 'auto' : 'smooth',

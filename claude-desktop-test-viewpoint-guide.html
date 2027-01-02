@@ -1148,7 +1148,7 @@
             <main id="main-content">
                 <header class="hero">
                     <p class="hero-eyebrow">Claude Desktop × Google Drive × GitHub</p>
-                    <h1>
+                    <h1 tabindex="-1">
                         Claude デスクトップ版 × Google Drive × GitHub で作る「テスト観点」実践ガイド
                     </h1>
                     <blockquote>
@@ -3423,6 +3423,8 @@ flowchart TD
 
                 if (backToTop) {
                     backToTop.addEventListener('click', () => {
+                        // ボタンは最上部で消えるため、先にフォーカスを見出しへ移す
+                        document.querySelector('h1')?.focus({ preventScroll: true });
                         window.scrollTo({
                             top: 0,
                             behavior: prefersReducedMotion ? 'auto' : 'smooth',

@@ -9700,6 +9700,8 @@ adb shell cmd uimode night &quot;$NIGHT_MODE&quot;</code></pre>
                 // Back to top
                 backToTop?.addEventListener('click', () => {
                     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                    // ボタンは最上部で消えるため、先にフォーカスを見出しへ移す
+                    document.querySelector('h1')?.focus({ preventScroll: true });
                     window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
                 });
 
