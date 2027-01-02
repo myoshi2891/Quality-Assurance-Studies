@@ -500,13 +500,14 @@ class RestoreKeyRepository(
         // 古い鍵は上書き済みなので、その削除の記録は登録の前に消す。残したまま登録すると、直後に終了してセッションも切れたときに、
         // 次の起動の restore() が、登録済みの新しい鍵を古い鍵とみなして消してしまう。消せなければ例外で中止し、登録しない
         pendingClear.delete()
+        // 旧端末から届いた鍵も上書き済みなので、その記録も登録の前に消す。別アカウントの記録を残したまま登録の応答を失うと、
+        // 次の ensureKey() が、登録済みの新しい鍵を古い鍵とみなして消してしまう。続く作成にも失敗すると、端末に鍵が残らない
+        keyRecords.remove(keyRecords.all().filter { it.restored })
         val keyId = UUID.randomUUID().toString()
         // 登録の前に保存する。応答が失われたり途中で終了したりしても、登録されたかもしれない鍵を後で失効するため
         // 保存できなければ例外で中止し、失効できない鍵をサーバーに登録しない
         keyRecords.add(KeyRecord(accountId, keyId))
         server.register(response, keyId)
-        // 旧端末から届いた鍵は上書き済み。残すと、アカウントの切替時に旧端末の鍵まで失効してしまう
-        keyRecords.remove(keyRecords.all().filter { it.restored })
         if (cloudBackup) cloudBacked.set() else cloudBacked.delete()
         synced.set()  // サーバー登録の成功後にのみ立てる。失敗時は次回やり直すため
         replacing.delete()  // ほかの目印より後に消す。先に消すと、途中で終了したときに古い記録を信用してしまう
@@ -644,7 +645,7 @@ class RestoreKeyRepository(
 
 一方、作成に成功すると、端末の古い鍵は上書きされます。サーバーに登録する前にアプリが終了すると、端末にはサーバーが知らない鍵だけが残ります。作成の応答も失われるため、次の起動で鍵を作り直して登録します。`replacing` は、この作り直しが必要かを見分ける目印です。`replacing` が残っている間は、間引かずに `ensureKey()` を実行してください。
 
-`pendingClear` は、作成に成功した後、サーバーに登録する前に消します。そのため、登録済みの新しい鍵と `pendingClear` が同時に残ることはありません。登録の直後にアプリが終了し、その後セッションが切れても、次の起動の `restore()` は新しい鍵を消さずに、復元に使います。作成に失敗した場合は、古い鍵も `pendingClear` も残るので、これまでどおり削除を再試行し、終わるまで復元しません。
+`pendingClear` は、作成に成功した後、サーバーに登録する前に消します。そのため、登録済みの新しい鍵と `pendingClear` が同時に残ることはありません。旧端末から届いた鍵の記録（`restored = true`）も、同じく登録の前に消します。別アカウントの記録が残ったまま登録の応答を失うと、次の `ensureKey()` が登録済みの新しい鍵を先に消し、続く作成にも失敗したときに、端末に鍵が残らないためです。登録の直後にアプリが終了し、その後セッションが切れても、次の起動の `restore()` は新しい鍵を消さずに、復元に使います。作成に失敗した場合は、古い鍵も `pendingClear` も残るので、これまでどおり削除を再試行し、終わるまで復元しません。
 
 また、端末の `pendingClear` はバックアップされないため、別アカウントへ切り替えた後に「古い鍵の削除」と「新しい鍵の作成」の両方が失敗すると、移行先で前のアカウントが復元される恐れがあります。手動ログイン時は上記のとおり `signIn()` から渡した端末固有の `keyId` をサーバー側でセッション発行と同時に失効します。さらに `ensureKey()` と `dropKey()` でも、新しい鍵の作成や登録の前に、`KeyRecordStore` に残っている他アカウントの端末固有の `keyId`（旧端末と共有する `restored = true` の鍵を除く）の失効をサーバーに依頼します（`signIn()` 後の記録削除失敗や、手動ログイン以外の切替経路への備え）。一方、ログアウト単独の `signOut()` では失効を依頼しないため、ログアウト TTL による移行中の新端末の復元は妨げません。
 
@@ -1125,8 +1126,8 @@ import kotlinx.coroutines.test.runTest
 
 class FakeGateway(
     private val cloudOk: Boolean = true,      // false で画面ロックなし等を再現する
-    private val createFails: Boolean = false, // 鍵作成自体の失敗を再現する
-    private val clearFails: Boolean = false,  // 削除失敗を再現する
+    var createFails: Boolean = false,         // 鍵作成自体の失敗を再現する。途中で切り替えられる
+    var clearFails: Boolean = false,          // 削除失敗を再現する。途中で切り替えられる
     private val diesAfterCreate: Boolean = false,  // 鍵を上書きした直後の終了を再現する
     private val clearGate: CompletableDeferred<Unit>? = null,  // 鍵削除を好きな時点まで待たせる
     private val providerClearFails: Boolean = false,  // 通常の認証状態だけ消せない状況を再現する
@@ -1650,6 +1651,23 @@ class RestoreKeyRepositoryTest {
         // 復元に使われたのが、旧端末の鍵ではなく、登録した新しい鍵であることを確かめる
         assertEquals(server.registeredKeys, keyRecords.all().filter { it.restored }.map { it.keyId })
         assertEquals("user-a", sessions.currentAccountId())
+    }
+
+    @Test fun `切替後の登録の応答が失われ作り直しにも失敗しても新しい鍵を残す`() = runTest {
+        val gateway = FakeGateway(clearFails = true)
+        val server = FakeServer()
+        repo(gateway, server).restore()  // 旧端末と共有する A の鍵を受け取る
+        repo(gateway, server).signIn { ids -> server.signIn("user-b", "session-b", ids) }  // A の鍵の削除に失敗する
+        server.responseLost = true
+        assertFailsWith<IOException> { repo(gateway, server).ensureKey("user-b") }  // B の鍵で上書きし、登録も済んでいる
+        gateway.clearFails = false
+        gateway.createFails = true
+        gateway.clearCalls = 0
+        assertFailsWith<IllegalStateException> { repo(gateway, server).ensureKey("user-b") }  // 次の起動では作成に失敗する
+        assertEquals(0, gateway.clearCalls)  // A の記録が残っていると、代わりが無いまま B の鍵を消してしまう
+        sessions.clear()  // セッション切れを再現する
+        assertEquals(RestoreOutcome.SIGNED_IN, repo(gateway, server).restore())
+        assertEquals("user-b", sessions.currentAccountId())
     }
 
     @Test fun `古い鍵の削除記録を消せなければ新しい鍵を登録しない`() = runTest {
