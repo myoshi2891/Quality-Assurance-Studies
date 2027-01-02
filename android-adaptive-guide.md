@@ -343,7 +343,14 @@ fun MailScreen(mails: List<Mail>) {
                 val mailId = navigator.currentDestination?.contentKey
                 val mail = mails.firstOrNull { it.id == mailId }
                 // 2ペインでは未選択でも詳細側が見えるので、空表示を用意する。削除されたメールでも使う
-                Text(mail?.body ?: "項目を選んでください")
+                // key で囲み、別のメールを選んだら先頭から表示する。前のメールのスクロール位置を引き継がないため
+                key(mailId) {
+                    Text(
+                        text = mail?.body ?: "項目を選んでください",
+                        // 長い本文でも最後まで読めるようにする
+                        modifier = Modifier.verticalScroll(rememberScrollState())
+                    )
+                }
             }
         }
     )

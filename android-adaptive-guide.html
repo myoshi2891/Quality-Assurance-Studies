@@ -3251,7 +3251,14 @@
 <span class="w">                </span><span class="kd">val</span><span class="w"> </span><span class="nv">mailId</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">navigator</span><span class="p">.</span><span class="na">currentDestination</span><span class="o">?.</span><span class="na">contentKey</span>
 <span class="w">                </span><span class="kd">val</span><span class="w"> </span><span class="nv">mail</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">mails</span><span class="p">.</span><span class="na">firstOrNull</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nb">it</span><span class="p">.</span><span class="na">id</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">mailId</span><span class="w"> </span><span class="p">}</span>
 <span class="w">                </span><span class="c1">// 2ペインでは未選択でも詳細側が見えるので、空表示を用意する。削除されたメールでも使う</span>
-<span class="w">                </span><span class="n">Text</span><span class="p">(</span><span class="n">mail</span><span class="o">?.</span><span class="na">body</span><span class="w"> </span><span class="o">?:</span><span class="w"> </span><span class="s">"項目を選んでください"</span><span class="p">)</span>
+<span class="w">                </span><span class="c1">// key で囲み、別のメールを選んだら先頭から表示する。前のメールのスクロール位置を引き継がないため</span>
+<span class="w">                </span><span class="n">key</span><span class="p">(</span><span class="n">mailId</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">Text</span><span class="p">(</span>
+<span class="w">                        </span><span class="n">text</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">mail</span><span class="o">?.</span><span class="na">body</span><span class="w"> </span><span class="o">?:</span><span class="w"> </span><span class="s">"項目を選んでください"</span><span class="p">,</span>
+<span class="w">                        </span><span class="c1">// 長い本文でも最後まで読めるようにする</span>
+<span class="w">                        </span><span class="n">modifier</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Modifier</span><span class="p">.</span><span class="na">verticalScroll</span><span class="p">(</span><span class="n">rememberScrollState</span><span class="p">())</span>
+<span class="w">                    </span><span class="p">)</span>
+<span class="w">                </span><span class="p">}</span>
 <span class="w">            </span><span class="p">}</span>
 <span class="w">        </span><span class="p">}</span>
 <span class="w">    </span><span class="p">)</span>
