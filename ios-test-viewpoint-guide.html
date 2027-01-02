@@ -856,6 +856,11 @@
                 overflow-wrap: normal;
             }
 
+            /* .code-block の overflow: hidden で輪郭が切れないよう、内側に描く */
+            .code-block pre:focus-visible {
+                outline-offset: -3px;
+            }
+
             pre {
                 margin: 18px 0;
                 border: 1px solid var(--code-border);
@@ -4760,7 +4765,7 @@
                     <span class="code-lang"><span class="code-lang-dot" aria-hidden="true"></span>Shell / Bash</span>
                     <button type="button" class="copy-btn" aria-label="Shell / Bashコードをコピー">コピー</button>
                 </div>
-                <pre><code class="language-bash"># mainとの分岐点から今のブランチまでの差分を見る。
+                <pre tabindex="0" role="region" aria-label="Shell / Bashコード（横スクロール可能）"><code class="language-bash"># mainとの分岐点から今のブランチまでの差分を見る。
 # 「...」を使うのは、分岐後にmain側で進んだ変更を混ぜないため。
 git diff --name-status main...HEAD</code></pre>
             </div>
@@ -6977,7 +6982,7 @@ git diff --name-status main...HEAD</code></pre>
                     <span class="code-lang"><span class="code-lang-dot" aria-hidden="true"></span>Swift</span>
                     <button type="button" class="copy-btn" aria-label="Swiftコードをコピー">コピー</button>
                 </div>
-                <pre><code class="language-swift">import Foundation
+                <pre tabindex="0" role="region" aria-label="Swiftコード（横スクロール可能）"><code class="language-swift">import Foundation
 
 // 失敗の理由を型で分ける。文字列だと打ち間違いに気づけないため。
 // Equatableにするのは、テストで「どのエラーか」まで比較するため。
@@ -7017,7 +7022,7 @@ struct CouponValidator {
                     <span class="code-lang"><span class="code-lang-dot" aria-hidden="true"></span>Swift</span>
                     <button type="button" class="copy-btn" aria-label="Swiftコードをコピー">コピー</button>
                 </div>
-                <pre><code class="language-swift">import Testing
+                <pre tabindex="0" role="region" aria-label="Swiftコード（横スクロール可能）"><code class="language-swift">import Testing
 import Foundation
 // 実際のプロジェクトでは @testable import アプリ名 を追加する
 
@@ -7123,7 +7128,7 @@ struct CouponValidatorTests {
                     <span class="code-lang"><span class="code-lang-dot" aria-hidden="true"></span>Swift</span>
                     <button type="button" class="copy-btn" aria-label="Swiftコードをコピー">コピー</button>
                 </div>
-                <pre><code class="language-swift">import XCTest
+                <pre tabindex="0" role="region" aria-label="Swiftコード（横スクロール可能）"><code class="language-swift">import XCTest
 
 final class CouponUITests: XCTestCase {
     @MainActor   // 画面操作はメインの実行環境で行う必要がある

@@ -755,6 +755,11 @@
                 overflow-wrap: normal;
             }
 
+            /* .code-block の overflow: hidden で輪郭が切れないよう、内側に描く */
+            .code-block pre:focus-visible {
+                outline-offset: -3px;
+            }
+
             pre {
                 margin: 18px 0;
                 border: 1px solid var(--code-border);
@@ -3765,7 +3770,7 @@
                     <span class="code-lang"><span class="code-lang-dot" aria-hidden="true"></span>Shell / Bash</span>
                     <button type="button" class="copy-btn" aria-label="Shell / Bashコードをコピー">コピー</button>
                 </div>
-                <pre
+                <pre tabindex="0" role="region" aria-label="Shell / Bashコード（横スクロール可能）"
                 class="bash"
             ><code># 変更されたファイルの一覧を出す。説明されていない変更に気づくため
 git diff --stat main...HEAD
@@ -7198,7 +7203,7 @@ git diff main...HEAD -- &#39;**/AndroidManifest.xml&#39;
                     <span class="code-lang"><span class="code-lang-dot" aria-hidden="true"></span>Kotlin</span>
                     <button type="button" class="copy-btn" aria-label="Kotlinコードをコピー">コピー</button>
                 </div>
-                <pre
+                <pre tabindex="0" role="region" aria-label="Kotlinコード（横スクロール可能）"
                 class="kotlin"
             ><code>// 判定をAndroidに依存しない形にする。JVMだけでテストできるようにするため
 object AttachmentPolicy {
@@ -7217,7 +7222,7 @@ object AttachmentPolicy {
                     <span class="code-lang"><span class="code-lang-dot" aria-hidden="true"></span>Kotlin</span>
                     <button type="button" class="copy-btn" aria-label="Kotlinコードをコピー">コピー</button>
                 </div>
-                <pre class="kotlin"><code>import org.junit.Assert.assertFalse
+                <pre tabindex="0" role="region" aria-label="Kotlinコード（横スクロール可能）" class="kotlin"><code>import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -7287,7 +7292,7 @@ class AttachmentPolicyTest {
                     <span class="code-lang"><span class="code-lang-dot" aria-hidden="true"></span>Kotlin</span>
                     <button type="button" class="copy-btn" aria-label="Kotlinコードをコピー">コピー</button>
                 </div>
-                <pre class="kotlin"><code>import androidx.compose.ui.test.assertIsDisplayed
+                <pre tabindex="0" role="region" aria-label="Kotlinコード（横スクロール可能）" class="kotlin"><code>import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -7324,7 +7329,7 @@ class AttachmentLimitTest {
                     <span class="code-lang"><span class="code-lang-dot" aria-hidden="true"></span>Kotlin</span>
                     <button type="button" class="copy-btn" aria-label="Kotlinコードをコピー">コピー</button>
                 </div>
-                <pre class="kotlin"><code>import androidx.compose.ui.test.assertTextContains
+                <pre tabindex="0" role="region" aria-label="Kotlinコード（横スクロール可能）" class="kotlin"><code>import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -7364,7 +7369,7 @@ class NoteEditorRestoreTest {
                     <span class="code-lang"><span class="code-lang-dot" aria-hidden="true"></span>Kotlin</span>
                     <button type="button" class="copy-btn" aria-label="Kotlinコードをコピー">コピー</button>
                 </div>
-                <pre class="kotlin"><code>import androidx.room.testing.MigrationTestHelper
+                <pre tabindex="0" role="region" aria-label="Kotlinコード（横スクロール可能）" class="kotlin"><code>import androidx.room.testing.MigrationTestHelper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
@@ -7428,7 +7433,7 @@ class NoteMigrationTest {
                     <span class="code-lang"><span class="code-lang-dot" aria-hidden="true"></span>Kotlin</span>
                     <button type="button" class="copy-btn" aria-label="Kotlinコードをコピー">コピー</button>
                 </div>
-                <pre class="kotlin"><code>// build.gradle.kts
+                <pre tabindex="0" role="region" aria-label="Kotlinコード（横スクロール可能）" class="kotlin"><code>// build.gradle.kts
 android {
     sourceSets {
         // テストが出力済みのスキーマを読めるようにするため。パスは出力先に合わせる
@@ -7457,7 +7462,7 @@ dependencies {
                     <span class="code-lang"><span class="code-lang-dot" aria-hidden="true"></span>Shell / Bash</span>
                     <button type="button" class="copy-btn" aria-label="Shell / Bashコードをコピー">コピー</button>
                 </div>
-                <pre
+                <pre tabindex="0" role="region" aria-label="Shell / Bashコード（横スクロール可能）"
                 class="bash"
             ><code># 背景のアプリのプロセスを終了する。OSによる終了に近い状況を作るため
 adb shell am kill com.example.memo
@@ -7479,7 +7484,7 @@ adb shell pidof com.example.memo</code></pre>
                     <span class="code-lang"><span class="code-lang-dot" aria-hidden="true"></span>Shell / Bash</span>
                     <button type="button" class="copy-btn" aria-label="Shell / Bashコードをコピー">コピー</button>
                 </div>
-                <pre class="bash"><code># 変更前の設定を控える。確認後に元の値へ戻すため
+                <pre tabindex="0" role="region" aria-label="Shell / Bashコード（横スクロール可能）" class="bash"><code># 変更前の設定を控える。確認後に元の値へ戻すため
 FONT_SCALE=$(adb shell settings get system font_scale | tr -d &#39;\r&#39;)
 NIGHT_MODE=$(adb shell cmd uimode night | tr -d &#39;\r&#39; | sed &#39;s/^Night mode: //&#39;)
 echo &quot;font_scale=$FONT_SCALE night=$NIGHT_MODE&quot;
@@ -8625,7 +8630,7 @@ adb shell cmd uimode night &quot;$NIGHT_MODE&quot;</code></pre>
                     <span class="code-lang"><span class="code-lang-dot" aria-hidden="true"></span>Kotlin</span>
                     <button type="button" class="copy-btn" aria-label="Kotlinコードをコピー">コピー</button>
                 </div>
-                <pre class="kotlin"><code>@Test fun currentBehaviorOfTitle() {
+                <pre tabindex="0" role="region" aria-label="Kotlinコード（横スクロール可能）" class="kotlin"><code>@Test fun currentBehaviorOfTitle() {
     // 仕様書ではなく現在の出力を期待値にする。整理の前後で変化を検出するため
     assertEquals(&quot;(no title)&quot;, titleOf(&quot;&quot;))
     // 不自然に見える動きもそのまま記録する。依存する画面があるかもしれないため
