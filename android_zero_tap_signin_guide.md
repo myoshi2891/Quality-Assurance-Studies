@@ -741,7 +741,7 @@ class NoBackupSignOutMarker(context: Context, name: String) : SignOutMarker {
         }
         generation
     }
-    override fun clearIfCurrent(generation: String) = synchronized(fileLock) {
+    override fun clearIfCurrent(generation: String): Unit = synchronized(fileLock) {
         if (!file.exists() || file.readText() != generation) return
         if (!file.delete() && file.exists()) throw IOException("Failed to delete marker: ${file.name}")
     }
