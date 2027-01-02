@@ -12141,6 +12141,13 @@ pytest -q            <span class="c"># -q は結果を短く表示し、失敗�
                 // Mobile drawer navigation
                 const isMobile = () => window.matchMedia('(max-width: 960px)').matches;
 
+                // 目次の背景にある操作対象。開いている間はキーボード操作から外す
+                const setBackgroundInert = (inert) => {
+                    [document.querySelector('.skip-link'), mobileHeader, mainEl, backToTop].forEach((el) => {
+                        if (el) el.inert = inert;
+                    });
+                };
+
                 const setDrawerOpen = (open) => {
                     if (!sidebar || !tocToggle || !backdrop) return;
                     sidebar.classList.toggle('is-open', open);
@@ -12148,8 +12155,7 @@ pytest -q            <span class="c"># -q は結果を短く表示し、失敗�
                     tocToggle.setAttribute('aria-expanded', String(open));
                     document.body.style.overflow = open && isMobile() ? 'hidden' : '';
 
-                    if (mainEl) mainEl.inert = open && isMobile();
-                    if (mobileHeader) mobileHeader.inert = open && isMobile();
+                    setBackgroundInert(open && isMobile());
 
                     if (open && isMobile()) {
                         sidebarClose?.focus();
@@ -12171,6 +12177,22 @@ pytest -q            <span class="c"># -q は結果を短く表示し、失敗�
                     }
                 });
 
+                // 目次を開いている間は、Tab と Shift+Tab を両端で折り返す
+                document.addEventListener('keydown', (e) => {
+                    if (e.key !== 'Tab' || !isMobile() || !sidebar?.classList.contains('is-open')) return;
+                    const focusable = sidebar.querySelectorAll('a[href], button');
+                    const first = focusable[0];
+                    const last = focusable[focusable.length - 1];
+                    const outside = !sidebar.contains(document.activeElement);
+                    if (e.shiftKey && (outside || document.activeElement === first)) {
+                        e.preventDefault();
+                        last.focus();
+                    } else if (!e.shiftKey && (outside || document.activeElement === last)) {
+                        e.preventDefault();
+                        first.focus();
+                    }
+                });
+
                 navLinks.forEach((link) => {
                     link.addEventListener('click', () => {
                         if (isMobile() && sidebar?.classList.contains('is-open')) {
@@ -12185,8 +12207,7 @@ pytest -q            <span class="c"># -q は結果を短く表示し、失敗�
                         backdrop?.classList.remove('is-open');
                         tocToggle?.setAttribute('aria-expanded', 'false');
                         document.body.style.overflow = '';
-                        if (mainEl) mainEl.inert = false;
-                        if (mobileHeader) mobileHeader.inert = false;
+                        setBackgroundInert(false);
                     }
                 });
 

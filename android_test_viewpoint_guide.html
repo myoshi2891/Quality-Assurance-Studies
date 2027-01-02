@@ -9643,6 +9643,13 @@ adb shell cmd uimode night &quot;$NIGHT_MODE&quot;</code></pre>
                 // Mobile drawer navigation
                 const isMobile = () => window.matchMedia('(max-width: 960px)').matches;
 
+                // 目次の背景にある操作対象。開いている間はキーボード操作から外す
+                const setBackgroundInert = (inert) => {
+                    [document.querySelector('.skip-link'), mobileHeader, mainEl, backToTop].forEach((el) => {
+                        if (el) el.inert = inert;
+                    });
+                };
+
                 const setDrawerOpen = (open) => {
                     if (!sidebar || !tocToggle || !backdrop) return;
                     sidebar.classList.toggle('is-open', open);
@@ -9650,8 +9657,7 @@ adb shell cmd uimode night &quot;$NIGHT_MODE&quot;</code></pre>
                     tocToggle.setAttribute('aria-expanded', String(open));
                     document.body.style.overflow = open && isMobile() ? 'hidden' : '';
 
-                    if (mainEl) mainEl.inert = open && isMobile();
-                    if (mobileHeader) mobileHeader.inert = open && isMobile();
+                    setBackgroundInert(open && isMobile());
 
                     if (open && isMobile()) {
                         sidebarClose?.focus();
@@ -9687,8 +9693,7 @@ adb shell cmd uimode night &quot;$NIGHT_MODE&quot;</code></pre>
                         backdrop?.classList.remove('is-open');
                         tocToggle?.setAttribute('aria-expanded', 'false');
                         document.body.style.overflow = '';
-                        if (mainEl) mainEl.inert = false;
-                        if (mobileHeader) mobileHeader.inert = false;
+                        setBackgroundInert(false);
                     }
                 });
 

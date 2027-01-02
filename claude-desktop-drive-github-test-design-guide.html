@@ -894,10 +894,13 @@
                 box-shadow: var(--shadow-md);
                 cursor: pointer;
                 opacity: 0;
+                /* 見えない間は、キーボード操作の対象からも外す */
+                visibility: hidden;
                 transform: translateY(10px);
                 pointer-events: none;
                 transition:
                     opacity 0.2s ease,
+                    visibility 0.2s ease,
                     transform 0.2s ease,
                     border-color 0.15s ease,
                     color 0.15s ease;
@@ -905,6 +908,7 @@
 
             #back-to-top.visible {
                 opacity: 1;
+                visibility: visible;
                 transform: translateY(0);
                 pointer-events: auto;
             }
@@ -3716,12 +3720,21 @@ unzip -l test-design-review.zip
 
                 const mobileQuery = window.matchMedia('(max-width: 960px)');
 
+                // 目次の背景にある操作対象。開いている間はキーボード操作から外す
+                const background = document.querySelectorAll(
+                    '.skip-link, .mobile-bar, #main-content, #back-to-top',
+                );
+
                 const setDrawer = (open) => {
                     if (!toc || !toggleBtn || !backdrop) return;
                     toc.classList.toggle('open', open);
                     backdrop.classList.toggle('open', open);
                     toggleBtn.setAttribute('aria-expanded', String(open));
                     document.body.style.overflow = open ? 'hidden' : '';
+                    // inert の要素にはフォーカスできないため、フォーカスを戻す前に切り替える
+                    background.forEach((el) => {
+                        el.inert = open && mobileQuery.matches;
+                    });
                     if (open && closeBtn) closeBtn.focus();
                     if (!open && document.activeElement && toc.contains(document.activeElement)) {
                         toggleBtn.focus();
@@ -3747,6 +3760,22 @@ unzip -l test-design-review.zip
                 document.addEventListener('keydown', (e) => {
                     if (e.key === 'Escape' && toc && toc.classList.contains('open')) {
                         setDrawer(false);
+                    }
+                });
+
+                // 目次を開いている間は、Tab と Shift+Tab を両端で折り返す
+                document.addEventListener('keydown', (e) => {
+                    if (e.key !== 'Tab' || !mobileQuery.matches || !toc?.classList.contains('open')) return;
+                    const focusable = toc.querySelectorAll('a[href], button');
+                    const first = focusable[0];
+                    const last = focusable[focusable.length - 1];
+                    const outside = !toc.contains(document.activeElement);
+                    if (e.shiftKey && (outside || document.activeElement === first)) {
+                        e.preventDefault();
+                        last.focus();
+                    } else if (!e.shiftKey && (outside || document.activeElement === last)) {
+                        e.preventDefault();
+                        first.focus();
                     }
                 });
             })();
