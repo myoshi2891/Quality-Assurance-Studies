@@ -978,13 +978,22 @@
                 nav#toc {
                     width: min(320px, 86vw);
                     transform: translateX(-100%);
-                    transition: transform 0.22s ease;
+                    /* 閉じている間は、中のリンクとボタンをキーボード操作の対象から外す */
+                    visibility: hidden;
+                    transition:
+                        transform 0.22s ease,
+                        visibility 0s linear 0.22s;
                     z-index: 90;
                     box-shadow: 12px 0 36px rgba(28, 25, 23, 0.16);
                 }
 
                 nav#toc.open {
                     transform: translateX(0);
+                    /* 開いた直後に閉じるボタンへフォーカスできるよう、遅延なしで表示する */
+                    visibility: visible;
+                    transition:
+                        transform 0.22s ease,
+                        visibility 0s;
                 }
 
                 .toc-close {
@@ -1478,7 +1487,9 @@ flowchart TD
             <ol>
                 <li>Git をインストールします。</li>
                 <li>GitHub CLI(<code>gh</code>)をインストールして認証します。</li>
-                <li>対象リポジトリをローカルにクローンします。</li>
+                <li>
+                    対象リポジトリをローカルにクローンし、調べる変更が入ったブランチに切り替えます。クローンした直後は既定のブランチのままなので、切り替えないと、影響分析(Step 5)の差分が空になります。PR も変更のブランチもまだなく、要件から観点を作る段階なら、マージ先にするブランチのままで構いません。
+                </li>
                 <li>デスクトップ版の Code タブを開き、そのフォルダを選びます。</li>
                 <li>権限モードを <strong>Plan</strong> にします。</li>
                 <li>
@@ -1493,8 +1504,11 @@ gh auth status
 gh repo clone your-org/your-repo
 cd your-repo
 
-# 最新の状態を取得する
-git fetch origin
+# 調べる変更が入った PR に切り替える。PR のページの URL をそのまま渡す
+# （番号だけを渡すと、手元のクローンの設定によっては、フォーク側の PRを探してしまう）
+# PR がまだない場合は、git switch で変更のブランチに切り替える
+# 変更のブランチもまだない場合は、次のコマンドを実行せず、マージ先にするブランチ（main など）のままにする
+gh pr checkout https://github.com/your-org/your-repo/pull/123
 </code></pre>
             <h3>3.6 権限を絞る</h3>
             <div class="scroll">
@@ -1738,34 +1752,56 @@ flowchart TD
             <p>この一覧は、それ自体が成果物です。実装前に見つかれば、手戻りを防げます。</p>
             <h3>Step 5. 影響範囲を分析する</h3>
             <p>
-                改修と保守で特に重要です。Code タブを Plan モードにして進めます。<code
-                    >origin/main...HEAD</code
-                >
-                はコミット済みの変更だけが対象です。未コミットの変更(ステージ済み・未ステージ・未追跡ファイル)もあわせて確認します。
+                改修と保守で特に重要です。Code タブを Plan モードにして進めます。変更のマージ先ブランチ(<code>main</code> や <code>develop</code> など)は案件によって異なるため、先に実際のマージ先(リポジトリとブランチ)を確認して <code>git fetch</code> します。PR がある場合は PR から取得し、まだない場合は直接指定します。非公開リポジトリの <code>git fetch</code> で認証に失敗する場合は、<code>gh auth setup-git</code> を実行してからやり直します。<code>$BASE...HEAD</code> はコミット済みの変更だけを対象とするため、未コミットの変更(ステージ済み・未ステージ・未追跡ファイル)もあわせて確認するか、<code>git status</code> で作業ツリーがきれいな状態であることを確認してから分析します。
             </p>
-            <pre><code class="language-bash"># 未コミットの変更や未追跡ファイルの有無
+            <p>マージ先の指定は、PR の有無に合わせて次の<strong>どちらか一方</strong>を実行します。</p>
+            <p>PR がある場合:</p>
+            <pre><code class="language-bash"># PR のページの URL に置き換える（番号だけでは、フォーク側を探すことがある）
+PR_URL=https://github.com/your-org/your-repo/pull/123
+TARGET_REPO=${PR_URL%/pull/*}
+# 取得に失敗した場合は空にする。前に使った値が残ったまま比較しないため
+TARGET_BRANCH=$(gh pr view &quot;$PR_URL&quot; --json baseRefName -q .baseRefName) || TARGET_BRANCH=&quot;&quot;
+</code></pre>
+            <p>PR がまだない場合:</p>
+            <pre><code class="language-bash"># PR がないので URL は空にし、マージ先のリポジトリとブランチを直接指定する
+PR_URL=&quot;&quot;
+TARGET_REPO=https://github.com/your-org/your-repo
+TARGET_BRANCH=main
+</code></pre>
+            <p>続けて、次を実行します。「マージ先を取得できていません」と表示されたら、指定をやり直してください。</p>
+            <pre><code class="language-bash"># 前の値が残らないように、比較の基準を空にしてから取得する
+BASE=&quot;&quot;
+# フォークからの PR では、origin がマージ先とは限らない。マージ先のリポジトリから直接取得する
+# ブランチ名だけを渡すと、同じ名前のタグがある場合にタグを取得してしまうため、refs/heads/ を付けてブランチに限定する
+# ブランチ名が空なら取得しない（BASE は空のままになり、下の確認で止まる）
+[ -n &quot;$TARGET_BRANCH&quot; ] &amp;&amp; git fetch &quot;$TARGET_REPO&quot; &quot;refs/heads/$TARGET_BRANCH&quot; &amp;&amp; BASE=$(git rev-parse FETCH_HEAD)
+# BASE が空のまま比較すると、エラーにならず差分なしに見える。以降は空なら止まる書き方にする
+# 表示された値は、下の依頼文にも使う
+echo &quot;${BASE:?マージ先を取得できていません}&quot;
+
+# 未コミットの変更や未追跡ファイルの有無を確認
 git status --short
 
 # コミット済みの変更ファイルの一覧と規模
-git diff --stat origin/main...HEAD
+git diff --stat &quot;${BASE:?}...HEAD&quot;
 
 # コミット済みの変更内容
-git diff origin/main...HEAD
+git diff &quot;${BASE:?}...HEAD&quot;
 
-# 未コミットの変更内容
+# 未コミットの変更内容（ステージ済み・未ステージ）
 git diff --cached
 git diff
 
 # 変更の意図
-git log --oneline origin/main..HEAD
+git log --oneline &quot;${BASE:?}..HEAD&quot;
 
 # 変更した関数の呼び出し元
 git grep -n &quot;calculateOrderTotal&quot;
 
-# PR の説明とコメント
-gh pr view 123 --json title,body,files,comments
+# PR の説明とコメント（PR がない場合は実行されない）
+[ -n &quot;$PR_URL&quot; ] &amp;&amp; gh pr view &quot;$PR_URL&quot; --json title,body,files,comments
 </code></pre>
-            <pre><code class="language-markdown">origin/main との差分、および未コミットの変更(未追跡ファイルを含む)を分析し、影響範囲を調べてください。コードは変更しないでください。
+            <pre><code class="language-markdown">マージ先（コミット &lt;BASE の値&gt;）との差分、および未コミットの変更(ステージ済み・未ステージ・未追跡ファイル)を分析し、影響範囲を調べてください。コードは変更しないでください。
 
 次の表にしてください。
 | 変更箇所 | 直接の影響 | 呼び出し元 | 共有データ | 既存テスト | テストがない箇所 |
@@ -3385,6 +3421,8 @@ flowchart TD
                 const closeBtn = document.getElementById('toc-close');
                 const backdrop = document.getElementById('toc-backdrop');
 
+                const mobileQuery = window.matchMedia('(max-width: 960px)');
+
                 const setDrawer = (open) => {
                     if (!toc || !toggleBtn || !backdrop) return;
                     toc.classList.toggle('open', open);
@@ -3403,8 +3441,13 @@ flowchart TD
 
                 navLinks.forEach((a) => {
                     a.addEventListener('click', () => {
-                        if (window.matchMedia('(max-width: 960px)').matches) setDrawer(false);
+                        if (mobileQuery.matches) setDrawer(false);
                     });
+                });
+
+                // 開いたまま広い画面へ変わったら閉じ、本文のスクロール停止を解除する
+                mobileQuery.addEventListener('change', (e) => {
+                    if (!e.matches) setDrawer(false);
                 });
 
                 document.addEventListener('keydown', (e) => {
