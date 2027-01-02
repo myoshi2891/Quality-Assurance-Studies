@@ -562,7 +562,7 @@ flowchart TD
 | 画面端までの表示 | `targetSdk` 36のアプリでも、Android 15端末ではedge-to-edgeの無効化指定が使え、Android 16以降では使えない `[S7]` | Android 15端末とAndroid 16以降の端末で表示差が出得る点を踏まえ、ステータスバーや操作バーとの重なりを確認 |
 | 予測型の戻る操作 | API 36対象をAndroid 16以降で動かすと、従来の `onBackPressed` は呼ばれない。ただし、マニフェストで `android:enableOnBackInvokedCallback="false"` を指定した場合は、一時的な除外として呼ばれる `[S7]` | 開発者に指定の有無を確認してから、WebView内に履歴があるときに戻ると、アプリが閉じずに前のページへ戻るか `[S20]`。指定がないアプリで閉じる場合は、新しい戻る処理への移行漏れを疑う |
 | 大画面の向き固定 | API 36対象のアプリをAndroid 16以降で動かすと原則無視され、一時的な除外指定がある。API 36を対象にするだけでは変わらず、Android 15以前の端末ではこの変更は適用されない。API 37対象では除外指定が使えない `[S7]` `[S9]` | 折りたたみ端末の開閉、回転 |
-| ローカルネットワーク | API 37対象のアプリをAndroid 17以降で動かすと、新しい権限か、OS提供の選択画面が必要 `[S8]` | Android 17以降の端末で、社内検証サーバーや周辺機器への接続 |
+| ローカルネットワーク | API 37対象のアプリをAndroid 17以降で動かすと、新しい権限か、OS提供の選択画面が必要 `[S8]`。Android 16では、テスト用に端末で保護を有効にした場合だけ働く（有効化の手順は、公式では非推奨の扱い） `[S22]` | Android 17以降の端末と、保護を有効にしている場合はAndroid 16の端末でも、社内検証サーバーや周辺機器への接続 |
 | 証明書の透明性 | API 37対象のアプリをAndroid 17以降で動かすと、初期状態で有効。Android 16では、アプリが設定で有効にした場合だけ働く `[S8]` | Android 17以降の端末と、アプリがCTを有効にしている場合はAndroid 16の端末でも、検証環境を含め、WebViewのページが開くか |
 | Play品質要件 | 2027年4月から折りたたみ端末向けTier 3以上が必要と発表 `[S10]` | 余白の帯がないこと、開閉で状態が残ること |
 
@@ -649,6 +649,7 @@ Android WebViewでは、版によってCSSの `env(safe-area-inset-*)` が正し
 | S19 | gptmeプロジェクト | 余白二重化を防ぐ修正例 | [https://github.com/gptme/gptme/pull/7139](https://github.com/gptme/gptme/pull/7139) |
 | S20 | DEV投稿 | targetSdk 36の戻る操作などの対応 | [https://dev.to/extensionbooster/targetsdk-36-edge-to-edge-back-button-and-tablet-fixes-59jj](https://dev.to/extensionbooster/targetsdk-36-edge-to-edge-back-button-and-tablet-fixes-59jj) |
 | S21 | Android Developers | WebViewのAPIリファレンス（検査の初期値） | [https://developer.android.com/reference/android/webkit/WebView#setWebContentsDebuggingEnabled%28boolean%29](https://developer.android.com/reference/android/webkit/WebView#setWebContentsDebuggingEnabled%28boolean%29) |
+| S22 | Android Developers | ローカルネットワークの権限 | [https://developer.android.com/privacy-and-security/local-network-permission](https://developer.android.com/privacy-and-security/local-network-permission) |
 
 資料を読むときの注意は次のとおりです。
 
