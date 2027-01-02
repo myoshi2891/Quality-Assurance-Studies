@@ -1,0 +1,4205 @@
+<!doctype html>
+<html lang="ja">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="color-scheme" content="light" />
+        <title>モバイルアプリ手動テスト入門ガイド（新機能追加・保守対応）</title>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link
+            href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap"
+            rel="stylesheet"
+        />
+        <style>
+            :root {
+                color-scheme: light;
+
+                /* Surfaces */
+                --bg-page: #f4f7f9;
+                --bg-surface: #ffffff;
+                --bg-subtle: #edf3f6;
+                --bg-hover: #ecfafb;
+
+                /* Text (WCAG AA/AAA verified on light surfaces) */
+                --text-primary: #0f172a;
+                --text-body: #1e293b;
+                --text-secondary: #475569;
+                --text-muted: #52637a;
+
+                /* Brand Accent (Mobile QA Ocean Teal) */
+                --accent: #0b6b78;
+                --accent-strong: #084f59;
+                --accent-bright: #0ea5b7;
+                --accent-soft: #eef9fa;
+                --accent-tint: #d5f0f3;
+                --accent-border: #7bcad4;
+
+                /* Interactive Links */
+                --link: #096270;
+                --link-hover: #06444e;
+
+                /* Semantic Surfaces */
+                --callout-bg: #eef9fa;
+                --callout-border: #0b6b78;
+                --callout-outline: #cde8ec;
+                --callout-text: #0b444d;
+
+                --warn-bg: #fffbeb;
+                --warn-border: #d97706;
+                --warn-outline: #fde68a;
+                --warn-text: #78350f;
+
+                --glossary-bg: #f8fafc;
+                --glossary-head-bg: #edf4f7;
+                --glossary-border: #d6e3ea;
+                --glossary-accent: #0b6b78;
+
+                --target-bg: #fef3c7;
+
+                /* Code */
+                --code-bg: #f8fafc;
+                --code-header-bg: #edf3f6;
+                --code-border: #d5e1e8;
+                --code-inline-bg: #edf4f7;
+                --code-inline-text: #094f5c;
+                --code-inline-border: #d2e2e9;
+                --code-comment: #0f766e;
+                --code-cmd: #0c4a6e;
+                --bash-accent: #0b6b78;
+
+                /* Borders & Elevation */
+                --border-subtle: #e2e8f0;
+                --border-default: #cbd5e1;
+                --border-strong: #94a3b8;
+                --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+                --shadow-sm:
+                    0 1px 3px rgba(15, 23, 42, 0.06),
+                    0 1px 2px rgba(15, 23, 42, 0.03);
+                --shadow-md:
+                    0 8px 22px rgba(15, 23, 42, 0.08),
+                    0 2px 6px rgba(15, 23, 42, 0.04);
+
+                /* Dimensions */
+                --sidebar-width: 296px;
+                --topbar-height: 56px;
+                --radius-sm: 6px;
+                --radius-md: 10px;
+                --radius-lg: 14px;
+            }
+
+            *,
+            *::before,
+            *::after {
+                box-sizing: border-box;
+            }
+
+            html {
+                scroll-behavior: smooth;
+                scroll-padding-top: 24px;
+                -webkit-text-size-adjust: 100%;
+                scrollbar-color: var(--border-strong) transparent;
+            }
+
+            body {
+                margin: 0;
+                background: var(--bg-page);
+                color: var(--text-body);
+                font-family:
+                    'Noto Sans JP',
+                    'BIZ UDPGothic',
+                    'Hiragino Kaku Gothic ProN',
+                    'Hiragino Sans',
+                    Meiryo,
+                    sans-serif;
+                font-size: 16px;
+                line-height: 1.85;
+                overflow-wrap: anywhere;
+                -webkit-font-smoothing: antialiased;
+                text-rendering: optimizeLegibility;
+            }
+
+            /* Accessibility utilities */
+            .skip-link {
+                position: fixed;
+                top: 12px;
+                left: 12px;
+                z-index: 1000;
+                padding: 10px 16px;
+                background: var(--accent-strong);
+                color: #ffffff;
+                font-size: 14px;
+                font-weight: 700;
+                text-decoration: none;
+                border-radius: var(--radius-sm);
+                box-shadow: var(--shadow-md);
+                transform: translateY(-220%);
+                transition: transform 0.15s ease;
+            }
+
+            .skip-link:focus-visible {
+                transform: translateY(0);
+                outline: 3px solid var(--accent-bright);
+                outline-offset: 2px;
+            }
+
+            .visually-hidden:where(:not(:focus-within, :active)) {
+                position: absolute !important;
+                clip-path: inset(50%) !important;
+                overflow: hidden !important;
+                width: 1px !important;
+                height: 1px !important;
+                margin: -1px !important;
+                padding: 0 !important;
+                border: 0 !important;
+                white-space: nowrap !important;
+            }
+
+            :where(a, button, summary, input, [tabindex='0'], [tabindex='-1']):focus-visible {
+                outline: 2.5px solid var(--accent);
+                outline-offset: 2px;
+                border-radius: 4px;
+            }
+
+            /* Top reading progress bar (scroll-driven animation with JS fallback) */
+            .reading-progress {
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                height: 3.5px;
+                z-index: 300;
+                background: rgba(11, 107, 120, 0.08);
+                pointer-events: none;
+            }
+
+            .reading-progress-bar {
+                height: 100%;
+                width: 100%;
+                transform-origin: 0 50%;
+                transform: scaleX(0);
+                background: linear-gradient(90deg, var(--accent) 0%, var(--accent-bright) 100%);
+                will-change: transform;
+            }
+
+            @media (prefers-reduced-motion: no-preference) {
+                @supports (animation-timeline: scroll()) {
+                    @keyframes grow-reading-progress {
+                        from {
+                            transform: scaleX(0);
+                        }
+                        to {
+                            transform: scaleX(1);
+                        }
+                    }
+
+                    .reading-progress-bar {
+                        animation: grow-reading-progress auto linear;
+                        animation-timeline: scroll(root block);
+                    }
+                }
+            }
+
+            /* Mobile top header */
+            .mobile-header {
+                display: none;
+                position: sticky;
+                top: 0;
+                z-index: 150;
+                height: var(--topbar-height);
+                padding: 0 16px;
+                background: rgba(255, 255, 255, 0.94);
+                backdrop-filter: blur(10px);
+                -webkit-backdrop-filter: blur(10px);
+                border-bottom: 1px solid var(--border-subtle);
+                align-items: center;
+                justify-content: space-between;
+                gap: 12px;
+            }
+
+            .mobile-brand {
+                display: flex;
+                align-items: center;
+                gap: 9px;
+                min-width: 0;
+                font-size: 14px;
+                font-weight: 700;
+                color: var(--text-primary);
+            }
+
+            .mobile-brand-text {
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+
+            .toc-toggle {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                flex-shrink: 0;
+                min-height: 38px;
+                padding: 6px 12px;
+                background: var(--bg-surface);
+                color: var(--text-primary);
+                border: 1px solid var(--border-default);
+                border-radius: var(--radius-sm);
+                font: inherit;
+                font-size: 13.5px;
+                font-weight: 700;
+                cursor: pointer;
+                box-shadow: var(--shadow-xs);
+                transition:
+                    background-color 0.15s ease,
+                    border-color 0.15s ease;
+            }
+
+            .toc-toggle:hover {
+                background: var(--bg-subtle);
+                border-color: var(--border-strong);
+            }
+
+            .sidebar-backdrop {
+                display: none;
+                position: fixed;
+                inset: 0;
+                z-index: 180;
+                background: rgba(15, 23, 42, 0.42);
+                backdrop-filter: blur(2px);
+            }
+
+            .sidebar-backdrop.is-open {
+                display: block;
+            }
+
+            /* Sidebar & Table of Contents */
+            .sidebar {
+                position: fixed;
+                inset: 0 auto 0 0;
+                width: var(--sidebar-width);
+                z-index: 200;
+                display: flex;
+                flex-direction: column;
+                background: var(--bg-page);
+                border-right: 1px solid var(--border-subtle);
+            }
+
+            .sidebar-header {
+                padding: 18px 16px 14px;
+                border-bottom: 1px solid var(--border-subtle);
+                background: var(--bg-surface);
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 10px;
+            }
+
+            .brand {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                min-width: 0;
+            }
+
+            .brand-icon {
+                width: 32px;
+                height: 32px;
+                border-radius: 9px;
+                background: linear-gradient(135deg, var(--accent-strong) 0%, var(--accent-bright) 100%);
+                color: #ffffff;
+                display: grid;
+                place-items: center;
+                flex-shrink: 0;
+                box-shadow: 0 2px 6px rgba(11, 107, 120, 0.28);
+            }
+
+            .brand-meta {
+                min-width: 0;
+            }
+
+            .brand-kicker {
+                display: block;
+                font-size: 10.5px;
+                font-weight: 700;
+                letter-spacing: 0.08em;
+                text-transform: uppercase;
+                color: var(--accent);
+                line-height: 1.2;
+            }
+
+            .brand-title {
+                display: block;
+                font-size: 13.5px;
+                font-weight: 700;
+                color: var(--text-primary);
+                line-height: 1.35;
+                margin-top: 2px;
+            }
+
+            .sidebar-close {
+                display: none;
+                align-items: center;
+                justify-content: center;
+                width: 36px;
+                height: 36px;
+                border: 1px solid var(--border-default);
+                border-radius: var(--radius-sm);
+                background: var(--bg-surface);
+                color: var(--text-secondary);
+                font-size: 20px;
+                line-height: 1;
+                cursor: pointer;
+                flex-shrink: 0;
+            }
+
+            .sidebar-close:hover {
+                background: var(--bg-subtle);
+                color: var(--text-primary);
+            }
+
+            .sidebar-status {
+                padding: 10px 16px;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                font-size: 12px;
+                font-weight: 600;
+                color: var(--text-secondary);
+                border-bottom: 1px solid var(--border-subtle);
+                background: var(--bg-page);
+            }
+
+            .sidebar-progress-value {
+                font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+                font-size: 11.5px;
+                font-weight: 600;
+                font-variant-numeric: tabular-nums;
+                color: var(--accent-strong);
+                background: var(--accent-soft);
+                border: 1px solid var(--accent-tint);
+                padding: 1px 8px;
+                border-radius: 999px;
+            }
+
+            .sidebar nav {
+                flex: 1;
+                overflow-y: auto;
+                padding: 12px 10px 28px;
+                scroll-target-group: auto;
+                scrollbar-width: thin;
+            }
+
+            .sidebar nav a {
+                display: block;
+                position: relative;
+                padding: 7.5px 12px 7.5px 16px;
+                margin: 2px 0;
+                font-size: 13.5px;
+                line-height: 1.5;
+                font-weight: 500;
+                color: var(--text-secondary);
+                text-decoration: none;
+                border-radius: var(--radius-sm);
+                transition:
+                    color 0.14s ease,
+                    background-color 0.14s ease;
+            }
+
+            .sidebar nav a::before {
+                content: '';
+                position: absolute;
+                left: 4px;
+                top: 50%;
+                width: 3px;
+                height: 60%;
+                border-radius: 999px;
+                background: transparent;
+                transform: translateY(-50%);
+                transition: background-color 0.14s ease;
+            }
+
+            .sidebar nav a:hover {
+                color: var(--text-primary);
+                background: rgba(15, 23, 42, 0.045);
+            }
+
+            .sidebar nav a:is(:target-current, .is-active) {
+                color: var(--accent-strong);
+                background: var(--accent-soft);
+                font-weight: 700;
+            }
+
+            .sidebar nav a:is(:target-current, .is-active)::before {
+                background: var(--accent);
+            }
+
+            /* Full-width Main Reading Surface */
+            main.main {
+                margin-left: var(--sidebar-width);
+                min-height: 100vh;
+                min-width: 0;
+                background: var(--bg-surface);
+                padding: 36px clamp(24px, 3vw, 52px) 96px;
+            }
+
+            .article-inner {
+                width: 100%;
+                max-width: none;
+            }
+
+            /* Hero Banner */
+            .hero-banner {
+                position: relative;
+                overflow: hidden;
+                margin: 0 0 28px;
+                padding: 30px clamp(20px, 2.5vw, 34px) 24px;
+                background: linear-gradient(135deg, #f2fbfc 0%, #ffffff 58%, #f6f9fc 100%);
+                border: 1px solid var(--callout-outline);
+                border-radius: var(--radius-lg);
+                box-shadow: var(--shadow-sm);
+            }
+
+            .hero-banner::before {
+                content: '';
+                position: absolute;
+                top: 0;
+                left: 0;
+                right: 0;
+                height: 4px;
+                background: linear-gradient(90deg, var(--accent-strong) 0%, var(--accent-bright) 100%);
+            }
+
+            .hero-eyebrow {
+                display: inline-flex;
+                align-items: center;
+                gap: 8px;
+                margin-bottom: 14px;
+                padding: 4px 12px;
+                border-radius: 999px;
+                background: var(--accent-soft);
+                border: 1px solid var(--accent-tint);
+                color: var(--accent-strong);
+                font-size: 11.5px;
+                font-weight: 700;
+                letter-spacing: 0.06em;
+            }
+
+            .hero-eyebrow-dot {
+                width: 7px;
+                height: 7px;
+                border-radius: 50%;
+                background: var(--accent);
+            }
+
+            h1 {
+                margin: 0 0 18px;
+                font-size: clamp(24px, 2.6vw, 33px);
+                line-height: 1.38;
+                font-weight: 700;
+                letter-spacing: -0.015em;
+                color: var(--text-primary);
+            }
+
+            /* Hero Metadata Card */
+            blockquote.meta-card {
+                margin: 0;
+                padding: 16px 18px;
+                background: var(--bg-surface);
+                border: 1px solid var(--border-subtle);
+                border-left: 3.5px solid var(--accent);
+                border-radius: var(--radius-md);
+                box-shadow: var(--shadow-xs);
+            }
+
+            .meta-grid {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 10px 28px;
+                align-items: baseline;
+            }
+
+            .meta-item {
+                flex: 0 1 auto;
+                font-size: 14px;
+                line-height: 1.65;
+                color: var(--text-secondary);
+            }
+
+            .meta-item:last-child {
+                flex: 1 0 100%;
+                padding-top: 10px;
+                border-top: 1px dashed var(--border-subtle);
+            }
+
+            .meta-item strong {
+                color: var(--accent-strong);
+            }
+
+            /* Headings */
+            h2 {
+                margin: 56px 0 20px;
+                padding-bottom: 12px;
+                font-size: clamp(21px, 2.1vw, 25px);
+                line-height: 1.4;
+                font-weight: 700;
+                letter-spacing: -0.015em;
+                color: var(--text-primary);
+                border-bottom: 2px solid var(--border-subtle);
+                position: relative;
+                scroll-margin-top: 28px;
+            }
+
+            h2::after {
+                content: '';
+                position: absolute;
+                left: 0;
+                bottom: -2px;
+                width: 64px;
+                height: 2.5px;
+                background: linear-gradient(90deg, var(--accent) 0%, var(--accent-bright) 100%);
+                border-radius: 2px;
+            }
+
+            h3 {
+                margin: 34px 0 14px;
+                padding-left: 13px;
+                border-left: 3.5px solid var(--accent);
+                font-size: 18px;
+                line-height: 1.45;
+                font-weight: 700;
+                color: var(--text-primary);
+                scroll-margin-top: 28px;
+            }
+
+            /* Body typography */
+            p {
+                margin: 0 0 16px;
+                color: var(--text-body);
+            }
+
+            strong {
+                color: var(--text-primary);
+                font-weight: 700;
+            }
+
+            a {
+                color: var(--link);
+                text-decoration: underline;
+                text-decoration-color: rgba(11, 107, 120, 0.35);
+                text-underline-offset: 3px;
+                text-decoration-thickness: 1.5px;
+                overflow-wrap: anywhere;
+                transition:
+                    color 0.14s ease,
+                    text-decoration-color 0.14s ease;
+            }
+
+            a:hover {
+                color: var(--link-hover);
+                text-decoration-color: var(--link-hover);
+            }
+
+            ul,
+            ol {
+                margin: 0 0 18px;
+                padding-left: 1.5em;
+            }
+
+            li {
+                margin: 6px 0;
+                color: var(--text-body);
+            }
+
+            li::marker {
+                color: var(--accent);
+                font-weight: 700;
+            }
+
+            hr {
+                border: 0;
+                height: 1px;
+                margin: 48px 0 0;
+                background: linear-gradient(
+                    90deg,
+                    transparent 0%,
+                    var(--border-subtle) 12%,
+                    var(--border-subtle) 88%,
+                    transparent 100%
+                );
+            }
+
+            hr + h2 {
+                margin-top: 40px;
+            }
+
+            /* Chapter Lead Callouts (💡) */
+            p.chapter-lead {
+                margin: 18px 0 22px;
+                padding: 14px 20px;
+                background: var(--callout-bg);
+                border: 1px solid var(--callout-outline);
+                border-left: 4px solid var(--callout-border);
+                border-radius: var(--radius-md);
+                font-size: 15px;
+                font-weight: 500;
+                line-height: 1.75;
+                color: var(--callout-text);
+                box-shadow: var(--shadow-xs);
+            }
+
+            /* Warning Callout (⚠️) */
+            blockquote.callout-warn {
+                margin: 18px 0 22px;
+                padding: 14px 20px;
+                background: var(--warn-bg);
+                border: 1px solid var(--warn-outline);
+                border-left: 4px solid var(--warn-border);
+                border-radius: var(--radius-md);
+                box-shadow: var(--shadow-xs);
+            }
+
+            blockquote.callout-warn p {
+                margin: 0;
+                font-size: 14.5px;
+                font-weight: 500;
+                line-height: 1.78;
+                color: var(--warn-text);
+            }
+
+            /* Glossary Cards (📖) */
+            .glossary-card {
+                margin: 26px 0 12px;
+                background: var(--glossary-bg);
+                border: 1px solid var(--glossary-border);
+                border-radius: var(--radius-md);
+                overflow: hidden;
+                box-shadow: var(--shadow-xs);
+            }
+
+            .glossary-card > h3.glossary-title {
+                margin: 0;
+                padding: 11px 18px;
+                border-left: 0;
+                border-bottom: 1px solid var(--glossary-border);
+                background: var(--glossary-head-bg);
+                font-size: 14.5px;
+                font-weight: 700;
+                color: var(--text-primary);
+                letter-spacing: 0.01em;
+            }
+
+            .glossary-card > ul {
+                list-style: none;
+                margin: 0;
+                padding: 14px 18px 16px;
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+                gap: 10px 14px;
+            }
+
+            .glossary-card > ul li {
+                position: relative;
+                margin: 0;
+                padding: 9px 14px 9px 26px;
+                font-size: 14px;
+                line-height: 1.68;
+                color: var(--text-secondary);
+                background: var(--bg-surface);
+                border: 1px solid var(--border-subtle);
+                border-radius: var(--radius-sm);
+            }
+
+            .glossary-card > ul li::before {
+                content: '';
+                position: absolute;
+                left: 11px;
+                top: 17px;
+                width: 6px;
+                height: 6px;
+                border-radius: 50%;
+                background: var(--glossary-accent);
+            }
+
+            /* Inline Citations */
+            a.cite {
+                display: inline-block;
+                margin: 0 2px;
+                padding: 0 6px;
+                font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+                font-size: 0.78em;
+                font-weight: 700;
+                line-height: 1.6;
+                color: var(--accent-strong);
+                background: var(--accent-tint);
+                border: 1px solid var(--callout-outline);
+                border-radius: 999px;
+                text-decoration: none;
+                vertical-align: 0.06em;
+                transition:
+                    background-color 0.14s ease,
+                    color 0.14s ease,
+                    border-color 0.14s ease;
+            }
+
+            a.cite:hover {
+                background: var(--accent);
+                color: #ffffff;
+                border-color: var(--accent);
+                text-decoration: none;
+            }
+
+            /* Inline Code */
+            code {
+                font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+            }
+
+            :not(pre) > code {
+                font-size: 0.875em;
+                background: var(--code-inline-bg);
+                color: var(--code-inline-text);
+                border: 1px solid var(--code-inline-border);
+                border-radius: 5px;
+                padding: 1px 6px;
+                overflow-wrap: anywhere;
+            }
+
+            /* Code Blocks */
+            .code-block {
+                margin: 20px 0 24px;
+                border: 1px solid var(--code-border);
+                border-left: 4px solid var(--bash-accent);
+                border-radius: var(--radius-md);
+                background: var(--code-bg);
+                overflow: hidden;
+                box-shadow: var(--shadow-xs);
+            }
+
+            .code-header {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 12px;
+                padding: 8px 14px;
+                background: var(--code-header-bg);
+                border-bottom: 1px solid var(--code-border);
+                font-size: 12px;
+                font-weight: 700;
+                color: var(--text-secondary);
+            }
+
+            .code-lang {
+                display: inline-flex;
+                align-items: center;
+                gap: 7px;
+                min-width: 0;
+                font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+                letter-spacing: 0.03em;
+            }
+
+            .code-title {
+                font-family:
+                    'Noto Sans JP',
+                    'BIZ UDPGothic',
+                    system-ui,
+                    sans-serif;
+                font-weight: 500;
+                color: var(--text-muted);
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+
+            .code-lang-dot {
+                width: 8px;
+                height: 8px;
+                border-radius: 50%;
+                background: var(--bash-accent);
+                flex-shrink: 0;
+            }
+
+            .copy-btn {
+                display: inline-flex;
+                align-items: center;
+                gap: 5px;
+                flex-shrink: 0;
+                padding: 4px 10px;
+                min-height: 28px;
+                background: var(--bg-surface);
+                color: var(--text-secondary);
+                border: 1px solid var(--border-default);
+                border-radius: var(--radius-sm);
+                font-family: inherit;
+                font-size: 12px;
+                font-weight: 600;
+                cursor: pointer;
+                transition:
+                    background-color 0.14s ease,
+                    color 0.14s ease,
+                    border-color 0.14s ease;
+            }
+
+            .copy-btn:hover {
+                background: var(--accent-soft);
+                color: var(--accent-strong);
+                border-color: var(--accent-border);
+            }
+
+            .copy-btn.is-copied {
+                background: var(--accent);
+                color: #ffffff;
+                border-color: var(--accent);
+            }
+
+            .code-block pre {
+                margin: 0;
+                border: 0;
+                border-radius: 0;
+                background: transparent;
+                padding: 16px 18px;
+                overflow-x: auto;
+                font-size: 13.5px;
+                line-height: 1.72;
+                color: var(--text-primary);
+                overflow-wrap: normal;
+            }
+
+            .code-block pre:focus-visible {
+                outline-offset: -3px;
+            }
+
+            .code-block pre code {
+                background: transparent;
+                border: 0;
+                padding: 0;
+                font-size: inherit;
+                border-radius: 0;
+            }
+
+            .tok-comment {
+                color: var(--code-comment);
+            }
+
+            .tok-cmd {
+                color: var(--code-cmd);
+                font-weight: 600;
+            }
+
+            /* Tables */
+            .table-scroll {
+                overflow-x: auto;
+                margin: 20px 0 24px;
+                background: var(--bg-surface);
+                border: 1px solid var(--border-default);
+                border-radius: var(--radius-md);
+                box-shadow: var(--shadow-xs);
+                -webkit-overflow-scrolling: touch;
+            }
+
+            table {
+                border-collapse: collapse;
+                width: 100%;
+                min-width: 540px;
+                overflow-wrap: normal;
+            }
+
+            .table-scroll.is-matrix table {
+                min-width: 460px;
+            }
+
+            .table-scroll.is-references table {
+                min-width: 680px;
+            }
+
+            thead th {
+                background: var(--bg-subtle);
+                color: var(--text-primary);
+                font-size: 13.5px;
+                font-weight: 700;
+                line-height: 1.5;
+                padding: 12px 16px;
+                text-align: left;
+                vertical-align: middle;
+                border-bottom: 2px solid var(--callout-outline);
+                border-right: 1px solid #dbe6ec;
+            }
+
+            thead th:last-child {
+                border-right: none;
+            }
+
+            tbody td {
+                padding: 11px 16px;
+                font-size: 14.5px;
+                line-height: 1.7;
+                color: var(--text-body);
+                text-align: left;
+                vertical-align: top;
+                border-bottom: 1px solid var(--border-subtle);
+                border-right: 1px solid #edf2f6;
+            }
+
+            tbody td:last-child {
+                border-right: none;
+            }
+
+            tbody tr:last-child td {
+                border-bottom: none;
+            }
+
+            tbody tr:nth-child(odd) td {
+                background: var(--bg-surface);
+            }
+
+            tbody tr:nth-child(even) td {
+                background: #f8fbfc;
+            }
+
+            tbody tr:hover td {
+                background: var(--bg-hover);
+            }
+
+            tbody tr[id] {
+                scroll-margin-top: 84px;
+            }
+
+            tbody tr:target td {
+                background: var(--target-bg);
+                color: var(--text-primary);
+            }
+
+            th.col-center,
+            td.col-center {
+                text-align: center;
+                vertical-align: middle;
+            }
+
+            td.col-id {
+                font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+                font-size: 13.5px;
+                font-weight: 700;
+                color: var(--accent-strong);
+                white-space: nowrap;
+                vertical-align: top;
+            }
+
+            td.col-url {
+                font-size: 13.5px;
+                overflow-wrap: anywhere;
+            }
+
+            /* Priority Badges */
+            .badge {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                min-width: 42px;
+                padding: 2px 11px;
+                border-radius: 999px;
+                font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+                font-size: 12.5px;
+                font-weight: 700;
+                line-height: 1.5;
+                white-space: nowrap;
+                border: 1px solid transparent;
+            }
+
+            .badge-p1 {
+                background: #fef2f2;
+                color: #b91c1c;
+                border-color: #fca5a5;
+            }
+
+            .badge-p2 {
+                background: #fffbeb;
+                color: #9a3412;
+                border-color: #fcd34d;
+            }
+
+            .badge-p3 {
+                background: #f1f5f9;
+                color: #334155;
+                border-color: #cbd5e1;
+            }
+
+            /* Mermaid Diagrams */
+            .mermaid-diagram {
+                display: block;
+                overflow-x: auto;
+                overflow-wrap: normal;
+                margin: 22px 0 26px;
+                padding: 26px 22px;
+                background-color: var(--bg-surface);
+                background-image: radial-gradient(#d7e3ea 1px, transparent 1px);
+                background-size: 20px 20px;
+                border: 1px solid var(--border-default);
+                border-radius: var(--radius-lg);
+                box-shadow: var(--shadow-sm);
+                -webkit-overflow-scrolling: touch;
+            }
+
+            .mermaid-diagram pre.mermaid {
+                margin: 0;
+                padding: 0;
+                border: 0;
+                background: transparent;
+                text-align: center;
+                overflow: visible;
+                font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+                font-size: 13px;
+                color: var(--text-secondary);
+            }
+
+            .mermaid-diagram svg {
+                display: block;
+                margin: 0 auto;
+                height: auto;
+            }
+
+            .mermaid-diagram foreignObject {
+                overflow: visible !important;
+            }
+
+            .mermaid-diagram foreignObject p,
+            .mermaid-diagram foreignObject span,
+            .mermaid-diagram foreignObject div {
+                margin: 0 !important;
+                line-height: 1.45 !important;
+                overflow-wrap: normal;
+            }
+
+            .mermaid-diagram .node rect,
+            .mermaid-diagram .node polygon,
+            .mermaid-diagram .node path {
+                stroke-width: 1.75px !important;
+            }
+
+            .mermaid-diagram .node rect {
+                rx: 8px;
+                ry: 8px;
+            }
+
+            .mermaid-diagram .node polygon {
+                fill: #fffbeb !important;
+                stroke: #d97706 !important;
+            }
+
+            .mermaid-diagram .nodeLabel,
+            .mermaid-diagram .nodeLabel p,
+            .mermaid-diagram .nodeLabel span {
+                color: var(--text-primary) !important;
+                font-weight: 600;
+            }
+
+            .mermaid-diagram .edgeLabels rect,
+            .mermaid-diagram .edgeLabel rect,
+            .mermaid-diagram .edgeLabel .labelBkg {
+                fill: #ffffff !important;
+                background-color: rgba(255, 255, 255, 0.96) !important;
+                stroke: none !important;
+                border-radius: 4px;
+            }
+
+            .mermaid-diagram .edgeLabel,
+            .mermaid-diagram .edgeLabel span,
+            .mermaid-diagram .edgeLabel p,
+            .mermaid-diagram .edgeLabel text,
+            .mermaid-diagram .edgeLabels .label {
+                color: var(--text-primary) !important;
+                fill: var(--text-primary) !important;
+                font-size: 13px;
+                font-weight: 600 !important;
+                white-space: nowrap !important;
+            }
+
+            /* Interactive Checklists (Section 14) */
+            .checklist-toolbar {
+                display: flex;
+                align-items: center;
+                flex-wrap: wrap;
+                gap: 12px 18px;
+                margin: 18px 0 22px;
+                padding: 14px 18px;
+                background: var(--accent-soft);
+                border: 1px solid var(--callout-outline);
+                border-radius: var(--radius-md);
+                box-shadow: var(--shadow-xs);
+            }
+
+            .checklist-summary {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                font-size: 14px;
+                font-weight: 700;
+                color: var(--accent-strong);
+            }
+
+            .checklist-count {
+                font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+                font-size: 13px;
+                font-variant-numeric: tabular-nums;
+                padding: 2px 10px;
+                border-radius: 999px;
+                background: var(--bg-surface);
+                border: 1px solid var(--callout-outline);
+                color: var(--accent-strong);
+            }
+
+            .checklist-bar-track {
+                flex: 1 1 180px;
+                height: 8px;
+                background: #d8edf0;
+                border-radius: 999px;
+                overflow: hidden;
+            }
+
+            .checklist-bar-fill {
+                height: 100%;
+                width: 0%;
+                background: linear-gradient(90deg, var(--accent) 0%, var(--accent-bright) 100%);
+                border-radius: 999px;
+                transition: width 0.2s ease;
+            }
+
+            .checklist-reset-btn {
+                padding: 6px 12px;
+                min-height: 34px;
+                background: var(--bg-surface);
+                color: var(--text-secondary);
+                border: 1px solid var(--border-default);
+                border-radius: var(--radius-sm);
+                font: inherit;
+                font-size: 12.5px;
+                font-weight: 700;
+                cursor: pointer;
+                transition:
+                    background-color 0.14s ease,
+                    color 0.14s ease,
+                    border-color 0.14s ease;
+            }
+
+            .checklist-reset-btn:hover {
+                background: var(--bg-subtle);
+                color: var(--text-primary);
+                border-color: var(--border-strong);
+            }
+
+            ul.task-list {
+                list-style: none;
+                padding: 14px;
+                margin: 14px 0 24px;
+                background: var(--bg-page);
+                border: 1px solid var(--border-subtle);
+                border-radius: var(--radius-md);
+                box-shadow: var(--shadow-xs);
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+                gap: 10px 14px;
+            }
+
+            ul.task-list li.check {
+                margin: 0;
+                padding: 10px 14px;
+                background: var(--bg-surface);
+                border: 1px solid var(--border-subtle);
+                border-radius: var(--radius-sm);
+                transition:
+                    border-color 0.15s ease,
+                    background-color 0.15s ease;
+            }
+
+            ul.task-list li.check:hover {
+                border-color: var(--accent-border);
+            }
+
+            ul.task-list li.check:has(input:checked) {
+                background: var(--accent-soft);
+                border-color: var(--callout-outline);
+            }
+
+            ul.task-list label {
+                display: flex;
+                align-items: flex-start;
+                gap: 10px;
+                cursor: pointer;
+                font-size: 14.5px;
+                line-height: 1.6;
+                color: var(--text-body);
+                transition: color 0.15s ease;
+            }
+
+            ul.task-list input[type='checkbox'] {
+                width: 19px;
+                height: 19px;
+                margin: 3px 0 0;
+                flex-shrink: 0;
+                accent-color: var(--accent);
+                cursor: pointer;
+            }
+
+            ul.task-list li.check:has(input:checked) label {
+                color: var(--text-muted);
+                text-decoration: line-through;
+                text-decoration-color: var(--border-strong);
+            }
+
+            /* Back to top button */
+            .back-to-top {
+                position: fixed;
+                right: 24px;
+                bottom: 24px;
+                z-index: 120;
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                min-height: 40px;
+                padding: 9px 15px;
+                background: var(--bg-surface);
+                color: var(--text-primary);
+                border: 1px solid var(--border-default);
+                border-radius: 999px;
+                font-family: inherit;
+                font-size: 13px;
+                font-weight: 700;
+                box-shadow: var(--shadow-md);
+                cursor: pointer;
+                opacity: 0;
+                visibility: hidden;
+                transform: translateY(8px);
+                transition:
+                    opacity 0.2s ease,
+                    transform 0.2s ease,
+                    visibility 0.2s ease,
+                    background-color 0.15s ease,
+                    border-color 0.15s ease;
+            }
+
+            .back-to-top.is-visible {
+                opacity: 1;
+                visibility: visible;
+                transform: translateY(0);
+            }
+
+            .back-to-top:hover {
+                background: var(--accent-soft);
+                color: var(--accent-strong);
+                border-color: var(--accent-border);
+            }
+
+            /* Responsive layout */
+            @media (max-width: 960px) {
+                .mobile-header {
+                    display: flex;
+                }
+
+                .sidebar {
+                    transform: translateX(-100%);
+                    width: min(316px, 86vw);
+                    box-shadow: var(--shadow-md);
+                    visibility: hidden;
+                    transition:
+                        transform 0.22s ease,
+                        visibility 0s linear 0.22s;
+                }
+
+                .sidebar.is-open {
+                    transform: translateX(0);
+                    visibility: visible;
+                    transition:
+                        transform 0.22s ease,
+                        visibility 0s;
+                }
+
+                .sidebar-close {
+                    display: inline-flex;
+                }
+
+                main.main {
+                    margin-left: 0;
+                    padding: 24px 16px 76px;
+                }
+
+                .hero-banner {
+                    padding: 22px 18px 20px;
+                }
+
+                h2,
+                h3,
+                tbody tr[id] {
+                    scroll-margin-top: calc(var(--topbar-height) + 18px);
+                }
+
+                .mermaid-diagram {
+                    padding: 16px 12px;
+                }
+
+                .glossary-card > ul,
+                ul.task-list {
+                    grid-template-columns: 1fr;
+                }
+
+                .back-to-top {
+                    right: 16px;
+                    bottom: 16px;
+                    padding: 9px 13px;
+                }
+            }
+
+            @media (pointer: coarse) {
+                .sidebar nav a {
+                    padding-top: 10px;
+                    padding-bottom: 10px;
+                }
+
+                .copy-btn,
+                .checklist-reset-btn,
+                .toc-toggle {
+                    min-height: 40px;
+                }
+            }
+
+            @media (prefers-reduced-motion: reduce) {
+                html {
+                    scroll-behavior: auto;
+                }
+
+                *,
+                *::before,
+                *::after {
+                    transition-duration: 0.01ms !important;
+                    animation-duration: 0.01ms !important;
+                }
+            }
+
+            @media (forced-colors: active) {
+                .sidebar nav a:is(:target-current, .is-active) {
+                    outline: 2px solid Highlight;
+                }
+
+                .hero-banner,
+                blockquote.meta-card,
+                blockquote.callout-warn,
+                p.chapter-lead,
+                .glossary-card,
+                .code-block,
+                .table-scroll,
+                .mermaid-diagram,
+                .checklist-toolbar,
+                ul.task-list,
+                .badge {
+                    border: 1px solid CanvasText;
+                }
+
+                .mermaid-diagram {
+                    background-image: none;
+                }
+            }
+
+            @media print {
+                .reading-progress,
+                .mobile-header,
+                .sidebar,
+                .sidebar-backdrop,
+                .copy-btn,
+                .checklist-toolbar,
+                .back-to-top,
+                .skip-link {
+                    display: none !important;
+                }
+
+                body,
+                main.main {
+                    background: #ffffff !important;
+                    margin: 0 !important;
+                    padding: 0 !important;
+                }
+
+                .hero-banner,
+                .mermaid-diagram,
+                .table-scroll,
+                .code-block,
+                .glossary-card,
+                blockquote {
+                    box-shadow: none !important;
+                    break-inside: avoid;
+                }
+
+                .mermaid-diagram {
+                    background-image: none !important;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <a href="#モバイルアプリ手動テスト入門ガイド新機能追加保守対応" class="skip-link"
+            >本文へスキップ</a
+        >
+        <div class="reading-progress" aria-hidden="true">
+            <div class="reading-progress-bar" id="reading-progress-bar"></div>
+        </div>
+        <header class="mobile-header">
+            <div class="mobile-brand">
+                <span class="brand-icon" aria-hidden="true">
+                    <svg
+                        width="17"
+                        height="17"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2.2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                    >
+                        <rect x="6" y="2" width="12" height="20" rx="2.5"></rect>
+                        <path d="M9.5 11.5l2 2 3.5-4"></path>
+                        <line x1="11" y1="18" x2="13" y2="18"></line>
+                    </svg>
+                </span>
+                <span class="mobile-brand-text">モバイルアプリ手動テスト入門ガイド</span>
+            </div>
+            <button
+                type="button"
+                class="toc-toggle"
+                id="toc-toggle"
+                aria-expanded="false"
+                aria-controls="toc-sidebar"
+            >
+                <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.2"
+                    stroke-linecap="round"
+                    aria-hidden="true"
+                >
+                    <line x1="4" y1="7" x2="20" y2="7"></line>
+                    <line x1="4" y1="12" x2="20" y2="12"></line>
+                    <line x1="4" y1="17" x2="20" y2="17"></line>
+                </svg>
+                目次
+            </button>
+        </header>
+        <div class="sidebar-backdrop" id="sidebar-backdrop" aria-hidden="true"></div>
+        <aside class="sidebar" id="toc-sidebar" aria-label="目次サイドバー">
+            <div class="sidebar-header">
+                <div class="brand">
+                    <span class="brand-icon" aria-hidden="true">
+                        <svg
+                            width="17"
+                            height="17"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2.2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                        >
+                            <rect x="6" y="2" width="12" height="20" rx="2.5"></rect>
+                            <path d="M9.5 11.5l2 2 3.5-4"></path>
+                            <line x1="11" y1="18" x2="13" y2="18"></line>
+                        </svg>
+                    </span>
+                    <div class="brand-meta">
+                        <span class="brand-kicker">Mobile QA Guide</span>
+                        <span class="brand-title">手動テスト入門ガイド</span>
+                    </div>
+                </div>
+                <button
+                    type="button"
+                    class="sidebar-close"
+                    id="sidebar-close"
+                    aria-label="目次を閉じる"
+                >
+                    &times;
+                </button>
+            </div>
+            <div class="sidebar-status">
+                <span>目次（全15章）</span>
+                <span class="sidebar-progress-value" id="sidebar-progress-value">0%</span>
+            </div>
+            <nav aria-label="目次">
+                <a href="#1-手動テストの基本">1. 手動テストの基本</a>
+                <a href="#2-全体の流れ">2. 全体の流れ</a>
+                <a href="#3-2027年初めに押さえる外部要件">3. 2027年初めに押さえる外部要件</a>
+                <a href="#4-ステップ1-変更内容を理解する">4. ステップ1: 変更内容を理解する</a>
+                <a href="#5-ステップ2-影響範囲を分析する">5. ステップ2: 影響範囲を分析する</a>
+                <a href="#6-ステップ3-リスクで優先順位を決める">6. ステップ3: リスクで優先順位を決める</a>
+                <a href="#7-ステップ4-端末と環境を準備する">7. ステップ4: 端末と環境を準備する</a>
+                <a href="#8-ステップ5-テスト観点とテストケースを作る">8. ステップ5: テスト観点とテストケースを作る</a>
+                <a href="#9-ステップ6-テストを実行する">9. ステップ6: テストを実行する</a>
+                <a href="#10-ステップ7-モバイル特有のテスト">10. ステップ7: モバイル特有のテスト</a>
+                <a href="#11-ステップ8-探索的テストを行う">11. ステップ8: 探索的テストを行う</a>
+                <a href="#12-ステップ9-不具合を報告し直ったか確かめる">12. ステップ9: 不具合を報告し、直ったか確かめる</a>
+                <a href="#13-ステップ10-完了を判定してリリースする">13. ステップ10: 完了を判定してリリースする</a>
+                <a href="#14-持ち歩き用チェックリスト">14. 持ち歩き用チェックリスト</a>
+                <a href="#15-参考文献">15. 参考文献</a>
+            </nav>
+        </aside>
+        <main class="main" id="main-content">
+            <div class="article-inner">
+
+                <header class="hero-banner"><div class="hero-eyebrow" aria-hidden="true"><span class="hero-eyebrow-dot"></span>MOBILE QA MANUAL TESTING GUIDE</div><h1 id="モバイルアプリ手動テスト入門ガイド新機能追加保守対応" tabindex="-1">
+                    モバイルアプリ手動テスト入門ガイド（新機能追加・保守対応）
+                </h1><blockquote class="meta-card">
+                    <div class="meta-grid"><div class="meta-item"><strong>情報基準日</strong>: 2027年1月2日までの公開情報</div>
+<div class="meta-item"><strong>対象読者</strong>: モバイルアプリの手動テストを初めて担当する人</div>
+<div class="meta-item"><strong>対象OS</strong>: Android / iOS・iPadOS</div>
+<div class="meta-item"><strong>根拠の表記</strong>: 本文中の
+                        <code>[S1]</code>
+                        などは、末尾の「参考文献」の番号です。番号がない手順や目安は、一般的な実務慣行をもとにした提案です。</div></div>
+                </blockquote></header>
+                
+                <hr>
+                <h2 id="1-手動テストの基本" tabindex="-1">1. 手動テストの基本</h2>
+                <p class="chapter-lead">💡 この章では、手動テストの役割と、新機能追加と保守対応の違いを説明します。</p>
+                <h3 id="11-手動テストとは">1.1 手動テストとは</h3>
+                <p>
+                    手動テストとは、人がアプリを実際に操作して、期待どおりに動くかを確かめる活動です。
+                </p>
+                <p>
+                    自動テスト（プログラムが自動で確認するテスト）があっても手動テストが必要な理由は、人は「仕様書に書かれていない違和感」に気づけるからです。
+                </p>
+                <div class="table-scroll" tabindex="0" role="region" aria-label="1.1 手動テストとはの表（横スクロール可能）">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">例え</th>
+                                <th scope="col">自動テスト</th>
+                                <th scope="col">手動テスト</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>健康診断</td>
+                                <td>血液検査の数値判定</td>
+                                <td>医師の問診と触診</td>
+                            </tr>
+                            <tr>
+                                <td>得意なこと</td>
+                                <td>同じ確認を何度も速く正確に行う</td>
+                                <td>使いにくさや想定外の操作に気づく</td>
+                            </tr>
+                            <tr>
+                                <td>苦手なこと</td>
+                                <td>書かれていない問題の発見</td>
+                                <td>大量の繰り返し</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p>
+                    Martin
+                    Fowler氏は、探索的テスト（学びながら次の確認方法を考えて実行するテスト）を、開発の全期間で定期的に行う活動として紹介しています
+                    <a class="cite" href="#ref-S1" aria-label="参考文献 [S1] へ移動">[S1]</a>。
+                </p>
+                <h3 id="12-新機能追加と保守対応の違い">1.2 新機能追加と保守対応の違い</h3>
+                <p>2つを分ける理由は、テストの出発点が違うからです。</p>
+                <div class="table-scroll" tabindex="0" role="region" aria-label="1.2 新機能追加と保守対応の違いの表（横スクロール可能）">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">項目</th>
+                                <th scope="col">新機能追加</th>
+                                <th scope="col">保守対応</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>例</td>
+                                <td>お気に入り機能を追加する</td>
+                                <td>ログイン画面のクラッシュを直す</td>
+                            </tr>
+                            <tr>
+                                <td>出発点</td>
+                                <td>要件・デザイン</td>
+                                <td>不具合報告・OS更新・ライブラリ更新</td>
+                            </tr>
+                            <tr>
+                                <td>主な問い</td>
+                                <td>新しい機能は要件を満たすか</td>
+                                <td>直ったか、ほかを壊していないか</td>
+                            </tr>
+                            <tr>
+                                <td>中心となるテスト</td>
+                                <td>機能テストと探索的テスト</td>
+                                <td>確認テストと回帰テスト</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p>このガイドでは、次の2つを通しの例として使います。</p>
+                <ul>
+                    <li>
+                        <strong>例A（新機能）</strong>: ニュースアプリに「お気に入り登録」を追加する
+                    </li>
+                    <li>
+                        <strong>例B（保守）</strong>:
+                        パスワード欄が空のままログインを押すと落ちる不具合を直す
+                    </li>
+                </ul>
+                <section class="glossary-card" aria-labelledby="-このセクションで登場した用語"><h3 id="-このセクションで登場した用語" class="glossary-title">📖 このセクションで登場した用語</h3><ul>
+                    <li><strong>手動テスト</strong>: 人が操作して確認するテスト</li>
+                    <li><strong>自動テスト</strong>: プログラムが操作と判定を行うテスト</li>
+                    <li>
+                        <strong>探索的テスト</strong>: 学習・テスト設計・実行を同時に進めるテスト
+                    </li>
+                    <li><strong>保守対応</strong>: リリース後の修正、改善、環境変化への追従</li>
+                    <li><strong>クラッシュ</strong>: アプリが異常終了すること</li>
+                </ul></section>
+                
+                <hr>
+                <h2 id="2-全体の流れ" tabindex="-1">2. 全体の流れ</h2>
+                <p class="chapter-lead">💡 この章では、10ステップの地図を示します。迷ったらこの図に戻ってください。</p>
+                <p>
+                    この図は、変更を受け取ってからリリース判定までの順序を表しています。上から下へ読み進めてください。
+                </p>
+                <div class="mermaid-diagram" role="region" tabindex="0" aria-label="図1: 手動テスト全体10ステップの流れ">
+                    <pre class="mermaid" data-diagram-label="図1: 手動テスト全体10ステップの流れ">
+flowchart TD
+    A["ステップ1 変更内容を理解する"] --&gt; B["ステップ2 影響範囲を分析する"]
+    B --&gt; C["ステップ3 優先順位を決める"]
+    C --&gt; D["ステップ4 端末と環境を準備する"]
+    D --&gt; E["ステップ5 観点とテストケースを作る"]
+    E --&gt; F["ステップ6 テストを実行する"]
+    F --&gt; G["ステップ7 モバイル特有の確認"]
+    G --&gt; H["ステップ8 探索的テスト"]
+    H --&gt; I{"不具合はあるか"}
+    I --&gt;|ある| J["ステップ9 報告して対応を決める"]
+    J --&gt; L{"公開前に直すか"}
+    L --&gt;|直す| M["修正を待って再確認"]
+    M --&gt; F
+    L --&gt;|合意して見送る| K["ステップ10 完了判定とリリース"]
+    I --&gt;|ない| K
+</pre>
+                </div>
+                <p>各ノードの意味は次のとおりです。</p>
+                <ul>
+                    <li><strong>ステップ1〜5</strong>: テストを始める前の準備です。</li>
+                    <li><strong>ステップ6〜8</strong>: 実際に端末を触る活動です。</li>
+                    <li>
+                        <strong>ひし形「不具合はあるか」</strong>:
+                        不具合があれば報告し、対応を決めます。
+                    </li>
+                    <li>
+                        <strong>ひし形「公開前に直すか」</strong>:
+                        直す場合は、修正を待ってステップ6へ戻ります。重大度が高い不具合と、P1のテストまたは上書き更新のテストを不合格にする不具合は、必ず直します。それ以外は、対応方針を関係者と合意できれば、直さずにステップ10へ進めます（13.1の完了基準）。
+                    </li>
+                    <li>
+                        <strong>ステップ10</strong>:
+                        「出してよいか」を判断するための材料をそろえます。
+                    </li>
+                </ul>
+                <section class="glossary-card" aria-labelledby="-このセクションで登場した用語_1"><h3 id="-このセクションで登場した用語_1" class="glossary-title">📖 このセクションで登場した用語</h3><ul>
+                    <li><strong>影響範囲</strong>: 変更によって動きが変わる可能性がある部分</li>
+                    <li><strong>テストケース</strong>: 前提・手順・期待結果をまとめた確認項目</li>
+                    <li><strong>リリース</strong>: 利用者にアプリを公開すること</li>
+                </ul></section>
+                
+                <hr>
+                <h2 id="3-2027年初めに押さえる外部要件" tabindex="-1">3. 2027年初めに押さえる外部要件</h2>
+                <p class="chapter-lead">
+                    💡
+                    この章では、ストアやOSの新しい条件を説明します。テスト計画に影響するため、最初に確認します。
+                </p>
+                <p>
+                    外部要件を先に見る理由は、アプリが正しく動いても、ストアの条件を満たさなければ公開や更新ができない場合があるからです。
+                </p>
+                <div class="table-scroll" tabindex="0" role="region" aria-label="3. 2027年初めに押さえる外部要件の表（横スクロール可能）">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">時期</th>
+                                <th scope="col">対象</th>
+                                <th scope="col">内容</th>
+                                <th scope="col">テストへの影響</th>
+                                <th scope="col">根拠</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>2027年2月15日</td>
+                                <td>Google Play</td>
+                                <td>
+                                    メモリ使用量とビットマップ（画像データ）メモリを基準値内に抑える。DEX（Android用の実行コード）が10MB超のアプリは25%以上の最適化（ゲームは50MB超が対象）
+                                </td>
+                                <td>
+                                    長時間の利用と画面の往復を確認し、最適化後のリリース版で回帰テスト
+                                </td>
+                                <td><a class="cite" href="#ref-S17-android" aria-label="参考文献 [S17] へ移動">[S17]</a><a class="cite" href="#ref-S18" aria-label="参考文献 [S18] へ移動">[S18]</a></td>
+                            </tr>
+                            <tr>
+                                <td>2027年4月</td>
+                                <td>Google Play（サインインのある、ゲーム以外のアプリ）</td>
+                                <td>
+                                    Zero-Tap
+                                    Sign-In（機種変更後に操作なしでログインを復元する）が必要
+                                </td>
+                                <td>端末移行後のログイン復元を確認</td>
+                                <td><a class="cite" href="#ref-S17-android" aria-label="参考文献 [S17] へ移動">[S17]</a></td>
+                            </tr>
+                            <tr>
+                                <td>2027年4月</td>
+                                <td>Google Play（ゲーム以外の通常アプリ）</td>
+                                <td>アダプティブ品質の最低段階 Tier 3 が必須化</td>
+                                <td>折りたたみ・回転・分割画面の確認が必要</td>
+                                <td><a class="cite" href="#ref-S2" aria-label="参考文献 [S2] へ移動">[S2]</a></td>
+                            </tr>
+                            <tr>
+                                <td>2027年4月</td>
+                                <td>Google Play</td>
+                                <td>
+                                    折りたたみ端末のスクリーンショット3枚（1:1 の内側画面、4:3
+                                    の内側画面、折りたたんだ外側画面）が必要
+                                </td>
+                                <td>各画面の表示確認と3枚それぞれの画像準備を計画に含める</td>
+                                <td><a class="cite" href="#ref-S2" aria-label="参考文献 [S2] へ移動">[S2]</a></td>
+                            </tr>
+                            <tr>
+                                <td>2027年8月</td>
+                                <td>Google Play</td>
+                                <td>
+                                    新規と更新のアプリは API level 37（Android 17）を対象にする必要
+                                </td>
+                                <td>Android 17 での動作確認</td>
+                                <td><a class="cite" href="#ref-S2" aria-label="参考文献 [S2] へ移動">[S2]</a></td>
+                            </tr>
+                            <tr>
+                                <td>2027年4月</td>
+                                <td>App Store Connect</td>
+                                <td>iOS 27 / iPadOS 27 SDK 以降でのビルドが必要</td>
+                                <td>再ビルド後の画面全体の回帰テスト</td>
+                                <td><a class="cite" href="#ref-S3" aria-label="参考文献 [S3] へ移動">[S3]</a></td>
+                            </tr>
+                            <tr>
+                                <td>2027年4月</td>
+                                <td>App Store</td>
+                                <td>
+                                    提出するすべてのアプリに iPhone Duo のスクリーンショットが必要
+                                </td>
+                                <td>折りたたみ型 iPhone での表示確認</td>
+                                <td><a class="cite" href="#ref-S4" aria-label="参考文献 [S4] へ移動">[S4]</a></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p>補足します。</p>
+                <ul>
+                    <li>
+                        Tier 3
+                        では、表示領域を余白の黒帯なしで使うことと、回転・折りたたみ・サイズ変更をしても入力内容やスクロール位置を保つことが求められます
+                        <a class="cite" href="#ref-S2" aria-label="参考文献 [S2] へ移動">[S2]</a>。
+                    </li>
+                    <li>
+                        コードの最適化は不要な部分を削るため、画面、ログイン、支払いが最適化後だけ壊れる場合があります。利用者に配るのと同じ設定のビルドで確認してください。
+                    </li>
+                    <li>ゲームには別の要件があります <a class="cite" href="#ref-S2" aria-label="参考文献 [S2] へ移動">[S2]</a>。</li>
+                    <li>
+                        2027年4月以降にアップロードする iOS / iPadOS アプリは、iOS 27 / iPadOS 27
+                        SDK 以降でのビルドに加えて、iOS 15 以降をターゲットにする必要があります
+                        <a class="cite" href="#ref-S3" aria-label="参考文献 [S3] へ移動">[S3]</a>。最低対応OSが iOS 14
+                        以前のアプリは、引き上げに伴う確認も計画に入れます。
+                    </li>
+                    <li>
+                        iPhone Duo は2026年10月23日に発売されました。Apple は Xcode 27.1
+                        で再コンパイルし、さまざまな姿勢と向きで動作を確認するよう案内しています
+                        <a class="cite" href="#ref-S4" aria-label="参考文献 [S4] へ移動">[S4]</a>。
+                    </li>
+                </ul>
+                <blockquote class="callout-warn">
+                    <p>
+                        ⚠️
+                        日付や条件は変わることがあります。リリース計画を立てるときは、リンク先の公式ページを必ず読み直してください。
+                    </p>
+                </blockquote>
+                <section class="glossary-card" aria-labelledby="-このセクションで登場した用語_2"><h3 id="-このセクションで登場した用語_2" class="glossary-title">📖 このセクションで登場した用語</h3><ul>
+                    <li>
+                        <strong>アダプティブ対応</strong>:
+                        画面の大きさや形の変化に合わせて表示を調整すること
+                    </li>
+                    <li><strong>API level</strong>: AndroidのOS機能の版を表す番号</li>
+                    <li><strong>SDK</strong>: アプリを作るための道具一式</li>
+                    <li><strong>ビルド</strong>: ソースコードから実行できるアプリを作ること</li>
+                    <li><strong>Tier</strong>: 品質の段階。Tier 3 が入口の段階</li>
+                </ul></section>
+                
+                <hr>
+                <h2 id="4-ステップ1-変更内容を理解する" tabindex="-1">4. ステップ1: 変更内容を理解する</h2>
+                <p class="chapter-lead">💡 この章では、テストの前に集める情報と、開発者への質問を説明します。</p>
+                <p>
+                    理由は、「何が変わったか」を知らないままでは、何を確かめればよいか決められないからです。料理の味見をする前に、何の料理かを知る必要があるのと同じです。
+                </p>
+                <h3 id="41-集める情報">4.1 集める情報</h3>
+                <div class="table-scroll" tabindex="0" role="region" aria-label="4.1 集める情報の表（横スクロール可能）">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">情報</th>
+                                <th scope="col">見るもの</th>
+                                <th scope="col">分かること</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>要件</td>
+                                <td>チケット、仕様書</td>
+                                <td>何ができればよいか</td>
+                            </tr>
+                            <tr>
+                                <td>画面設計</td>
+                                <td>デザインデータ</td>
+                                <td>見た目、文言、状態ごとの表示</td>
+                            </tr>
+                            <tr>
+                                <td>変更差分</td>
+                                <td>プルリクエスト（コード変更の確認依頼）</td>
+                                <td>実際に触ったファイル</td>
+                            </tr>
+                            <tr>
+                                <td>過去の不具合</td>
+                                <td>不具合管理ツール</td>
+                                <td>壊れやすい場所</td>
+                            </tr>
+                            <tr>
+                                <td>利用状況</td>
+                                <td>ストアのレビュー、分析ツール</td>
+                                <td>よく使われる画面と端末</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <h3 id="42-開発者やpmに聞く質問">4.2 開発者やPMに聞く質問</h3>
+                <ul>
+                    <li>この変更は、どの画面とどのデータに触れますか。</li>
+                    <li>通信するAPIや、端末に保存するデータの形は変わりますか。</li>
+                    <li>新しく使う権限（カメラや通知など）はありますか。</li>
+                    <li>古いバージョンから更新した利用者のデータはどうなりますか。</li>
+                    <li>機能を後からオフにする仕組み（フィーチャーフラグ）はありますか。</li>
+                </ul>
+                <h3 id="43-受け入れ条件に書き直す">4.3 受け入れ条件に書き直す</h3>
+                <p>
+                    受け入れ条件（合格とみなすための条件）にする理由は、「よい感じに動く」のような曖昧さをなくすためです。
+                </p>
+                <p><strong>例A「お気に入り登録」の受け入れ条件</strong></p>
+                <div class="table-scroll" tabindex="0" role="region" aria-label="4.3 受け入れ条件に書き直すの表（横スクロール可能）">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">番号</th>
+                                <th scope="col">前提</th>
+                                <th scope="col">操作</th>
+                                <th scope="col">期待結果</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>AC1</td>
+                                <td>ログイン済みで記事を表示</td>
+                                <td>☆ボタンを押す</td>
+                                <td>★に変わり、お気に入り一覧に記事が出る</td>
+                            </tr>
+                            <tr>
+                                <td>AC2</td>
+                                <td>お気に入り登録済み</td>
+                                <td>★ボタンを押す</td>
+                                <td>☆に戻り、一覧から消える</td>
+                            </tr>
+                            <tr>
+                                <td>AC3</td>
+                                <td>機内モード</td>
+                                <td>☆ボタンを押す</td>
+                                <td>通信できない旨が表示され、アプリは落ちない</td>
+                            </tr>
+                            <tr>
+                                <td>AC4</td>
+                                <td>登録後</td>
+                                <td>アプリを終了して再起動</td>
+                                <td>登録が残っている</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p>AC3 のように要件に書かれていない条件は、テスト担当者が質問して決めます。</p>
+                <section class="glossary-card" aria-labelledby="-このセクションで登場した用語_3"><h3 id="-このセクションで登場した用語_3" class="glossary-title">📖 このセクションで登場した用語</h3><ul>
+                    <li><strong>要件</strong>: アプリが満たすべきこと</li>
+                    <li><strong>受け入れ条件</strong>: 合格の基準</li>
+                    <li><strong>API</strong>: アプリとサーバーがやり取りする窓口</li>
+                    <li><strong>権限</strong>: 端末の機能や情報を使う許可</li>
+                    <li>
+                        <strong>フィーチャーフラグ</strong>:
+                        再公開せずに機能のオンとオフを切り替える仕組み
+                    </li>
+                    <li>
+                        <strong>PM</strong>: プロダクトマネージャー。作るものと優先順位を決める人
+                    </li>
+                </ul></section>
+                
+                <hr>
+                <h2 id="5-ステップ2-影響範囲を分析する" tabindex="-1">5. ステップ2: 影響範囲を分析する</h2>
+                <p class="chapter-lead">💡 この章では、「どこまで確認するか」を決める方法を説明します。</p>
+                <p>
+                    ISTQB（ソフトウェアテストの国際的な資格団体）は、回帰テストの範囲を知るために、先に影響分析を行うことを勧めています
+                    <a class="cite" href="#ref-S5" aria-label="参考文献 [S5] へ移動">[S5]</a>。理由は、全部を毎回確認する時間はなく、勘で選ぶと漏れが出るからです。
+                </p>
+                <p>
+                    影響分析は、池に石を投げたときの波紋に例えられます。中心が変更した場所で、外側ほど間接的に影響を受けます。
+                </p>
+                <p>
+                    この図は、変更点から波及先をたどる考え方を表しています。左から右へ読み進めてください。
+                </p>
+                <div class="mermaid-diagram" role="region" tabindex="0" aria-label="図2: お気に入り機能の変更点から影響範囲をたどる波及図">
+                    <pre class="mermaid" data-diagram-label="図2: お気に入り機能の変更点から影響範囲をたどる波及図">
+flowchart LR
+    CHG["変更点 お気に入り機能"] --&gt; UI["画面 記事詳細と一覧"]
+    CHG --&gt; DATA["データ 端末内DB"]
+    CHG --&gt; NET["通信 お気に入りAPI"]
+    DATA --&gt; MIG["旧版からのデータ移行"]
+    DATA --&gt; BK["バックアップと機種変更"]
+    NET --&gt; AUTH["ログイン状態"]
+    UI --&gt; ADP["回転と折りたたみ表示"]
+    UI --&gt; A11Y["読み上げと文字拡大"]
+</pre>
+                </div>
+                <p>各ノードの意味は次のとおりです。</p>
+                <ul>
+                    <li><strong>変更点</strong>: 今回手を加えた機能です。</li>
+                    <li><strong>画面・データ・通信</strong>: 直接影響を受ける3つの層です。</li>
+                    <li>
+                        <strong>右端のノード</strong>:
+                        間接的に影響を受ける可能性がある部分です。ここが漏れやすい場所です。
+                    </li>
+                </ul>
+                <h3 id="51-影響分析表を作る">5.1 影響分析表を作る</h3>
+                <div class="table-scroll" tabindex="0" role="region" aria-label="5.1 影響分析表を作るの表（横スクロール可能）">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">影響先</th>
+                                <th scope="col">影響する理由</th>
+                                <th scope="col">確認内容</th>
+                                <th scope="col">深さ</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>記事詳細画面</td>
+                                <td>ボタンを追加した</td>
+                                <td>配置、押下、状態表示</td>
+                                <td>詳しく</td>
+                            </tr>
+                            <tr>
+                                <td>端末内DB</td>
+                                <td>テーブルを追加した</td>
+                                <td>上書き更新後に起動できるか</td>
+                                <td>詳しく</td>
+                            </tr>
+                            <tr>
+                                <td>ログイン</td>
+                                <td>APIが認証を使う</td>
+                                <td>期限切れ時の動き</td>
+                                <td>中くらい</td>
+                            </tr>
+                            <tr>
+                                <td>記事の共有</td>
+                                <td>同じ画面にある</td>
+                                <td>共有ボタンが動くか</td>
+                                <td>軽く</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <h3 id="52-保守対応の種類ごとの注目点">5.2 保守対応の種類ごとの注目点</h3>
+                <div class="table-scroll" tabindex="0" role="region" aria-label="5.2 保守対応の種類ごとの注目点の表（横スクロール可能）">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">保守の種類</th>
+                                <th scope="col">例</th>
+                                <th scope="col">特に確認すること</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>不具合修正</td>
+                                <td>クラッシュ修正</td>
+                                <td>再現手順で直ったか、似た入力でも落ちないか</td>
+                            </tr>
+                            <tr>
+                                <td>OS対応</td>
+                                <td>Android 17、iOS 27</td>
+                                <td>全画面の表示、権限、バックグラウンド動作</td>
+                            </tr>
+                            <tr>
+                                <td>ライブラリ更新</td>
+                                <td>通信ライブラリの版上げ</td>
+                                <td>そのライブラリを使う全機能</td>
+                            </tr>
+                            <tr>
+                                <td>サーバー変更</td>
+                                <td>APIの項目追加</td>
+                                <td>古いアプリ版でも動くか</td>
+                            </tr>
+                            <tr>
+                                <td>データ移行</td>
+                                <td>DB構造の変更</td>
+                                <td>古い版から更新してもデータが残るか</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <section class="glossary-card" aria-labelledby="-このセクションで登場した用語_4"><h3 id="-このセクションで登場した用語_4" class="glossary-title">📖 このセクションで登場した用語</h3><ul>
+                    <li><strong>影響分析</strong>: 変更が及ぶ範囲を調べること</li>
+                    <li>
+                        <strong>回帰テスト</strong>:
+                        変更で今までの機能が壊れていないかを確かめるテスト
+                    </li>
+                    <li><strong>DB</strong>: データベース。データを整理して保存する仕組み</li>
+                    <li><strong>ライブラリ</strong>: 再利用できる部品プログラム</li>
+                    <li><strong>データ移行</strong>: 古い形式のデータを新しい形式に変換すること</li>
+                </ul></section>
+                
+                <hr>
+                <h2 id="6-ステップ3-リスクで優先順位を決める" tabindex="-1">
+                    6. ステップ3: リスクで優先順位を決める
+                </h2>
+                <p class="chapter-lead">💡 この章では、時間が足りないときに何から確認するかを決めます。</p>
+                <p>
+                    リスクは「起きやすさ」と「起きたときの痛さ」の組み合わせで考えます。理由は、めったに起きなくても被害が大きい問題（例:
+                    二重課金）は後回しにできないからです。
+                </p>
+                <div class="table-scroll is-matrix" tabindex="0" role="region" aria-label="6. ステップ3: リスクで優先順位を決めるの表（横スクロール可能）">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">影響の大きさ / 起きやすさ</th>
+                                <th scope="col" class="col-center">起きやすさ 低</th>
+                                <th scope="col" class="col-center">起きやすさ 中</th>
+                                <th scope="col" class="col-center">起きやすさ 高</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>影響 大</strong></td>
+                                <td class="col-center"><span class="badge badge-p1">P1</span></td>
+                                <td class="col-center"><span class="badge badge-p1">P1</span></td>
+                                <td class="col-center"><span class="badge badge-p1">P1</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>影響 中</strong></td>
+                                <td class="col-center"><span class="badge badge-p3">P3</span></td>
+                                <td class="col-center"><span class="badge badge-p2">P2</span></td>
+                                <td class="col-center"><span class="badge badge-p1">P1</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>影響 小</strong></td>
+                                <td class="col-center"><span class="badge badge-p3">P3</span></td>
+                                <td class="col-center"><span class="badge badge-p3">P3</span></td>
+                                <td class="col-center"><span class="badge badge-p2">P2</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p>
+                    お金・個人情報・データ消失のように影響が大きいリスクは、起きやすさが低くても
+                    <strong>P1</strong> とします（下の判定図と一致させます）。
+                </p>
+                <p>
+                    この図は、確認項目の優先度を判定する順番を表しています。上から下へ読み進めてください。
+                </p>
+                <div class="mermaid-diagram" role="region" tabindex="0" aria-label="図3: 確認項目の優先度P1・P2・P3判定フロー">
+                    <pre class="mermaid" data-diagram-label="図3: 確認項目の優先度P1・P2・P3判定フロー">
+flowchart TD
+    Q1{"お金や個人情報やデータ消失に関わるか"}
+    Q1 --&gt;|はい| P1["P1 最初に必ず確認"]
+    Q1 --&gt;|いいえ| Q2{"主要な利用の流れか"}
+    Q2 --&gt;|はい| P1
+    Q2 --&gt;|いいえ| Q3{"今回コードを変更した場所か、起きやすい問題か"}
+    Q3 --&gt;|はい| P2["P2 リリース前に確認"]
+    Q3 --&gt;|いいえ| P3["P3 時間があれば確認"]
+</pre>
+                </div>
+                <p>各ノードの意味は次のとおりです。</p>
+                <ul>
+                    <li><strong>ひし形</strong>: はい・いいえで答える判定です。</li>
+                    <li>
+                        <strong>起きやすい問題</strong>: 上の表の「起きやすさ
+                        高」に当たるものです。影響が小さく、変更した場所でなくても、P2 とします。
+                    </li>
+                    <li><strong>P1</strong>: 失敗すればリリースを止める項目です。</li>
+                    <li><strong>P2</strong>: リリース前に確認する項目です。</li>
+                    <li><strong>P3</strong>: 余力があれば確認し、未実施なら記録します。</li>
+                </ul>
+                <section class="glossary-card" aria-labelledby="-このセクションで登場した用語_5"><h3 id="-このセクションで登場した用語_5" class="glossary-title">📖 このセクションで登場した用語</h3><ul>
+                    <li><strong>リスク</strong>: 困ったことが起きる可能性と、その影響</li>
+                    <li><strong>P1・P2・P3</strong>: 優先度の番号。小さいほど先に行う</li>
+                    <li>
+                        <strong>主要な利用の流れ</strong>:
+                        起動、ログイン、購入など、アプリの目的に直結する操作
+                    </li>
+                </ul></section>
+                
+                <hr>
+                <h2 id="7-ステップ4-端末と環境を準備する" tabindex="-1">7. ステップ4: 端末と環境を準備する</h2>
+                <p class="chapter-lead">💡 この章では、どの端末とOSで、どうやってアプリを受け取るかを決めます。</p>
+                <p>
+                    端末を絞って選ぶ理由は、市場の全端末は確認できないからです。Androidの公式ガイドも、主要な形状と構成を代表する少数の実機と、エミュレータの併用を案内しています
+                    <a class="cite" href="#ref-S6" aria-label="参考文献 [S6] へ移動">[S6]</a>。
+                </p>
+                <h3 id="71-端末マトリクスの作り方">7.1 端末マトリクスの作り方</h3>
+                <p>次は例です。実際の機種は、自社の利用者データで選んでください。</p>
+                <div class="table-scroll" tabindex="0" role="region" aria-label="7.1 端末マトリクスの作り方の表（横スクロール可能）">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">区分</th>
+                                <th scope="col">Android</th>
+                                <th scope="col">iOS・iPadOS</th>
+                                <th scope="col">目的</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>最新OS</td>
+                                <td>Android 17 の端末</td>
+                                <td>iOS 27 の iPhone</td>
+                                <td>新しい挙動の確認</td>
+                            </tr>
+                            <tr>
+                                <td>利用者が多いOS</td>
+                                <td>分析データの上位版</td>
+                                <td>分析データの上位版</td>
+                                <td>実際の利用者を守る</td>
+                            </tr>
+                            <tr>
+                                <td>最低対応OS</td>
+                                <td>アプリの最小版</td>
+                                <td>アプリの最小版</td>
+                                <td>古い環境の確認</td>
+                            </tr>
+                            <tr>
+                                <td>小さい画面</td>
+                                <td>小型スマートフォン</td>
+                                <td>小型 iPhone</td>
+                                <td>文字切れと重なり</td>
+                            </tr>
+                            <tr>
+                                <td>折りたたみ</td>
+                                <td>内側画面 1:1 と 4:3</td>
+                                <td>iPhone Duo</td>
+                                <td>開閉時の表示と状態保持</td>
+                            </tr>
+                            <tr>
+                                <td>大画面</td>
+                                <td>タブレット</td>
+                                <td>iPad</td>
+                                <td>複数列表示、分割画面</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p>
+                    Android公式は、折りたたみ（1:1と4:3の内側画面、Pixel
+                    Fold）、中型タブレットのエミュレータでの確認を挙げています <a class="cite" href="#ref-S6" aria-label="参考文献 [S6] へ移動">[S6]</a>。
+                </p>
+                <h3 id="72-実機とエミュレータシミュレータの使い分け">
+                    7.2 実機とエミュレータ・シミュレータの使い分け
+                </h3>
+                <div class="table-scroll" tabindex="0" role="region" aria-label="7.2 実機とエミュレータ・シミュレータの使い分けの表（横スクロール可能）">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">確認内容</th>
+                                <th scope="col">仮想端末</th>
+                                <th scope="col">実機</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>画面サイズ違い</td>
+                                <td>向いている</td>
+                                <td>代表機で確認</td>
+                            </tr>
+                            <tr>
+                                <td>カメラ、生体認証、センサー</td>
+                                <td>限界がある</td>
+                                <td>必要</td>
+                            </tr>
+                            <tr>
+                                <td>通信の切り替わり、電話の着信</td>
+                                <td>一部のみ</td>
+                                <td>必要</td>
+                            </tr>
+                            <tr>
+                                <td>発熱、電池消費、実際の速さ</td>
+                                <td>不向き</td>
+                                <td>必要</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <h3 id="73-テスト版の配布方法">7.3 テスト版の配布方法</h3>
+                <div class="table-scroll" tabindex="0" role="region" aria-label="7.3 テスト版の配布方法の表（横スクロール可能）">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">項目</th>
+                                <th scope="col">Google Play テストトラック</th>
+                                <th scope="col">Apple TestFlight</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>社内向け</td>
+                                <td>内部テスト、最大100人 <a class="cite" href="#ref-S7" aria-label="参考文献 [S7] へ移動">[S7]</a></td>
+                                <td>内部テスター、最大100人 <a class="cite" href="#ref-S8" aria-label="参考文献 [S8] へ移動">[S8]</a></td>
+                            </tr>
+                            <tr>
+                                <td>社外向け</td>
+                                <td>クローズドテスト、オープンテスト <a class="cite" href="#ref-S7" aria-label="参考文献 [S7] へ移動">[S7]</a></td>
+                                <td>外部テスター、最大10,000人 <a class="cite" href="#ref-S8" aria-label="参考文献 [S8] へ移動">[S8]</a></td>
+                            </tr>
+                            <tr>
+                                <td>期限</td>
+                                <td>トラックの設定による</td>
+                                <td>ビルドは90日まで <a class="cite" href="#ref-S8" aria-label="参考文献 [S8] へ移動">[S8]</a></td>
+                            </tr>
+                            <tr>
+                                <td>審査</td>
+                                <td>ポリシーに従う</td>
+                                <td>外部テストは審査が必要になる場合がある <a class="cite" href="#ref-S8" aria-label="参考文献 [S8] へ移動">[S8]</a></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p>
+                    個人の Google Play
+                    開発者アカウントで2023年11月13日より後に作成したものは、12人以上が14日間続けて参加するクローズドテストを行ってから、製品版の公開を申請します
+                    <a class="cite" href="#ref-S9" aria-label="参考文献 [S9] へ移動">[S9]</a>。
+                </p>
+                <h3 id="74-開始前に記録すること">7.4 開始前に記録すること</h3>
+                <ul>
+                    <li>アプリのバージョンとビルド番号</li>
+                    <li>端末名とOSバージョン</li>
+                    <li>接続先の環境（開発用・検証用・本番用）</li>
+                    <li>テスト用アカウントとテストデータ</li>
+                    <li>言語と地域の設定</li>
+                </ul>
+                <p>記録する理由は、不具合を同じ条件で再現できるようにするためです。</p>
+                <section class="glossary-card" aria-labelledby="-このセクションで登場した用語_6"><h3 id="-このセクションで登場した用語_6" class="glossary-title">📖 このセクションで登場した用語</h3><ul>
+                    <li><strong>実機</strong>: 実際の端末</li>
+                    <li>
+                        <strong>エミュレータ・シミュレータ</strong>: パソコン上で端末をまねるソフト
+                    </li>
+                    <li><strong>端末マトリクス</strong>: 確認する端末とOSの組み合わせ表</li>
+                    <li><strong>テストトラック</strong>: Google Playでテスト版を配る区分</li>
+                    <li><strong>TestFlight</strong>: Appleのテスト版配布サービス</li>
+                    <li><strong>再現</strong>: 同じ不具合をもう一度起こすこと</li>
+                </ul></section>
+                
+                <hr>
+                <h2 id="8-ステップ5-テスト観点とテストケースを作る" tabindex="-1">
+                    8. ステップ5: テスト観点とテストケースを作る
+                </h2>
+                <p class="chapter-lead">💡 この章では、思いつきに頼らず確認項目を作る方法を説明します。</p>
+                <p>
+                    テスト観点（何を確かめるかという切り口）を先に出す理由は、いきなり手順を書くと、自分が思いついた操作だけに偏るからです。
+                </p>
+                <h3 id="81-i-sliced-up-fun-で観点を出す">8.1 I SLICED UP FUN で観点を出す</h3>
+                <p>
+                    テスト専門家の Jonathan Kohl 氏が考案した、モバイル向けの暗記法です
+                    <a class="cite" href="#ref-S10" aria-label="参考文献 [S10] へ移動">[S10]</a>。暗記法とは、頭文字で抜けを防ぐ合言葉です。
+                </p>
+                <div class="table-scroll" tabindex="0" role="region" aria-label="8.1 I SLICED UP FUN で観点を出すの表（横スクロール可能）">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">文字</th>
+                                <th scope="col">英語</th>
+                                <th scope="col">意味</th>
+                                <th scope="col">例Aでの問い</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>I</td>
+                                <td>Inputs</td>
+                                <td>端末への入力方法</td>
+                                <td>連打、長押し、キーボードで操作できるか</td>
+                            </tr>
+                            <tr>
+                                <td>S</td>
+                                <td>Store</td>
+                                <td>配布ストアの条件</td>
+                                <td>審査ガイドラインに反しないか</td>
+                            </tr>
+                            <tr>
+                                <td>L</td>
+                                <td>Location</td>
+                                <td>場所と移動、言語</td>
+                                <td>移動中や別の言語でも使えるか</td>
+                            </tr>
+                            <tr>
+                                <td>I</td>
+                                <td>Interactions / Interruptions</td>
+                                <td>他アプリとの関係と中断</td>
+                                <td>保存中に着信したらどうなるか</td>
+                            </tr>
+                            <tr>
+                                <td>C</td>
+                                <td>Communication</td>
+                                <td>電話、メッセージなど</td>
+                                <td>通話中にも登録できるか</td>
+                            </tr>
+                            <tr>
+                                <td>E</td>
+                                <td>Ergonomics</td>
+                                <td>持ちやすさと疲れにくさ</td>
+                                <td>片手の親指で☆に届くか</td>
+                            </tr>
+                            <tr>
+                                <td>D</td>
+                                <td>Data</td>
+                                <td>扱うデータ</td>
+                                <td>1,000件登録、絵文字入りの題名はどうか</td>
+                            </tr>
+                            <tr>
+                                <td>U</td>
+                                <td>Usability</td>
+                                <td>使いやすさ</td>
+                                <td>登録できたことが分かるか</td>
+                            </tr>
+                            <tr>
+                                <td>P</td>
+                                <td>Platform</td>
+                                <td>端末とOS</td>
+                                <td>最低対応OSで動くか</td>
+                            </tr>
+                            <tr>
+                                <td>F</td>
+                                <td>Function</td>
+                                <td>機能</td>
+                                <td>登録と解除ができるか</td>
+                            </tr>
+                            <tr>
+                                <td>U</td>
+                                <td>User scenarios</td>
+                                <td>利用者の物語</td>
+                                <td>通勤中に保存し、夜に読み返せるか</td>
+                            </tr>
+                            <tr>
+                                <td>N</td>
+                                <td>Network</td>
+                                <td>通信</td>
+                                <td>Wi-Fiからモバイル回線へ切り替えたらどうか</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p>
+                    この暗記法は出発点です。Kohl
+                    氏自身も、性能やセキュリティは別のモデルで補うよう述べています <a class="cite" href="#ref-S10" aria-label="参考文献 [S10] へ移動">[S10]</a>。
+                </p>
+                <h3 id="82-3つの基本技法">8.2 3つの基本技法</h3>
+                <div class="table-scroll" tabindex="0" role="region" aria-label="8.2 3つの基本技法の表（横スクロール可能）">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">技法</th>
+                                <th scope="col">考え方</th>
+                                <th scope="col">日常の例え</th>
+                                <th scope="col">パスワード欄（例B）の場合</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>同値分割</td>
+                                <td>同じ扱いになる値をグループにまとめ、代表を試す</td>
+                                <td>同じ箱のりんごは1個味見する</td>
+                                <td>空、短すぎる、正しい長さ、長すぎる</td>
+                            </tr>
+                            <tr>
+                                <td>境界値分析</td>
+                                <td>グループの境目を試す</td>
+                                <td>身長制限の線ぎりぎりを確かめる</td>
+                                <td>8〜64文字なら、7・8・64・65文字</td>
+                            </tr>
+                            <tr>
+                                <td>状態遷移テスト</td>
+                                <td>状態の移り変わりを試す</td>
+                                <td>信号の色の順番を確かめる</td>
+                                <td>未ログイン、認証中、ログイン済み</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p>文字数の「8〜64」は説明用の仮の仕様です。</p>
+                <p>
+                    この図は、例Bのログイン画面の状態遷移を表しています。左の「未ログイン」から読み始めてください。
+                </p>
+                <div class="mermaid-diagram" role="region" tabindex="0" aria-label="図4: ログイン画面の状態遷移図">
+                    <pre class="mermaid" data-diagram-label="図4: ログイン画面の状態遷移図">
+flowchart LR
+    OUT["未ログイン"] --&gt;|ログインを押す| CHECK{"入力は正しい形式か"}
+    CHECK --&gt;|空欄や形式違反| ERR["入力エラー表示"]
+    ERR --&gt;|修正する| OUT
+    CHECK --&gt;|正しい| AUTH["認証中"]
+    AUTH --&gt;|成功| IN["ログイン済み"]
+    AUTH --&gt;|失敗| FAIL["認証エラー表示"]
+    AUTH --&gt;|圏外や時間切れ| NETERR["通信エラー表示"]
+    FAIL --&gt; OUT
+    NETERR --&gt; OUT
+    IN --&gt;|ログアウト| OUT
+</pre>
+                </div>
+                <p>各ノードの意味は次のとおりです。</p>
+                <ul>
+                    <li>
+                        <strong>ひし形「入力は正しい形式か」</strong>:
+                        例Bの不具合はこの分岐にありました。
+                    </li>
+                    <li>
+                        <strong>3つのエラー表示</strong>:
+                        それぞれ原因が違うため、文言も別に確認します。
+                    </li>
+                    <li><strong>矢印</strong>: 1本につき最低1回は通ることを目標にします。</li>
+                </ul>
+                <h3 id="83-テストケースの書き方">8.3 テストケースの書き方</h3>
+                <p>他の人が読んでも同じ操作ができるように書きます。</p>
+                <div class="table-scroll" tabindex="0" role="region" aria-label="8.3 テストケースの書き方の表（横スクロール可能）">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">項目</th>
+                                <th scope="col">記入例（例B）</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>ID</td>
+                                <td>TC-LOGIN-001</td>
+                            </tr>
+                            <tr>
+                                <td>目的</td>
+                                <td>パスワード空欄で落ちないことを確認する</td>
+                            </tr>
+                            <tr>
+                                <td>優先度</td>
+                                <td>P1</td>
+                            </tr>
+                            <tr>
+                                <td>前提条件</td>
+                                <td>ログアウト状態。通信は正常</td>
+                            </tr>
+                            <tr>
+                                <td>テストデータ</td>
+                                <td>ID欄: test-user@example.com、パスワード欄: 空</td>
+                            </tr>
+                            <tr>
+                                <td>手順</td>
+                                <td>1. ログイン画面を開く　2. ID欄に入力する　3. ログインを押す</td>
+                            </tr>
+                            <tr>
+                                <td>期待結果</td>
+                                <td>入力を促すメッセージが出て、アプリは動き続ける</td>
+                            </tr>
+                            <tr>
+                                <td>実行結果</td>
+                                <td>合格・不合格・保留・対象外</td>
+                            </tr>
+                            <tr>
+                                <td>証跡</td>
+                                <td>スクリーンショット、動画、ログ</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p><strong>期待結果の書き方の比較</strong></p>
+                <div class="table-scroll" tabindex="0" role="region" aria-label="8.3 テストケースの書き方の表（横スクロール可能）">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">悪い例</th>
+                                <th scope="col">よい例</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>正しく表示される</td>
+                                <td>★が塗りつぶしになり、一覧の先頭に記事が出る</td>
+                            </tr>
+                            <tr>
+                                <td>エラーになる</td>
+                                <td>「パスワードを入力してください」が入力欄の下に出る</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <section class="glossary-card" aria-labelledby="-このセクションで登場した用語_7"><h3 id="-このセクションで登場した用語_7" class="glossary-title">📖 このセクションで登場した用語</h3><ul>
+                    <li><strong>テスト観点</strong>: 確認の切り口</li>
+                    <li><strong>同値分割</strong>: 同じ扱いの値をまとめて代表を試す技法</li>
+                    <li><strong>境界値分析</strong>: 境目の値を試す技法</li>
+                    <li><strong>状態遷移テスト</strong>: 状態の変化を追う技法</li>
+                    <li><strong>証跡</strong>: テストした事実を示す記録</li>
+                    <li><strong>ログ</strong>: アプリやOSが残す動作の記録</li>
+                </ul></section>
+                
+                <hr>
+                <h2 id="9-ステップ6-テストを実行する" tabindex="-1">9. ステップ6: テストを実行する</h2>
+                <p class="chapter-lead">💡 この章では、実行する順番を説明します。</p>
+                <p>
+                    順番を決める理由は、起動もできないビルドを細かく調べると、時間が無駄になるからです。家の内見で、まず玄関が開くかを確かめるのと同じです。
+                </p>
+                <p>
+                    この図は、ビルドを受け取ってからの実行順を表しています。上から下へ読み進めてください。
+                </p>
+                <div class="mermaid-diagram" role="region" tabindex="0" aria-label="図5: ビルド受領後のテスト実行順フロー">
+                    <pre class="mermaid" data-diagram-label="図5: ビルド受領後のテスト実行順フロー">
+flowchart TD
+    S["ビルドを受け取る"] --&gt; SM{"スモークテストは合格か"}
+    SM --&gt;|不合格| BACK["開発者へ差し戻す"]
+    BACK --&gt; S
+    SM --&gt;|合格| CF["確認テストと新機能テスト P1"]
+    CF --&gt; RG["回帰テスト"]
+    RG --&gt; P2["P2とP3の確認"]
+    P2 --&gt; EX["モバイル特有の確認と探索的テスト"]
+</pre>
+                </div>
+                <p>各ノードの意味は次のとおりです。</p>
+                <ul>
+                    <li>
+                        <strong>スモークテスト</strong>:
+                        起動、ログイン、主要画面の表示などを10〜30分ほどで確かめます（時間は目安です）。
+                    </li>
+                    <li>
+                        <strong>差し戻す</strong>: 土台が壊れている場合は、そこで止めて知らせます。
+                    </li>
+                    <li><strong>確認テスト</strong>: 直した不具合が本当に直ったかを確かめます。</li>
+                    <li><strong>回帰テスト</strong>: ほかの機能が壊れていないかを確かめます。</li>
+                </ul>
+                <h3 id="91-確認テストと回帰テストの違い">9.1 確認テストと回帰テストの違い</h3>
+                <div class="table-scroll" tabindex="0" role="region" aria-label="9.1 確認テストと回帰テストの違いの表（横スクロール可能）">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">項目</th>
+                                <th scope="col">確認テスト</th>
+                                <th scope="col">回帰テスト</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>問い</td>
+                                <td>その不具合は直ったか</td>
+                                <td>別の場所が壊れていないか</td>
+                            </tr>
+                            <tr>
+                                <td>例B</td>
+                                <td>空欄でログインしても落ちない</td>
+                                <td>正しい入力でログインできる、ログアウトできる</td>
+                            </tr>
+                            <tr>
+                                <td>範囲</td>
+                                <td>不合格だったテスト</td>
+                                <td>影響分析で選んだテスト</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p>回帰テストは、修正を確認した後にも必要です <a class="cite" href="#ref-S5" aria-label="参考文献 [S5] へ移動">[S5]</a>。</p>
+                <h3 id="92-保守対応で忘れやすい上書き更新テスト">
+                    9.2 保守対応で忘れやすい「上書き更新テスト」
+                </h3>
+                <p>
+                    多くの利用者は、アプリを削除せずに更新します。そのため、新規インストールだけの確認では、データ移行の不具合を見逃します。
+                </p>
+                <p>この図は、上書き更新テストの手順を表しています。左から右へ進めてください。</p>
+                <div class="mermaid-diagram" role="region" tabindex="0" aria-label="図6: 上書き更新テストの手順フロー">
+                    <pre class="mermaid" data-diagram-label="図6: 上書き更新テストの手順フロー">
+flowchart LR
+    U1["旧版をインストール"] --&gt; U2["ログインしてデータを作る"]
+    U2 --&gt; U3["アプリを消さずに新版へ更新"]
+    U3 --&gt; U4["起動して確認"]
+    U4 --&gt; U5{"データとログインと設定は残るか"}
+    U5 --&gt;|はい| OK["合格"]
+    U5 --&gt;|いいえ| NG["不具合として報告"]
+</pre>
+                </div>
+                <p>各ノードの意味は次のとおりです。</p>
+                <ul>
+                    <li><strong>旧版</strong>: 現在ストアで公開している版です。</li>
+                    <li>
+                        <strong>データを作る</strong>:
+                        お気に入り、設定変更など、移行の対象になる状態を用意します。
+                    </li>
+                    <li>
+                        <strong>更新</strong>: テストトラックや TestFlight
+                        経由だと、利用者に近い条件になります。
+                    </li>
+                </ul>
+                <p>Android で手元の APK を使う場合は、次のコマンドが使えます。</p>
+                <div class="code-block" data-lang="bash"><div class="code-header">
+        <span class="code-lang">
+            <span class="code-lang-dot" aria-hidden="true"></span>
+            <span>BASH</span>
+            <span class="code-title" aria-hidden="true">· 上書き更新のテスト手順（Android APK）</span>
+        </span>
+        <button type="button" class="copy-btn" aria-label="上書き更新のテスト手順（Android APK）のコマンドをコピー">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+            <span class="copy-btn-label">コピー</span>
+        </button>
+    </div><pre tabindex="0"><code class="language-bash"><span class="tok-comment"># 旧版を先に入れる。利用者が今持っている状態を作るため</span>
+<span class="tok-cmd">adb</span> install app-old.apk
+
+<span class="tok-comment"># ここで端末を操作し、ログインやお気に入り登録をする。移行対象のデータを作るため</span>
+
+<span class="tok-comment"># -r はデータを残して上書きする指定。削除して入れ直すと移行の不具合を再現できないため</span>
+<span class="tok-comment"># 新旧で、署名とアプリのID（applicationId）の両方が同じAPKを使う</span>
+<span class="tok-comment"># 署名が違うと失敗し、IDが違うと別のアプリとして追加され、上書き更新の確認にならないため</span>
+<span class="tok-cmd">adb</span> install -r app-new.apk
+</code></pre></div>
+                <section class="glossary-card" aria-labelledby="-このセクションで登場した用語_8"><h3 id="-このセクションで登場した用語_8" class="glossary-title">📖 このセクションで登場した用語</h3><ul>
+                    <li>
+                        <strong>スモークテスト</strong>: 大きな壊れがないかを短時間で調べるテスト
+                    </li>
+                    <li><strong>確認テスト</strong>: 修正を確かめる再テスト</li>
+                    <li><strong>上書き更新</strong>: データを残したまま新版にすること</li>
+                    <li><strong>APK</strong>: Androidアプリのファイル形式</li>
+                    <li><strong>adb</strong>: パソコンからAndroid端末を操作する道具</li>
+                    <li><strong>署名</strong>: アプリの作り手を証明する電子的な印</li>
+                </ul></section>
+                
+                <hr>
+                <h2 id="10-ステップ7-モバイル特有のテスト" tabindex="-1">10. ステップ7: モバイル特有のテスト</h2>
+                <p class="chapter-lead">💡 この章では、パソコン向けのソフトより起きやすい問題を確認します。</p>
+                <p>
+                    モバイル端末は、着信、回線の切り替え、画面の開閉などで、操作中の状況が突然変わります。Androidの公式テスト手順も、通知や着信による中断と、通信・電池・位置情報・負荷の一時的な変化を加えることを挙げています
+                    <a class="cite" href="#ref-S6" aria-label="参考文献 [S6] へ移動">[S6]</a>。
+                </p>
+                <h3 id="101-中断とライフサイクル">10.1 中断とライフサイクル</h3>
+                <p>
+                    ライフサイクル（アプリが起動してから終了するまでの状態の移り変わり）は、読書中にしおりを挟んで席を立つことに例えられます。戻ったときに同じページが開くかを確かめます。
+                </p>
+                <p>
+                    この図は、アプリが中断されて戻るまでの状態を表しています。「操作中」から読み始めてください。
+                </p>
+                <div class="mermaid-diagram" role="region" tabindex="0" aria-label="図7: アプリ中断とライフサイクル復元の流れ">
+                    <pre class="mermaid" data-diagram-label="図7: アプリ中断とライフサイクル復元の流れ">
+flowchart TD
+    FG["操作中 前面"] --&gt;|ホームや通知や着信| BG["背面で待機"]
+    BG --&gt;|すぐ戻る| FG
+    BG --&gt;|OSがメモリ確保のため終了| KILL["プロセス終了"]
+    KILL --&gt;|履歴から開き直す| RESTORE{"直前の状態が復元されるか"}
+    RESTORE --&gt;|はい| FG
+    RESTORE --&gt;|いいえ| BUG["入力消失や落ちる不具合"]
+</pre>
+                </div>
+                <p>各ノードの意味は次のとおりです。</p>
+                <ul>
+                    <li><strong>前面</strong>: 利用者が見て操作している状態です。</li>
+                    <li><strong>背面</strong>: 画面に出ていないが、まだ残っている状態です。</li>
+                    <li>
+                        <strong>プロセス終了</strong>:
+                        OSがアプリを片付けた状態です。利用者には分かりません。
+                    </li>
+                    <li><strong>ひし形</strong>: 入力途中の文字や表示位置が戻るかを確認します。</li>
+                </ul>
+                <div class="table-scroll" tabindex="0" role="region" aria-label="10.1 中断とライフサイクルの表（横スクロール可能）">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">確認する操作</th>
+                                <th scope="col">期待すること</th>
+                                <th scope="col">公式テストとの対応 <a class="cite" href="#ref-S6" aria-label="参考文献 [S6] へ移動">[S6]</a></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>別アプリに切り替えて戻る</td>
+                                <td>同じ画面に戻る</td>
+                                <td>アプリ切り替え</td>
+                            </tr>
+                            <tr>
+                                <td>電源ボタンで消灯して戻る</td>
+                                <td>状態が保たれる</td>
+                                <td>スリープと復帰</td>
+                            </tr>
+                            <tr>
+                                <td>画面ロックして解除する</td>
+                                <td>状態が保たれる</td>
+                                <td>ロックと復帰</td>
+                            </tr>
+                            <tr>
+                                <td>ホームに戻り、アプリ一覧から開き直す</td>
+                                <td>データが失われない</td>
+                                <td>状態の保持</td>
+                            </tr>
+                            <tr>
+                                <td>戻るボタン・戻るジェスチャー</td>
+                                <td>前の画面かホームに戻る</td>
+                                <td>戻る操作</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p>Android で「OSに終了させられた状態」を作るコマンドです。</p>
+                <div class="code-block" data-lang="bash"><div class="code-header">
+        <span class="code-lang">
+            <span class="code-lang-dot" aria-hidden="true"></span>
+            <span>BASH</span>
+            <span class="code-title" aria-hidden="true">· OSによるプロセス終了の再現（Android）</span>
+        </span>
+        <button type="button" class="copy-btn" aria-label="OSによるプロセス終了の再現（Android）のコマンドをコピー">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+            <span class="copy-btn-label">コピー</span>
+        </button>
+    </div><pre tabindex="0"><code class="language-bash"><span class="tok-comment"># 先にホームへ移動する。am kill は背面にあるアプリだけを終了するため</span>
+<span class="tok-cmd">adb</span> shell input keyevent KEYCODE_HOME
+
+<span class="tok-comment"># 実行前の PID を確認する。終了できたか後で比べるため</span>
+<span class="tok-comment"># com.example.app は自分のアプリのIDに置き換える</span>
+<span class="tok-cmd">adb</span> shell pidof com.example.app
+
+<span class="tok-comment"># プロセスを終了する。メモリ不足でOSが片付けた状況をまねるため</span>
+<span class="tok-cmd">adb</span> shell am kill com.example.app
+
+<span class="tok-comment"># 実行後の PID を確認する。何も表示されなければ終了できている</span>
+<span class="tok-cmd">adb</span> shell pidof com.example.app
+
+<span class="tok-comment"># 終了を確認できた後、最近使ったアプリから開き直して、入力内容が戻るかを目で確認する</span>
+</code></pre></div>
+                <p>
+                    実行後も同じ PID
+                    が残っている場合は、終了できていません。そのまま復元の確認へ進まず、開発者向けオプションの「バックグラウンドプロセスの上限」を下げて他アプリを開く、Android
+                    Studio の「Terminate Application」を使うなど、別の方法で終了を再現してください。
+                </p>
+                <h3 id="102-ネットワーク">10.2 ネットワーク</h3>
+                <div class="table-scroll" tabindex="0" role="region" aria-label="10.2 ネットワークの表（横スクロール可能）">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">条件</th>
+                                <th scope="col">作り方</th>
+                                <th scope="col">確認すること</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>圏外</td>
+                                <td>機内モードにし、Wi-Fiもオフにする</td>
+                                <td>分かるメッセージと再試行の手段がある</td>
+                            </tr>
+                            <tr>
+                                <td>低速</td>
+                                <td>エミュレータの速度制限、iOSの Network Link Conditioner</td>
+                                <td>読み込み中の表示がある</td>
+                            </tr>
+                            <tr>
+                                <td>回線の切り替え</td>
+                                <td>Wi-Fiを切ってモバイル回線へ</td>
+                                <td>処理が二重にならない</td>
+                            </tr>
+                            <tr>
+                                <td>送信中の切断</td>
+                                <td>
+                                    Wi-Fiをオフにしてモバイル回線で送信し、直後に機内モードにする
+                                </td>
+                                <td>二重登録やデータ消失がない</td>
+                            </tr>
+                            <tr>
+                                <td>サーバーエラー</td>
+                                <td>開発者に用意してもらう</td>
+                                <td>落ちずに説明が出る</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p>
+                    機内モードにしても、設定や前回の操作によってはWi-Fiがつながったままになります。圏外を試す前に、ブラウザで新しいページが開けないことを確かめてください。送信中の切断では、同じ操作で通信がすべて切れることを、送信前に一度確かめます。モバイル回線がない端末では、送信直後にWi-Fiをオフにします。
+                </p>
+                <p>
+                    「送信ボタンの連打」と「低速回線」を組み合わせると、二重送信を見つけやすくなります。
+                </p>
+                <h3 id="103-権限">10.3 権限</h3>
+                <p>
+                    公式ガイドは、権限を起動直後ではなく必要になった時点で求め、拒否されてもアプリ全体を使えなくしないことを求めています
+                    <a class="cite" href="#ref-S6" aria-label="参考文献 [S6] へ移動">[S6]</a>。
+                </p>
+                <div class="table-scroll" tabindex="0" role="region" aria-label="10.3 権限の表（横スクロール可能）">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">状態</th>
+                                <th scope="col">確認すること</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>初回の確認ダイアログ</td>
+                                <td>理由が分かるか</td>
+                            </tr>
+                            <tr>
+                                <td>許可</td>
+                                <td>機能が使える</td>
+                            </tr>
+                            <tr>
+                                <td>拒否</td>
+                                <td>代わりの方法があり、落ちない</td>
+                            </tr>
+                            <tr>
+                                <td>後から設定で取り消し</td>
+                                <td>戻ったときに落ちない</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p>
+                    adb で許可と取り消しを切り替える方法は、Androidの公式テスト資料にも載っています
+                    <a class="cite" href="#ref-S11" aria-label="参考文献 [S11] へ移動">[S11]</a>。
+                </p>
+                <div class="code-block" data-lang="bash"><div class="code-header">
+        <span class="code-lang">
+            <span class="code-lang-dot" aria-hidden="true"></span>
+            <span>BASH</span>
+            <span class="code-title" aria-hidden="true">· 権限の許可・取り消し切り替え（Android）</span>
+        </span>
+        <button type="button" class="copy-btn" aria-label="権限の許可・取り消し切り替え（Android）のコマンドをコピー">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+            <span class="copy-btn-label">コピー</span>
+        </button>
+    </div><pre tabindex="0"><code class="language-bash"><span class="tok-comment"># 許可された状態をすぐ作る。毎回ダイアログを操作する手間を省くため</span>
+<span class="tok-cmd">adb</span> shell pm grant com.example.app android.permission.CAMERA
+
+<span class="tok-comment"># 取り消す。利用者が後から設定で拒否した状況を確かめるため</span>
+<span class="tok-cmd">adb</span> shell pm revoke com.example.app android.permission.CAMERA
+</code></pre></div>
+                <h3 id="104-画面の回転折りたたみ大画面">10.4 画面の回転・折りたたみ・大画面</h3>
+                <p>
+                    Androidの公式テストは、各画面で回転と開閉を少なくとも3回行い、機能が同じであること、黒帯が出ないこと、状態が失われないことを確認する内容です
+                    <a class="cite" href="#ref-S6" aria-label="参考文献 [S6] へ移動">[S6]</a>。
+                </p>
+                <div class="table-scroll" tabindex="0" role="region" aria-label="10.4 画面の回転・折りたたみ・大画面の表（横スクロール可能）">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">確認項目</th>
+                                <th scope="col">見るポイント</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>縦横の回転</td>
+                                <td>入力中の文字が残る</td>
+                            </tr>
+                            <tr>
+                                <td>開く・閉じる</td>
+                                <td>同じ記事の同じ位置が表示される</td>
+                            </tr>
+                            <tr>
+                                <td>分割画面</td>
+                                <td>ボタンが隠れない</td>
+                            </tr>
+                            <tr>
+                                <td>外付けキーボードやマウス</td>
+                                <td>主要操作ができる（Tier 2 の観点） <a class="cite" href="#ref-S2" aria-label="参考文献 [S2] へ移動">[S2]</a></td>
+                            </tr>
+                            <tr>
+                                <td>iPhone Duo</td>
+                                <td>さまざまな姿勢と向きで崩れない <a class="cite" href="#ref-S4" aria-label="参考文献 [S4] へ移動">[S4]</a></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <h3 id="105-省電力とバックグラウンド処理">10.5 省電力とバックグラウンド処理</h3>
+                <p>
+                    Android には Doze（端末を放置しているときの省電力状態）と App
+                    Standby（使っていないアプリを休ませる仕組み）があります。公式は、adb
+                    コマンドで状態を作る方法を案内しています
+                    <a class="cite" href="#ref-S12" aria-label="参考文献 [S12] へ移動">[S12]</a>。先に解除すると制限中の動きを確かめられないため、「制限する、制限中を確かめる、解除する、復帰後を確かめる」の順に進めます。
+                </p>
+                <div class="code-block" data-lang="bash"><div class="code-header">
+        <span class="code-lang">
+            <span class="code-lang-dot" aria-hidden="true"></span>
+            <span>BASH</span>
+            <span class="code-title" aria-hidden="true">· Doze・App Standby の制限と復帰確認（Android）</span>
+        </span>
+        <button type="button" class="copy-btn" aria-label="Doze・App Standby の制限と復帰確認（Android）のコマンドをコピー">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+            <span class="copy-btn-label">コピー</span>
+        </button>
+    </div><pre tabindex="0"><code class="language-bash"><span class="tok-comment"># 端末を強制的にDozeにする。長時間放置を待たずに確認するため</span>
+<span class="tok-cmd">adb</span> shell dumpsys deviceidle force-idle
+
+<span class="tok-comment"># IDLE と表示されることを確かめる。Dozeになっていないと制限中の確認にならないため</span>
+<span class="tok-cmd">adb</span> shell dumpsys deviceidle get deep
+
+<span class="tok-comment"># ここで解除する前に、対象の通知を送り、同期のきっかけ（サーバー側のデータ更新など）を作る</span>
+<span class="tok-comment"># 届いたか保留されたかを記録し、仕様と比べる。Doze中は通信が原則止まるため</span>
+<span class="tok-comment"># 例外としてFCMの急ぎの通知は届く。種類ごとの正しい動きは下の表で確かめる</span>
+
+<span class="tok-comment"># 確認後にDozeの強制を解除する。通知や同期が正しく再開するかを見るため</span>
+<span class="tok-cmd">adb</span> shell dumpsys deviceidle unforce
+
+<span class="tok-comment"># 電池の状態を元に戻す。テスト用の設定が残ると後の結果が狂うため</span>
+<span class="tok-cmd">adb</span> shell dumpsys battery reset
+
+<span class="tok-comment"># App Standbyを試す前に、充電していない状態をまねる</span>
+<span class="tok-cmd">adb</span> shell dumpsys battery unplug
+
+<span class="tok-comment"># アプリを休止状態にする。通知や定期処理への影響を見るため</span>
+<span class="tok-cmd">adb</span> shell am set-inactive com.example.app true
+
+<span class="tok-comment"># Idle=true と表示されることを確かめる。休止になっていないと確認にならないため</span>
+<span class="tok-cmd">adb</span> shell am get-inactive com.example.app
+
+<span class="tok-comment"># ここで解除する前に、対象の通知と同期を実行して結果を記録する</span>
+<span class="tok-comment"># アプリは開かない。開くと使用中とみなされ、休止が解けるため</span>
+
+<span class="tok-comment"># 休止を解除する。保留された処理が再開することを確かめるため</span>
+<span class="tok-cmd">adb</span> shell am set-inactive com.example.app false
+
+<span class="tok-comment"># 最後にもう一度戻す。unplug の指定を残さないため</span>
+<span class="tok-cmd">adb</span> shell dumpsys battery reset
+</code></pre></div>
+                <p>
+                    FCM（Firebase Cloud Messaging。サーバーから端末へメッセージを送る Google
+                    の仕組み）の通知は、種類によって制限中の正しい動きが違います
+                    <a class="cite" href="#ref-S12" aria-label="参考文献 [S12] へ移動">[S12]</a>。どの種類で送るかを、テストの前に開発者へ確認してください。
+                </p>
+                <div class="table-scroll" tabindex="0" role="region" aria-label="10.5 省電力とバックグラウンド処理の表（横スクロール可能）">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">送るもの</th>
+                                <th scope="col">制限中の正しい動き</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>
+                                    利用者に見せる急ぎの通知（<code>AndroidConfigV2</code> の
+                                    <code>RemoteNotification</code>。従来の
+                                    <code>AndroidConfig</code> では高優先度メッセージ。HTTP v1
+                                    の送信エンドポイント自体は非推奨ではない）
+                                </td>
+                                <td>
+                                    端末が制限中でも届く。<code>RemoteNotification</code> は既定では
+                                    Google Play
+                                    開発者サービスがアプリを起動せずに表示する。アプリ側で処理する設定や従来の高優先度データメッセージでは一時的に起こされて通信でき、その後は制限中に戻る（この構成での通信は不具合ではない）。構成を確認し、表示と起動・通信の有無を期待結果にする
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>画面に出さないデータ同期など（<code>BackgroundSync</code>）</td>
+                                <td>遅れたり、間引かれたりすることがある</td>
+                            </tr>
+                            <tr>
+                                <td>アプリが自分で行う通信、同期、定期処理</td>
+                                <td>原則として保留され、解除後などに再開する</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <h3 id="106-通知とディープリンク">10.6 通知とディープリンク</h3>
+                <p>ディープリンクとは、URLや通知からアプリ内の特定の画面を直接開く仕組みです。</p>
+                <div class="table-scroll" tabindex="0" role="region" aria-label="10.6 通知とディープリンクの表（横スクロール可能）">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">アプリの状態</th>
+                                <th scope="col">通知やリンクを開いたときの確認</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>前面</td>
+                                <td>画面が二重に積み重ならない</td>
+                            </tr>
+                            <tr>
+                                <td>背面</td>
+                                <td>目的の画面が開く</td>
+                            </tr>
+                            <tr>
+                                <td>終了中</td>
+                                <td>起動して目的の画面が開く</td>
+                            </tr>
+                            <tr>
+                                <td>未ログイン</td>
+                                <td>ログイン後に目的の画面へ進む</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <h3 id="107-アクセシビリティ">10.7 アクセシビリティ</h3>
+                <p>
+                    アクセシビリティ（障害の有無や利用状況にかかわらず使えること）は、建物のスロープに例えられます。必要な人を助け、ほかの人にも役立ちます。
+                </p>
+                <div class="table-scroll" tabindex="0" role="region" aria-label="10.7 アクセシビリティの表（横スクロール可能）">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">確認項目</th>
+                                <th scope="col">目安</th>
+                                <th scope="col">根拠</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Androidのタップ領域</td>
+                                <td>48dp 以上</td>
+                                <td><a class="cite" href="#ref-S6" aria-label="参考文献 [S6] へ移動">[S6]</a></td>
+                            </tr>
+                            <tr>
+                                <td>文字と背景の明暗差</td>
+                                <td>小さい文字は4.5対1、大きい文字と図形は3対1</td>
+                                <td><a class="cite" href="#ref-S6" aria-label="参考文献 [S6] へ移動">[S6]</a></td>
+                            </tr>
+                            <tr>
+                                <td>ダークテーマ</td>
+                                <td>明暗どちらでも読める</td>
+                                <td><a class="cite" href="#ref-S6" aria-label="参考文献 [S6] へ移動">[S6]</a></td>
+                            </tr>
+                            <tr>
+                                <td>iOSの文字拡大</td>
+                                <td>200%以上に拡大できる（watchOSは140%）</td>
+                                <td><a class="cite" href="#ref-S13" aria-label="参考文献 [S13] へ移動">[S13]</a></td>
+                            </tr>
+                            <tr>
+                                <td>VoiceOver</td>
+                                <td>読み上げだけで主要な操作を完了できる</td>
+                                <td><a class="cite" href="#ref-S14" aria-label="参考文献 [S14] へ移動">[S14]</a></td>
+                            </tr>
+                            <tr>
+                                <td>TalkBack</td>
+                                <td>読み上げだけで主要な操作を完了できる</td>
+                                <td>本ガイドの提案</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p>
+                    補助ツールとして、Android の Accessibility Scanner <a class="cite" href="#ref-S6" aria-label="参考文献 [S6] へ移動">[S6]</a> と、Xcode の
+                    Accessibility Inspector
+                    が使えます。ツールの合格だけで終わらせず、実際に読み上げ機能で操作してください。
+                </p>
+                <h3 id="108-性能セキュリティの入口">10.8 性能・セキュリティの入口</h3>
+                <div class="table-scroll" tabindex="0" role="region" aria-label="10.8 性能・セキュリティの入口の表（横スクロール可能）">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">分野</th>
+                                <th scope="col">手動で確認できること</th>
+                                <th scope="col">根拠</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>起動</td>
+                                <td>2秒を超える場合は進行表示がある</td>
+                                <td><a class="cite" href="#ref-S6" aria-label="参考文献 [S6] へ移動">[S6]</a></td>
+                            </tr>
+                            <tr>
+                                <td>メモリ</td>
+                                <td>画面を何度も往復し、長時間使っても強制終了しない</td>
+                                <td><a class="cite" href="#ref-S17-android" aria-label="参考文献 [S17] へ移動">[S17]</a></td>
+                            </tr>
+                            <tr>
+                                <td>安定性</td>
+                                <td>クラッシュや無反応（ANR）がない</td>
+                                <td><a class="cite" href="#ref-S6" aria-label="参考文献 [S6] へ移動">[S6]</a></td>
+                            </tr>
+                            <tr>
+                                <td>ログ</td>
+                                <td>個人情報やパスワードが出ていない</td>
+                                <td><a class="cite" href="#ref-S6" aria-label="参考文献 [S6] へ移動">[S6]</a></td>
+                            </tr>
+                            <tr>
+                                <td>通信</td>
+                                <td>暗号化されている</td>
+                                <td><a class="cite" href="#ref-S6" aria-label="参考文献 [S6] へ移動">[S6]</a></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p>
+                    本格的なセキュリティ確認には、OWASP の MASVS（満たすべき管理策の基準）と
+                    MASTG（テストの手引き）を使います。2026年には MASTG v2.0.0 が公開され
+                    <a class="cite" href="#ref-S15" aria-label="参考文献 [S15] へ移動">[S15]</a>、弱点の一覧 MASWE も v1.0.0 になりました
+                    <a class="cite" href="#ref-S16" aria-label="参考文献 [S16] へ移動">[S16]</a>。許可されていないアプリや他人のシステムに対して試してはいけません。
+                </p>
+                <section class="glossary-card" aria-labelledby="-このセクションで登場した用語_9"><h3 id="-このセクションで登場した用語_9" class="glossary-title">📖 このセクションで登場した用語</h3><ul>
+                    <li><strong>ライフサイクル</strong>: アプリの状態の移り変わり</li>
+                    <li><strong>プロセス</strong>: 実行中のアプリの本体</li>
+                    <li><strong>ディープリンク</strong>: 特定の画面を直接開くリンク</li>
+                    <li><strong>dp</strong>: 画面の密度に左右されにくいAndroidの長さの単位</li>
+                    <li><strong>VoiceOver・TalkBack</strong>: iOSとAndroidの読み上げ機能</li>
+                    <li><strong>ANR</strong>: アプリが応答しなくなった状態</li>
+                    <li><strong>OWASP</strong>: ソフトウェアの安全性を高める非営利団体</li>
+                </ul></section>
+                
+                <hr>
+                <h2 id="11-ステップ8-探索的テストを行う" tabindex="-1">11. ステップ8: 探索的テストを行う</h2>
+                <p class="chapter-lead">💡 この章では、台本にない不具合を、計画的に探す方法を説明します。</p>
+                <p>
+                    探索的テストは思いつきの操作とは違います。Fowler氏は、気ままに進めるように見えても規律が必要で、時間を区切ったセッションがよい方法だと述べています
+                    <a class="cite" href="#ref-S1" aria-label="参考文献 [S1] へ移動">[S1]</a>。
+                </p>
+                <h3 id="111-チャーター探検の目的を書く">11.1 チャーター（探検の目的）を書く</h3>
+                <p>
+                    Elisabeth Hendrickson 氏の書籍『Explore
+                    It!』で広く知られる形式は、次の3点を1文にします。
+                </p>
+                <div class="table-scroll" tabindex="0" role="region" aria-label="11.1 チャーター（探検の目的）を書くの表（横スクロール可能）">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">要素</th>
+                                <th scope="col">意味</th>
+                                <th scope="col">例Aの記入</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>探索する対象</td>
+                                <td>どこを調べるか</td>
+                                <td>お気に入り一覧</td>
+                            </tr>
+                            <tr>
+                                <td>使う手段</td>
+                                <td>何を使って調べるか</td>
+                                <td>不安定な回線と素早い連続操作</td>
+                            </tr>
+                            <tr>
+                                <td>見つけたい情報</td>
+                                <td>何を知りたいか</td>
+                                <td>表示とサーバーの内容がずれないか</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <h3 id="112-セッションの進め方">11.2 セッションの進め方</h3>
+                <p>
+                    セッション方式のテスト管理（SBTM）は、James Bach 氏と Jonathan Bach
+                    氏が広めた方法で、目的を決め、記録し、振り返ります <a class="cite" href="#ref-S17-sbtm" aria-label="参考文献 [S17] へ移動">[S17]</a>。
+                </p>
+                <p>この図は、1回のセッションの流れを表しています。上から下へ読み進めてください。</p>
+                <div class="mermaid-diagram" role="region" tabindex="0" aria-label="図8: 探索的テストの1セッションの流れ">
+                    <pre class="mermaid" data-diagram-label="図8: 探索的テストの1セッションの流れ">
+flowchart TD
+    C["チャーターを決める"] --&gt; T["時間を区切って探索する"]
+    T --&gt; N["操作と気づきをメモする"]
+    N --&gt; D["終了後に振り返り共有する"]
+    D --&gt; Q{"新しい疑問はあるか"}
+    Q --&gt;|はい| C
+    Q --&gt;|いいえ| END["記録して終了"]
+</pre>
+                </div>
+                <p>各ノードの意味は次のとおりです。</p>
+                <ul>
+                    <li>
+                        <strong>時間を区切る</strong>:
+                        初学者は30〜60分から始めると集中を保てます（目安です）。
+                    </li>
+                    <li><strong>メモする</strong>: 後で再現するために、操作の順番も残します。</li>
+                    <li>
+                        <strong>振り返り</strong>:
+                        調べたこと、見つけたこと、調べられなかったことを伝えます。
+                    </li>
+                </ul>
+                <h3 id="113-発想を広げる操作の例">11.3 発想を広げる操作の例</h3>
+                <ul>
+                    <li>同じボタンを素早く連打する</li>
+                    <li>処理の途中で戻る、ホームに移る、画面を回転する</li>
+                    <li>0件、1件、大量件数で表示する</li>
+                    <li>絵文字、改行、とても長い文章、右から左へ書く言語を入力する</li>
+                    <li>端末の日付、時刻、タイムゾーンを変える</li>
+                    <li>2台の端末で同じアカウントを操作する</li>
+                </ul>
+                <section class="glossary-card" aria-labelledby="-このセクションで登場した用語_10"><h3 id="-このセクションで登場した用語_10" class="glossary-title">📖 このセクションで登場した用語</h3><ul>
+                    <li><strong>チャーター</strong>: 探索の目的を短く書いたもの</li>
+                    <li><strong>セッション</strong>: 時間を区切ったひとまとまりの活動</li>
+                    <li><strong>SBTM</strong>: セッションを単位に探索的テストを管理する方法</li>
+                    <li><strong>タイムゾーン</strong>: 地域ごとの時刻の区分</li>
+                </ul></section>
+                
+                <hr>
+                <h2 id="12-ステップ9-不具合を報告し直ったか確かめる" tabindex="-1">
+                    12. ステップ9: 不具合を報告し、直ったか確かめる
+                </h2>
+                <p class="chapter-lead">💡 この章では、開発者がすぐ再現できる報告の書き方を説明します。</p>
+                <p>
+                    理由は、再現できない不具合は、直すことも、直ったと確かめることも難しいからです。
+                </p>
+                <h3 id="121-不具合報告のひな形">12.1 不具合報告のひな形</h3>
+                <div class="table-scroll" tabindex="0" role="region" aria-label="12.1 不具合報告のひな形の表（横スクロール可能）">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">項目</th>
+                                <th scope="col">記入例（例B）</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>題名</td>
+                                <td>パスワード空欄でログインを押すとアプリが終了する</td>
+                            </tr>
+                            <tr>
+                                <td>環境</td>
+                                <td>
+                                    アプリ 3.2.0（ビルド 451）、Pixel 端末、Android 17、検証環境
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>前提</td>
+                                <td>ログアウト状態</td>
+                            </tr>
+                            <tr>
+                                <td>手順</td>
+                                <td>
+                                    1. ログイン画面を開く　2. ID欄にだけ入力する　3. ログインを押す
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>実際の結果</td>
+                                <td>アプリが終了し、ホーム画面に戻る</td>
+                            </tr>
+                            <tr>
+                                <td>期待結果</td>
+                                <td>入力を促すメッセージが出る</td>
+                            </tr>
+                            <tr>
+                                <td>再現率</td>
+                                <td>5回中5回</td>
+                            </tr>
+                            <tr>
+                                <td>重大度</td>
+                                <td>高</td>
+                            </tr>
+                            <tr>
+                                <td>添付</td>
+                                <td>画面録画、ログ、発生時刻</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p>機種名や番号は説明用の例です。</p>
+                <h3 id="122-重大度と優先度">12.2 重大度と優先度</h3>
+                <div class="table-scroll" tabindex="0" role="region" aria-label="12.2 重大度と優先度の表（横スクロール可能）">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">用語</th>
+                                <th scope="col">表すこと</th>
+                                <th scope="col">決める視点</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>重大度</td>
+                                <td>利用者やシステムへの被害の大きさ</td>
+                                <td>技術と利用者への影響</td>
+                            </tr>
+                            <tr>
+                                <td>優先度</td>
+                                <td>直す順番</td>
+                                <td>事業の予定と影響人数</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p>起動画面の社名の誤字は、重大度が低くても優先度が高くなることがあります。</p>
+                <h3 id="123-証拠を集めるコマンド">12.3 証拠を集めるコマンド</h3>
+                <div class="code-block" data-lang="bash"><div class="code-header">
+        <span class="code-lang">
+            <span class="code-lang-dot" aria-hidden="true"></span>
+            <span>BASH</span>
+            <span class="code-title" aria-hidden="true">· ログ取得と画面録画（Android）</span>
+        </span>
+        <button type="button" class="copy-btn" aria-label="ログ取得と画面録画（Android）のコマンドをコピー">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+            <span class="copy-btn-label">コピー</span>
+        </button>
+    </div><pre tabindex="0"><code class="language-bash"><span class="tok-comment"># 再現する前に別のターミナルで記録を始める。落ちた後はプロセスが無く番号を調べられないため</span>
+<span class="tok-comment"># 再現できたら Ctrl と C を押して止める</span>
+<span class="tok-cmd">adb</span> logcat -v threadtime &gt; bug.log
+
+<span class="tok-comment"># 記録前に落ちた場合はクラッシュ専用の記録を取り出す。終了後も端末に残っているため</span>
+<span class="tok-comment"># 新しい記録や再起動で消えることがあるので早めに実行する</span>
+<span class="tok-cmd">adb</span> logcat -b crash -d -v threadtime &gt; crash.log
+
+<span class="tok-comment"># 画面を録画する。文章では伝わりにくい操作の順番やタイミングを残すため</span>
+<span class="tok-comment"># 停止は Ctrl と C を押す。録画は最長3分</span>
+<span class="tok-cmd">adb</span> shell screenrecord /sdcard/bug.mp4
+
+<span class="tok-comment"># 録画をパソコンへ取り出す。報告に添付するため</span>
+<span class="tok-cmd">adb</span> pull /sdcard/bug.mp4
+</code></pre></div>
+                <p>
+                    <code>bug.log</code> と
+                    <code>crash.log</code>
+                    にはほかのアプリの記録も入ります。アプリのIDと発生時刻で対象の記録かを確かめてください。
+                </p>
+                <p>
+                    iOS では、端末の画面収録、Xcode の端末ログ、TestFlight
+                    のフィードバック機能が使えます <a class="cite" href="#ref-S8" aria-label="参考文献 [S8] へ移動">[S8]</a>。
+                    添付する前に、録画やログにパスワードや個人情報が含まれていないかを確認してください。
+                </p>
+                <h3 id="124-不具合の状態の流れ">12.4 不具合の状態の流れ</h3>
+                <p>
+                    この図は、報告してから完了するまでの状態を表しています。左から右へ読み進めてください。
+                </p>
+                <div class="mermaid-diagram" role="region" tabindex="0" aria-label="図9: 不具合報告から完了までの状態の流れ">
+                    <pre class="mermaid" data-diagram-label="図9: 不具合報告から完了までの状態の流れ">
+flowchart LR
+    NEW["新規"] --&gt; TRI{"内容を確認"}
+    TRI --&gt;|不具合ではない| REJ["却下"]
+    TRI --&gt;|合意して見送る| DEF["見送り"]
+    DEF --&gt;|見直す時期が来た| TRI
+    TRI --&gt;|修正する| FIX["修正中"]
+    FIX --&gt; VER["確認テスト待ち"]
+    VER --&gt; RES{"直っているか"}
+    RES --&gt;|いいえ| FIX
+    RES --&gt;|はい| REG["回帰テスト"]
+    REG --&gt; CLOSE["完了"]
+</pre>
+                </div>
+                <p>各ノードの意味は次のとおりです。</p>
+                <ul>
+                    <li><strong>内容を確認</strong>: 再現性と重大度をチームで判断します。</li>
+                    <li><strong>却下</strong>: 仕様どおりの場合などです。理由を記録します。</li>
+                    <li>
+                        <strong>見送り</strong>:
+                        不具合ですが今回の公開では直さない場合です。対応方針と見直す時期を記録し、その時期が来たら「内容を確認」に戻します。
+                    </li>
+                    <li><strong>直っているか</strong>: 直っていなければ、証拠を添えて戻します。</li>
+                    <li>
+                        <strong>回帰テスト</strong>:
+                        修正の周りが壊れていないかを確かめてから完了にします。
+                    </li>
+                </ul>
+                <section class="glossary-card" aria-labelledby="-このセクションで登場した用語_11"><h3 id="-このセクションで登場した用語_11" class="glossary-title">📖 このセクションで登場した用語</h3><ul>
+                    <li><strong>再現率</strong>: 何回中何回起きたか</li>
+                    <li><strong>重大度</strong>: 被害の大きさ</li>
+                    <li><strong>優先度</strong>: 対応する順番</li>
+                    <li><strong>logcat</strong>: Androidのログを表示する機能</li>
+                </ul></section>
+                
+                <hr>
+                <h2 id="13-ステップ10-完了を判定してリリースする" tabindex="-1">
+                    13. ステップ10: 完了を判定してリリースする
+                </h2>
+                <p class="chapter-lead">💡 この章では、テストを終える基準と、公開後の見守りを説明します。</p>
+                <p>
+                    完了基準を先に決める理由は、基準がないと「時間切れ」が「合格」にすり替わるからです。
+                </p>
+                <h3 id="131-完了基準の例">13.1 完了基準の例</h3>
+                <div class="table-scroll" tabindex="0" role="region" aria-label="13.1 完了基準の例の表（横スクロール可能）">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">基準</th>
+                                <th scope="col">例</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>P1のテスト</td>
+                                <td>すべて実行し、すべて合格</td>
+                            </tr>
+                            <tr>
+                                <td>P2のテスト</td>
+                                <td>すべて実行し、不合格には対応方針がある</td>
+                            </tr>
+                            <tr>
+                                <td>重大度が高い不具合</td>
+                                <td>未解決が0件</td>
+                            </tr>
+                            <tr>
+                                <td>上書き更新</td>
+                                <td>公開中の版からの更新が合格</td>
+                            </tr>
+                            <tr>
+                                <td>未実施の項目</td>
+                                <td>理由とリスクを共有済み</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <h3 id="132-テスト結果の報告">13.2 テスト結果の報告</h3>
+                <p>報告には次を含めます。</p>
+                <ul>
+                    <li>対象のバージョン、端末、OS</li>
+                    <li>実行数、合格数、不合格数、未実施数</li>
+                    <li>残っている不具合と影響</li>
+                    <li>確認していない範囲</li>
+                    <li>公開してよいかの意見とその理由</li>
+                </ul>
+                <p>
+                    「不具合がない」とは言えません。テストは欠陥があることを示せても、ないことは証明できないためです。
+                </p>
+                <h3 id="133-公開後">13.3 公開後</h3>
+                <p>この図は、公開後の見守りの流れを表しています。上から下へ読み進めてください。</p>
+                <div class="mermaid-diagram" role="region" tabindex="0" aria-label="図10: 公開後の段階的リリースと監視の流れ">
+                    <pre class="mermaid" data-diagram-label="図10: 公開後の段階的リリースと監視の流れ">
+flowchart TD
+    R["一部の利用者へ段階的に公開"] --&gt; M["クラッシュ率とレビューを監視"]
+    M --&gt; Q{"悪化しているか"}
+    Q --&gt;|はい| STOP["公開を止めて原因を調べる"]
+    STOP --&gt; FIX["修正版をテストする"]
+    FIX --&gt; R
+    Q --&gt;|いいえ| ALL["公開範囲を広げる"]
+</pre>
+                </div>
+                <p>各ノードの意味は次のとおりです。</p>
+                <ul>
+                    <li><strong>段階的に公開</strong>: 問題があっても被害を小さくできます。</li>
+                    <li>
+                        <strong>監視</strong>: Google Play の Android vitals <a class="cite" href="#ref-S6" aria-label="参考文献 [S6] へ移動">[S6]</a>、App Store Connect
+                        の指標などを使います。
+                    </li>
+                    <li>
+                        <strong>公開を止める</strong>:
+                        すでに更新した利用者は自動では元に戻らないため、修正版が必要です。
+                    </li>
+                </ul>
+                <p>
+                    公開後に見つかった不具合は、テストケースに追加します。次の回帰テストで同じ失敗を防げます。
+                </p>
+                <section class="glossary-card" aria-labelledby="-このセクションで登場した用語_12"><h3 id="-このセクションで登場した用語_12" class="glossary-title">📖 このセクションで登場した用語</h3><ul>
+                    <li><strong>完了基準</strong>: テストを終えてよい条件</li>
+                    <li><strong>段階的公開</strong>: 利用者の一部から順に配ること</li>
+                    <li><strong>クラッシュ率</strong>: クラッシュが起きる割合</li>
+                    <li>
+                        <strong>Android vitals</strong>: Google
+                        Playでアプリの安定性などを確認する機能
+                    </li>
+                </ul></section>
+                
+                <hr>
+                <h2 id="14-持ち歩き用チェックリスト" tabindex="-1">14. 持ち歩き用チェックリスト</h2><div class="checklist-toolbar">
+        <div class="checklist-summary">
+            <span class="checklist-label">チェック進捗</span>
+            <span class="checklist-count" id="checklist-count">0 / 20（0%）</span>
+        </div>
+        <div class="checklist-bar-track" aria-hidden="true">
+            <div class="checklist-bar-fill" id="checklist-bar-fill"></div>
+        </div>
+        <button type="button" class="checklist-reset-btn" id="checklist-reset-btn">
+            すべて解除
+        </button>
+    </div>
+                <h3 id="テスト前">テスト前</h3>
+                <ul class="task-list" role="list">
+                    <li class="check">
+                        <label for="checklist-item-1"><input type="checkbox" id="checklist-item-1"><span>受け入れ条件を確認した</span></label>
+                    </li>
+                    <li class="check">
+                        <label for="checklist-item-2"><input type="checkbox" id="checklist-item-2"><span>影響分析表を作った</span></label>
+                    </li>
+                    <li class="check">
+                        <label for="checklist-item-3"><input type="checkbox" id="checklist-item-3"><span>P1・P2・P3を決めた</span></label>
+                    </li>
+                    <li class="check">
+                        <label for="checklist-item-4"><input type="checkbox" id="checklist-item-4"><span>端末とOSを決めた</span></label>
+                    </li>
+                    <li class="check">
+                        <label for="checklist-item-5"><input type="checkbox" id="checklist-item-5"><span>テストデータとアカウントを用意した</span></label>
+                    </li>
+                </ul>
+                <h3 id="テスト中">テスト中</h3>
+                <ul class="task-list" role="list">
+                    <li class="check">
+                        <label for="checklist-item-6"><input type="checkbox" id="checklist-item-6"><span>スモークテスト</span></label>
+                    </li>
+                    <li class="check">
+                        <label for="checklist-item-7"><input type="checkbox" id="checklist-item-7"><span>確認テストと新機能テスト</span></label>
+                    </li>
+                    <li class="check">
+                        <label for="checklist-item-8"><input type="checkbox" id="checklist-item-8"><span>回帰テスト</span></label>
+                    </li>
+                    <li class="check">
+                        <label for="checklist-item-9"><input type="checkbox" id="checklist-item-9"><span>上書き更新</span></label>
+                    </li>
+                    <li class="check">
+                        <label for="checklist-item-10"><input type="checkbox" id="checklist-item-10"><span>中断と復帰、プロセス終了後の復元</span></label>
+                    </li>
+                    <li class="check">
+                        <label for="checklist-item-11"><input type="checkbox" id="checklist-item-11"><span>圏外、低速、回線切り替え</span></label>
+                    </li>
+                    <li class="check">
+                        <label for="checklist-item-12"><input type="checkbox" id="checklist-item-12"><span>権限の許可、拒否、取り消し</span></label>
+                    </li>
+                    <li class="check">
+                        <label for="checklist-item-13"><input type="checkbox" id="checklist-item-13"><span>回転、折りたたみ、分割画面</span></label>
+                    </li>
+                    <li class="check">
+                        <label for="checklist-item-14"><input type="checkbox" id="checklist-item-14"><span>通知とディープリンク</span></label>
+                    </li>
+                    <li class="check">
+                        <label for="checklist-item-15"><input type="checkbox" id="checklist-item-15"><span>読み上げ、文字拡大、ダークテーマ</span></label>
+                    </li>
+                    <li class="check">
+                        <label for="checklist-item-16"><input type="checkbox" id="checklist-item-16"><span>探索的テスト</span></label>
+                    </li>
+                </ul>
+                <h3 id="テスト後">テスト後</h3>
+                <ul class="task-list" role="list">
+                    <li class="check">
+                        <label for="checklist-item-17"><input type="checkbox" id="checklist-item-17"><span>不具合を再現手順つきで報告した</span></label>
+                    </li>
+                    <li class="check">
+                        <label for="checklist-item-18"><input type="checkbox" id="checklist-item-18"><span>修正の確認テストと回帰テストをした</span></label>
+                    </li>
+                    <li class="check">
+                        <label for="checklist-item-19"><input type="checkbox" id="checklist-item-19"><span>未実施の範囲を共有した</span></label>
+                    </li>
+                    <li class="check">
+                        <label for="checklist-item-20"><input type="checkbox" id="checklist-item-20"><span>公開後に監視する担当を決めた</span></label>
+                    </li>
+                </ul>
+                <h3 id="学習を進める順番">学習を進める順番</h3>
+                <div class="table-scroll" tabindex="0" role="region" aria-label="学習を進める順番の表（横スクロール可能）">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">週</th>
+                                <th scope="col">目標</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>1週目</td>
+                                <td>1つの画面でテストケースを10件書く</td>
+                            </tr>
+                            <tr>
+                                <td>2週目</td>
+                                <td>中断、通信、権限のテストを実機で行う</td>
+                            </tr>
+                            <tr>
+                                <td>3週目</td>
+                                <td>30分の探索的テストを3回行う</td>
+                            </tr>
+                            <tr>
+                                <td>4週目</td>
+                                <td>影響分析から報告まで通して行う</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <hr>
+                <h2 id="15-参考文献" tabindex="-1">15. 参考文献</h2>
+                <p>
+                    2027年1月2日に、S2、S3のSDK条件、S17、S18を検索で確認しました。ほかは2026年12月30日の確認、または改訂版の記載を引き継いでいます。公式の一次情報を優先し、二次情報には「二次情報」と記しています。
+                </p>
+                <div class="table-scroll is-references" tabindex="0" role="region" aria-label="15. 参考文献の表（横スクロール可能）">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">番号</th>
+                                <th scope="col">内容</th>
+                                <th scope="col">発行者・著者</th>
+                                <th scope="col">URL</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr id="ref-S1">
+                                <td class="col-id">S1</td>
+                                <td>Exploratory Testing</td>
+                                <td>Martin Fowler</td>
+                                <td class="col-url"><a href="https://martinfowler.com/bliki/ExploratoryTesting.html" target="_blank" rel="noopener noreferrer">https://martinfowler.com/bliki/ExploratoryTesting.html</a></td>
+                            </tr>
+                            <tr id="ref-S2">
+                                <td class="col-id">S2</td>
+                                <td>Google Playの新しいアダプティブ品質基準（2026年11月18日）</td>
+                                <td>Mekka Okereke、Android Developers Blog</td>
+                                <td class="col-url">
+                                    <a href="https://developer.android.com/blog/posts/google-play-adaptive-quality-standards" target="_blank" rel="noopener noreferrer">https://developer.android.com/blog/posts/google-play-adaptive-quality-standards</a>
+                                </td>
+                            </tr>
+                            <tr id="ref-S3">
+                                <td class="col-id">S3</td>
+                                <td>App Storeへの提出（2027年4月以降の最小要件）</td>
+                                <td>Apple Developer</td>
+                                <td class="col-url">
+                                    <a href="https://developer.apple.com/jp/app-store/submitting/" target="_blank" rel="noopener noreferrer">https://developer.apple.com/jp/app-store/submitting/</a> 、
+                                    <a href="https://developer.apple.com/cn/news/?id=k1mtkt1k" target="_blank" rel="noopener noreferrer">https://developer.apple.com/cn/news/?id=k1mtkt1k</a>
+                                </td>
+                            </tr>
+                            <tr id="ref-S4">
+                                <td class="col-id">S4</td>
+                                <td>iPhone Duo向けアプリの準備と提出</td>
+                                <td>Apple Developer News</td>
+                                <td class="col-url"><a href="https://developer.apple.com/jp/news/?id=kkphp5qo" target="_blank" rel="noopener noreferrer">https://developer.apple.com/jp/news/?id=kkphp5qo</a></td>
+                            </tr>
+                            <tr id="ref-S5">
+                                <td class="col-id">S5</td>
+                                <td>確認テストと回帰テスト FL-2.2.3</td>
+                                <td>ISTQB</td>
+                                <td class="col-url"><a href="https://tbok.istqb.org/search?q=FL-2.2.3" target="_blank" rel="noopener noreferrer">https://tbok.istqb.org/search?q=FL-2.2.3</a></td>
+                            </tr>
+                            <tr id="ref-S6">
+                                <td class="col-id">S6</td>
+                                <td>
+                                    Core app quality
+                                    guidelines（確認した版の最終更新は2026年12月3日。中国向けミラーの中国語版で確認）
+                                </td>
+                                <td>Android Developers</td>
+                                <td class="col-url">
+                                    <a href="https://developer.android.com/docs/quality-guidelines/core-app-quality" target="_blank" rel="noopener noreferrer">https://developer.android.com/docs/quality-guidelines/core-app-quality</a>
+                                    、
+                                    <a href="https://developer.android.google.cn/docs/quality-guidelines/core-app-quality" target="_blank" rel="noopener noreferrer">https://developer.android.google.cn/docs/quality-guidelines/core-app-quality</a>
+                                </td>
+                            </tr>
+                            <tr id="ref-S7">
+                                <td class="col-id">S7</td>
+                                <td>テストトラックの設定</td>
+                                <td>Google Play ヘルプ</td>
+                                <td class="col-url">
+                                    <a href="https://support.google.com/googleplay/android-developer/answer/9845334" target="_blank" rel="noopener noreferrer">https://support.google.com/googleplay/android-developer/answer/9845334</a>
+                                </td>
+                            </tr>
+                            <tr id="ref-S8">
+                                <td class="col-id">S8</td>
+                                <td>TestFlight</td>
+                                <td>Apple</td>
+                                <td class="col-url">
+                                    <a href="https://developer.apple.com/testflight/" target="_blank" rel="noopener noreferrer">https://developer.apple.com/testflight/</a> 、
+                                    <a href="https://developer.apple.com/help/app-store-connect/test-a-beta-version/testflight-overview" target="_blank" rel="noopener noreferrer">https://developer.apple.com/help/app-store-connect/test-a-beta-version/testflight-overview</a>
+                                </td>
+                            </tr>
+                            <tr id="ref-S9">
+                                <td class="col-id">S9</td>
+                                <td>個人アカウントのテスト要件</td>
+                                <td>Google Play ヘルプ</td>
+                                <td class="col-url">
+                                    <a href="https://support.google.com/googleplay/android-developer/answer/14151465" target="_blank" rel="noopener noreferrer">https://support.google.com/googleplay/android-developer/answer/14151465</a>
+                                </td>
+                            </tr>
+                            <tr id="ref-S10">
+                                <td class="col-id">S10</td>
+                                <td>
+                                    Test Mobile Applications with I SLICED UP
+                                    FUN（2010年。第三者サイトに掲載された写し）
+                                </td>
+                                <td>Jonathan Kohl</td>
+                                <td class="col-url">
+                                    <a href="https://test-otg.dev.dosvit.org.ua/storage/documents/attachments/1c337a6fd3bc332ef4bf6ee48feb37dd.pdf" target="_blank" rel="noopener noreferrer">https://test-otg.dev.dosvit.org.ua/storage/documents/attachments/1c337a6fd3bc332ef4bf6ee48feb37dd.pdf</a>
+                                </td>
+                            </tr>
+                            <tr id="ref-S11">
+                                <td class="col-id">S11</td>
+                                <td>Android 6.0 Testing Guide（権限のadbコマンド。古い資料）</td>
+                                <td>Android Developers</td>
+                                <td class="col-url">
+                                    <a href="https://developer.android.com/about/versions/marshmallow/android-6.0-testing" target="_blank" rel="noopener noreferrer">https://developer.android.com/about/versions/marshmallow/android-6.0-testing</a>
+                                </td>
+                            </tr>
+                            <tr id="ref-S12">
+                                <td class="col-id">S12</td>
+                                <td>Optimize for Doze and App Standby</td>
+                                <td>Android Developers</td>
+                                <td class="col-url">
+                                    <a href="https://developer.android.com/training/monitoring-device-state/doze-standby" target="_blank" rel="noopener noreferrer">https://developer.android.com/training/monitoring-device-state/doze-standby</a>
+                                </td>
+                            </tr>
+                            <tr id="ref-S13">
+                                <td class="col-id">S13</td>
+                                <td>Larger Text evaluation criteria</td>
+                                <td>Apple</td>
+                                <td class="col-url">
+                                    <a href="https://www.developer.apple.com/help/app-store-connect/manage-app-accessibility/larger-text-evaluation-criteria" target="_blank" rel="noopener noreferrer">https://www.developer.apple.com/help/app-store-connect/manage-app-accessibility/larger-text-evaluation-criteria</a>
+                                </td>
+                            </tr>
+                            <tr id="ref-S14">
+                                <td class="col-id">S14</td>
+                                <td>VoiceOver evaluation criteria</td>
+                                <td>Apple</td>
+                                <td class="col-url">
+                                    <a href="https://developer.apple.com/help/app-store-connect/manage-app-accessibility/voiceover-evaluation-criteria" target="_blank" rel="noopener noreferrer">https://developer.apple.com/help/app-store-connect/manage-app-accessibility/voiceover-evaluation-criteria</a>
+                                </td>
+                            </tr>
+                            <tr id="ref-S15">
+                                <td class="col-id">S15</td>
+                                <td>MASTG v2.0.0 Release Notes</td>
+                                <td>OWASP</td>
+                                <td class="col-url"><a href="https://github.com/OWASP/owasp-mastg/releases/tag/v2.0.0" target="_blank" rel="noopener noreferrer">https://github.com/OWASP/owasp-mastg/releases/tag/v2.0.0</a></td>
+                            </tr>
+                            <tr id="ref-S16">
+                                <td class="col-id">S16</td>
+                                <td>MASWE v1.0.0 のお知らせ</td>
+                                <td>OWASP MAS</td>
+                                <td class="col-url"><a href="https://mas.owasp.org/news/archive/2026/" target="_blank" rel="noopener noreferrer">https://mas.owasp.org/news/archive/2026/</a></td>
+                            </tr>
+                            <tr id="ref-S17-sbtm">
+                                <td class="col-id">S17</td>
+                                <td>Session-Based Test Management</td>
+                                <td>Jonathan Bach、STQE誌</td>
+                                <td class="col-url">
+                                    <a href="https://www.ida.liu.se/~TDDD04/labs/2019/exploratory_testing/stqe-sbtm.pdf" target="_blank" rel="noopener noreferrer">https://www.ida.liu.se/~TDDD04/labs/2019/exploratory_testing/stqe-sbtm.pdf</a>
+                                </td>
+                            </tr>
+                            <tr id="ref-S17-android">
+                                <td class="col-id">S17</td>
+                                <td>
+                                    Reducing memory usage and improving device
+                                    migration（2026年8月26日）
+                                </td>
+                                <td>Raghavendra Hareesh Pottamsetty、Android Developers Blog</td>
+                                <td class="col-url">
+                                    <a href="https://developer.android.com/blog/posts/elevating-app-quality-reducing-memory-usage-and-improving-device-migration" target="_blank" rel="noopener noreferrer">https://developer.android.com/blog/posts/elevating-app-quality-reducing-memory-usage-and-improving-device-migration</a>
+                                </td>
+                            </tr>
+                            <tr id="ref-S18">
+                                <td class="col-id">S18</td>
+                                <td>
+                                    Google Play Policy Sets Memory
+                                    Limits（二次情報。期日と対象サイズ）
+                                </td>
+                                <td>App Developer Magazine</td>
+                                <td class="col-url">
+                                    <a href="https://appdevelopermagazine.com/google-play-policy-sets-memory-limits/" target="_blank" rel="noopener noreferrer">https://appdevelopermagazine.com/google-play-policy-sets-memory-limits/</a>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <h3 id="出典についての注意">出典についての注意</h3>
+                <ul>
+                    <li>
+                        S10 と S11
+                        は公開から年数がたっています。考え方や基本コマンドとして参照し、画面名や挙動は現行版で確認してください。
+                    </li>
+                    <li>
+                        本文の時間の目安、端末マトリクス、優先度表、完了基準は提案例です。チームの製品とリスクに合わせて調整してください。
+                    </li>
+                    <li>
+                        医療機器など規制のある分野では、ここで紹介した内容に加えて、適用される規格と社内手順に従ってください。
+                    </li>
+                </ul>
+            
+            </div>
+        </main>
+        <button
+            type="button"
+            class="back-to-top"
+            id="back-to-top"
+            aria-label="ページの先頭へ戻る"
+        >
+            <svg
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+            >
+                <polyline points="18 15 12 9 6 15"></polyline>
+            </svg>
+            先頭へ
+        </button>
+        <div
+            class="visually-hidden"
+            id="live-announcer"
+            aria-live="polite"
+            aria-atomic="true"
+        ></div>
+        <script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>
+        <script>
+            (() => {
+                // 1. Initialize Mermaid synchronously (prevents default auto-render) in strict Light Mode
+                if (window.mermaid) {
+                    window.mermaid.initialize({
+                        startOnLoad: false,
+                        theme: 'base',
+                        fontFamily:
+                            'Noto Sans JP, BIZ UDPGothic, Hiragino Kaku Gothic ProN, sans-serif',
+                        flowchart: {
+                            useMaxWidth: false,
+                            htmlLabels: true,
+                            curve: 'basis',
+                            nodeSpacing: 44,
+                            rankSpacing: 52,
+                            padding: 16,
+                            wrappingWidth: 280,
+                        },
+                        themeVariables: {
+                            background: '#ffffff',
+                            primaryColor: '#eef9fa',
+                            primaryTextColor: '#0f172a',
+                            primaryBorderColor: '#0b6b78',
+                            secondaryColor: '#fffbeb',
+                            secondaryTextColor: '#78350f',
+                            secondaryBorderColor: '#d97706',
+                            tertiaryColor: '#f1f5f9',
+                            tertiaryTextColor: '#0f172a',
+                            tertiaryBorderColor: '#64748b',
+                            lineColor: '#334155',
+                            textColor: '#0f172a',
+                            mainBkg: '#eef9fa',
+                            nodeBorder: '#0b6b78',
+                            clusterBkg: '#f8fafc',
+                            clusterBorder: '#cbd5e1',
+                            edgeLabelBackground: '#ffffff',
+                            fontFamily:
+                                'Noto Sans JP, BIZ UDPGothic, Hiragino Kaku Gothic ProN, sans-serif',
+                            fontSize: '14px',
+                        },
+                    });
+                }
+
+                const renderMermaid = async () => {
+                    if (!window.mermaid) return;
+                    try {
+                        await window.mermaid.run({ querySelector: '.mermaid' });
+                        document.querySelectorAll('.mermaid-diagram').forEach((container) => {
+                            const svg = container.querySelector('svg');
+                            const pre = container.querySelector('pre.mermaid');
+                            const label =
+                                pre?.getAttribute('data-diagram-label') ||
+                                container.getAttribute('aria-label');
+                            if (svg) {
+                                const vb = svg.viewBox?.baseVal;
+                                if (vb && vb.width > 0 && vb.height > 0) {
+                                    const w = Math.ceil(vb.width);
+                                    const h = Math.ceil(vb.height);
+                                    svg.setAttribute('width', String(w));
+                                    svg.setAttribute('height', String(h));
+                                    svg.style.width = w + 'px';
+                                    svg.style.height = h + 'px';
+                                    svg.style.maxWidth = 'none';
+                                }
+                                if (label) {
+                                    svg.setAttribute('role', 'img');
+                                    svg.setAttribute('aria-label', label);
+                                }
+                            }
+                        });
+                    } catch (err) {
+                        console.error('Mermaid 図の描画に失敗しました', err);
+                    }
+                };
+                if (document.fonts && document.fonts.ready) {
+                    document.fonts.ready.then(renderMermaid);
+                } else {
+                    renderMermaid();
+                }
+
+                // 2. Scroll Progress & Scrollspy
+                const progressBar = document.getElementById('reading-progress-bar');
+                const progressLabel = document.getElementById('sidebar-progress-value');
+                const backToTop = document.getElementById('back-to-top');
+                const sidebar = document.getElementById('toc-sidebar');
+                const tocToggle = document.getElementById('toc-toggle');
+                const sidebarClose = document.getElementById('sidebar-close');
+                const backdrop = document.getElementById('sidebar-backdrop');
+                const mainEl = document.getElementById('main-content');
+                const mobileHeader = document.querySelector('.mobile-header');
+                const announcer = document.getElementById('live-announcer');
+                const navLinks = Array.from(
+                    document.querySelectorAll('.sidebar nav a[href^="#"]'),
+                );
+
+                const targets = navLinks
+                    .map((link) => {
+                        const rawId = decodeURIComponent(link.getAttribute('href').slice(1));
+                        const el = document.getElementById(rawId);
+                        return el ? { link, el } : null;
+                    })
+                    .filter(Boolean);
+
+                const supportsScrollTimeline =
+                    typeof CSS !== 'undefined' &&
+                    typeof CSS.supports === 'function' &&
+                    CSS.supports('animation-timeline: scroll()') &&
+                    !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+                const supportsScrollTargetGroup =
+                    typeof CSS !== 'undefined' &&
+                    typeof CSS.supports === 'function' &&
+                    CSS.supports('scroll-target-group: auto');
+
+                const setActiveLink = (activeLink) => {
+                    navLinks.forEach((link) => {
+                        const isCurrent = link === activeLink;
+                        if (!supportsScrollTargetGroup) {
+                            link.classList.toggle('is-active', isCurrent);
+                        }
+                        if (isCurrent) {
+                            link.setAttribute('aria-current', 'true');
+                        } else {
+                            link.removeAttribute('aria-current');
+                        }
+                    });
+                };
+
+                const updateProgressAndSpy = () => {
+                    const scrollTop = window.scrollY || document.documentElement.scrollTop;
+                    const docHeight =
+                        document.documentElement.scrollHeight - window.innerHeight;
+                    const ratio =
+                        docHeight > 0 ? Math.min(1, Math.max(0, scrollTop / docHeight)) : 0;
+                    const pct = Math.round(ratio * 100);
+
+                    if (progressBar && !supportsScrollTimeline) {
+                        progressBar.style.transform = `scaleX(${ratio})`;
+                    }
+                    if (progressLabel) progressLabel.textContent = pct + '%';
+                    if (backToTop) backToTop.classList.toggle('is-visible', scrollTop > 480);
+
+                    if (supportsScrollTargetGroup) {
+                        const nativeCurrent = document.querySelector(
+                            '.sidebar nav a:target-current',
+                        );
+                        if (nativeCurrent) {
+                            setActiveLink(nativeCurrent);
+                            return;
+                        }
+                    }
+
+                    if (targets.length > 0) {
+                        const offset = window.innerWidth <= 960 ? 110 : 100;
+                        let current = targets[0].link;
+                        for (const item of targets) {
+                            if (item.el.getBoundingClientRect().top <= offset) {
+                                current = item.link;
+                            } else {
+                                break;
+                            }
+                        }
+                        setActiveLink(current);
+                    }
+                };
+
+                let rafPending = false;
+                const onScroll = () => {
+                    if (rafPending) return;
+                    rafPending = true;
+                    requestAnimationFrame(() => {
+                        rafPending = false;
+                        updateProgressAndSpy();
+                    });
+                };
+
+                window.addEventListener('scroll', onScroll, { passive: true });
+                window.addEventListener('resize', onScroll, { passive: true });
+                if ('onscrollend' in document) {
+                    document.addEventListener('scrollend', updateProgressAndSpy, {
+                        passive: true,
+                    });
+                }
+                updateProgressAndSpy();
+
+                // 3. Responsive Mobile Navigation Drawer (Accessible Modal on Mobile, Sidebar on Desktop)
+                const isMobile = () => window.matchMedia('(max-width: 960px)').matches;
+
+                const setBackgroundInert = (inert) => {
+                    [document.querySelector('.skip-link'), mobileHeader, mainEl, backToTop].forEach(
+                        (el) => {
+                            if (el) el.inert = inert;
+                        },
+                    );
+                };
+
+                const setDrawerOpen = (open) => {
+                    if (!sidebar || !tocToggle || !backdrop) return;
+                    const mobile = isMobile();
+                    sidebar.classList.toggle('is-open', open && mobile);
+                    backdrop.classList.toggle('is-open', open && mobile);
+                    tocToggle.setAttribute('aria-expanded', String(open && mobile));
+                    document.body.style.overflow = open && mobile ? 'hidden' : '';
+
+                    if (open && mobile) {
+                        sidebar.setAttribute('role', 'dialog');
+                        sidebar.setAttribute('aria-modal', 'true');
+                        setBackgroundInert(true);
+                        sidebarClose?.focus();
+                    } else {
+                        sidebar.removeAttribute('role');
+                        sidebar.removeAttribute('aria-modal');
+                        setBackgroundInert(false);
+                        if (!open && mobile) {
+                            tocToggle.focus();
+                        }
+                    }
+                };
+
+                tocToggle?.addEventListener('click', () => {
+                    const isOpen = sidebar.classList.contains('is-open');
+                    setDrawerOpen(!isOpen);
+                });
+                sidebarClose?.addEventListener('click', () => setDrawerOpen(false));
+                backdrop?.addEventListener('click', () => setDrawerOpen(false));
+
+                document.addEventListener('keydown', (e) => {
+                    if (e.key === 'Escape' && sidebar?.classList.contains('is-open')) {
+                        setDrawerOpen(false);
+                    }
+                });
+
+                document.addEventListener('keydown', (e) => {
+                    if (
+                        e.key !== 'Tab' ||
+                        !isMobile() ||
+                        !sidebar?.classList.contains('is-open')
+                    ) {
+                        return;
+                    }
+                    const focusable = sidebar.querySelectorAll('a[href], button');
+                    const first = focusable[0];
+                    const last = focusable[focusable.length - 1];
+                    const outside = !sidebar.contains(document.activeElement);
+                    if (e.shiftKey && (outside || document.activeElement === first)) {
+                        e.preventDefault();
+                        last.focus();
+                    } else if (!e.shiftKey && (outside || document.activeElement === last)) {
+                        e.preventDefault();
+                        first.focus();
+                    }
+                });
+
+                navLinks.forEach((link) => {
+                    link.addEventListener('click', () => {
+                        if (isMobile() && sidebar?.classList.contains('is-open')) {
+                            setDrawerOpen(false);
+                        }
+                    });
+                });
+
+                window.addEventListener('resize', () => {
+                    if (!isMobile() && sidebar?.classList.contains('is-open')) {
+                        setDrawerOpen(false);
+                    }
+                });
+
+                // 4. Back to Top
+                backToTop?.addEventListener('click', () => {
+                    const reduced = window.matchMedia(
+                        '(prefers-reduced-motion: reduce)',
+                    ).matches;
+                    document.querySelector('h1')?.focus({ preventScroll: true });
+                    window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+                });
+
+                // 5. Code Block Copy Buttons
+                document.querySelectorAll('.copy-btn').forEach((btn) => {
+                    btn.addEventListener('click', async () => {
+                        const block = btn.closest('.code-block');
+                        const codeEl = block?.querySelector('pre code');
+                        const labelEl = btn.querySelector('.copy-btn-label');
+                        if (!codeEl) return;
+                        const text = codeEl.textContent || '';
+                        let copied = false;
+                        try {
+                            await navigator.clipboard.writeText(text);
+                            copied = true;
+                        } catch {
+                            const ta = document.createElement('textarea');
+                            ta.value = text;
+                            ta.setAttribute('readonly', '');
+                            ta.style.position = 'fixed';
+                            ta.style.opacity = '0';
+                            document.body.appendChild(ta);
+                            ta.select();
+                            try {
+                                copied = document.execCommand('copy');
+                            } catch (error) {
+                                console.error('コードのコピーに失敗しました', error);
+                            } finally {
+                                ta.remove();
+                            }
+                        }
+                        if (labelEl) labelEl.textContent = copied ? 'コピー済' : '手動でコピー';
+                        btn.classList.toggle('is-copied', copied);
+                        if (announcer) {
+                            announcer.textContent = copied
+                                ? 'コマンドをクリップボードにコピーしました'
+                                : 'コピーできませんでした。コマンドを選択して手動でコピーしてください';
+                        }
+                        setTimeout(() => {
+                            if (labelEl) labelEl.textContent = 'コピー';
+                            btn.classList.remove('is-copied');
+                        }, 1800);
+                    });
+                });
+
+                // 6. Interactive Checklist Persistence & Progress (Section 14)
+                const STORAGE_KEY = 'mobile-app-manual-testing-guide:checklist-v1';
+                const checkboxes = Array.from(
+                    document.querySelectorAll('ul.task-list input[type="checkbox"]'),
+                );
+                const countEl = document.getElementById('checklist-count');
+                const barFillEl = document.getElementById('checklist-bar-fill');
+                const resetBtn = document.getElementById('checklist-reset-btn');
+
+                const saveChecklist = () => {
+                    try {
+                        const state = {};
+                        checkboxes.forEach((cb) => {
+                            if (cb.checked) state[cb.id] = true;
+                        });
+                        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                    } catch {
+                        // Storage unavailable (e.g. private mode)
+                    }
+                };
+
+                const updateChecklistUI = () => {
+                    const total = checkboxes.length;
+                    const done = checkboxes.filter((cb) => cb.checked).length;
+                    const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+                    if (countEl) countEl.textContent = `${done} / ${total}（${pct}%）`;
+                    if (barFillEl) barFillEl.style.width = pct + '%';
+                };
+
+                try {
+                    const raw = window.localStorage.getItem(STORAGE_KEY);
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        if (parsed && typeof parsed === 'object') {
+                            checkboxes.forEach((cb) => {
+                                if (parsed[cb.id] === true) cb.checked = true;
+                            });
+                        }
+                    }
+                } catch {
+                    // Ignore invalid storage data
+                }
+                updateChecklistUI();
+
+                checkboxes.forEach((cb) => {
+                    cb.addEventListener('change', () => {
+                        updateChecklistUI();
+                        saveChecklist();
+                    });
+                });
+
+                resetBtn?.addEventListener('click', () => {
+                    checkboxes.forEach((cb) => {
+                        cb.checked = false;
+                    });
+                    updateChecklistUI();
+                    saveChecklist();
+                    if (announcer) announcer.textContent = 'チェックリストをすべて解除しました';
+                });
+            })();
+        </script>
+    </body>
+</html>
