@@ -1,5 +1,7 @@
 # デスクトップ版Claude × Slack 連携ベストプラクティス(初学者向け)
 
+(最終更新日: 2027-01-02)
+
 > 情報の確認日: **2026年12月28日**
 > 対象読者: Claude DesktopとSlackを初めて連携する人、チームに広めたい人
 > 画面の名称や提供条件は頻繁に変わります。画面と本書が違う場合は、画面と公式ドキュメントを優先してください。
@@ -505,10 +507,10 @@ flowchart TD
 
 | 発信者 | 内容 | URL |
 | --- | --- | --- |
-| Simon Willison | 致命的な3要素 | https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/ |
-| Simon Willison | Slack AIの情報流出の報告を紹介(2024年) | https://simonwillison.net/2024/Aug/20/data-exfiltration-from-slack-ai/ |
-| Simon Willison | Claude Codeチーム(Cat Wu氏、Thariq Shihipar氏)との対談 | https://simonwillison.net/2026/Jul/21/cat-and-thariq/ |
-| Boris Cherny | Claude Codeチームの使い方(Slack MCPを含む) | https://x.com/bcherny/status/2017742755737555434 |
+| Simon Willison | 致命的な3要素 | <https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/> |
+| Simon Willison | Slack AIの情報流出の報告を紹介(2024年) | <https://simonwillison.net/2024/Aug/20/data-exfiltration-from-slack-ai/> |
+| Simon Willison | Claude Codeチーム(Cat Wu氏、Thariq Shihipar氏)との対談 | <https://simonwillison.net/2026/Jul/21/cat-and-thariq/> |
+| Boris Cherny | Claude Codeチームの使い方(Slack MCPを含む) | <https://x.com/bcherny/status/2017742755737555434> |
 
 対談では、Claude Tagの安全対策への自信も語られています。これは提供元の見解なので、上の対策は省略しないでください。
 
@@ -516,20 +518,20 @@ flowchart TD
 
 | 内容 | URL |
 | --- | --- |
-| Slack連携(Claude) | https://claude.com/docs/connectors/slack |
-| ClaudeとSlackの発表記事 | https://claude.com/blog/claude-and-slack |
-| Slack MCPサーバー概要 | https://docs.slack.dev/ai/slack-mcp-server/ |
-| SlackからClaudeへの接続手順 | https://docs.slack.dev/ai/slack-mcp-server/connect-to-claude/ |
-| Plugins画面への変更 | https://claude.com/changelog/plugins-page-on-enterprise-plans |
-| コネクタの説明 | https://support.claude.com/en/articles/11176164 |
-| 定期タスク(ドキュメント) | https://claude.com/docs/cowork/scheduled-tasks |
-| 定期タスク(ヘルプ) | https://support.claude.com/en/articles/13854387 |
-| 安全な使い方 | https://claude.com/docs/cowork/safety |
-| Claude Tag GA発表 | https://claude.com/resources/articles/claude-tag-generally-available-in-slack |
-| Claude Tag概要 | https://claude.com/docs/claude-tag/overview |
-| Claude Tagの良い習慣 | https://claude.com/docs/claude-tag/users/good-habits.md |
-| Claude Tagのセットアップ | https://claude.com/docs/claude-tag/admins/setup-overview |
-| Claude Tagのセキュリティ | https://claude.com/docs/claude-tag/concepts/security-and-data |
+| Slack連携(Claude) | <https://claude.com/docs/connectors/slack> |
+| ClaudeとSlackの発表記事 | <https://claude.com/blog/claude-and-slack> |
+| Slack MCPサーバー概要 | <https://docs.slack.dev/ai/slack-mcp-server/> |
+| SlackからClaudeへの接続手順 | <https://docs.slack.dev/ai/slack-mcp-server/connect-to-claude/> |
+| Plugins画面への変更 | <https://claude.com/changelog/plugins-page-on-enterprise-plans> |
+| コネクタの説明 | <https://support.claude.com/en/articles/11176164> |
+| 定期タスク(ドキュメント) | <https://claude.com/docs/cowork/scheduled-tasks> |
+| 定期タスク(ヘルプ) | <https://support.claude.com/en/articles/13854387> |
+| 安全な使い方 | <https://claude.com/docs/cowork/safety> |
+| Claude Tag GA発表 | <https://claude.com/resources/articles/claude-tag-generally-available-in-slack> |
+| Claude Tag概要 | <https://claude.com/docs/claude-tag/overview> |
+| Claude Tagの良い習慣 | <https://claude.com/docs/claude-tag/users/good-habits.md> |
+| Claude Tagのセットアップ | <https://claude.com/docs/claude-tag/admins/setup-overview> |
+| Claude Tagのセキュリティ | <https://claude.com/docs/claude-tag/concepts/security-and-data> |
 
 ### 本書で確定できなかったこと
 

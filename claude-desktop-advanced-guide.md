@@ -1,5 +1,7 @@
 # デスクトップ版Claudeアプリ 中級〜上級者向けベストプラクティス
 
+(最終更新日: 2027-01-02)
+
 > **情報基準日**: 2026年12月30日
 > **対象**: 基本操作を終え、エージェント的な作業(ファイル操作、コード開発、外部連携、定期実行)を安全に使いこなしたい人
 > **注意**: 機能の提供範囲はプラン、OS、組織設定、段階的な展開で異なります。画面と本書が違う場合は、画面と公式ドキュメントを優先してください。
@@ -373,6 +375,7 @@ flowchart TD
 }
 ```
 
+- `args` の最後の値は例です。Claudeに許可する、既存の作業フォルダの絶対パスに置き換えます。
 - このファイルはアプリの設定も持つため、既存の内容を消さずに追記します。
 - 保存後は、ウィンドウを閉じるだけでなく**アプリを終了して再起動**します。
 - `npx`を使うにはNode.jsが必要です。
@@ -438,6 +441,8 @@ flowchart TD
 
 Coworkの定期タスクはクラウドで実行され、PCが停止していても動きます。ローカルフォルダやローカルコネクタが必要な場合は別です。そのPCのアプリで、タスクの **Advanced settings › General › Require this computer** を設定し、実行時はPCとアプリを起動しておきます。
 
+**クラウドへ移したタスクの注意**: PCに保存されていたタスクをクラウドへ移すと、以後の実行では、承認モードに関係なく、タスクのフォルダ内のファイルの読み取り、変更、コマンドの実行が承認なしで行われます([公式の説明](https://claude.com/docs/cowork/scheduled-tasks))。[11-1](#11-1-承認モードを使い分ける)のManualにしていても同じです。フォルダ内のファイルの操作で承認が必要なのは、削除だけです。アプリを開いている間に、自動で移ることもあります。タスクには、変更されてもよい専用のフォルダか、バックアップのあるフォルダだけを使ってください。
+
 ```mermaid
 flowchart LR
     A["手動で1回実行"] --> B["結果を確認して<br/>指示を修正"]
@@ -466,9 +471,11 @@ flowchart LR
 
 | 表示 | 動作 | 使いどころ |
 |---|---|---|
-| Manual | 操作ごとに承認を求める | 送信、購入、削除、機密、初めて使う道具 |
+| Manual | 操作の前に承認を求める。ただし、**Always allow** にしたツールは承認済みとして扱われ、操作ごとの確認はない | 送信、購入、削除、機密、初めて使う道具 |
 | Auto | 自動点検し、危険と判断した操作を止める | 信頼できる範囲の通常作業 |
 | Skip all approvals(表示される場合) | 自動点検なしで進む | 対象すべてを完全に信頼できる場合だけ |
+
+毎回の承認が必要なツールは、コネクタの設定で **Always ask** にします。Manualを選ぶだけでは、**Always allow** のツールは止まりません。
 
 Autoでも万能ではありません。コネクタで **Always allow** にしたツールは、破壊的と示されたものを除き、自動点検を受けません。
 
@@ -560,40 +567,40 @@ flowchart TD
 
 | テーマ | URL |
 |---|---|
-| Codeタブのリファレンス | https://code.claude.com/docs/en/desktop |
-| Claude Codeのベストプラクティス(日本語) | https://code.claude.com/docs/ja/best-practices |
-| worktree | https://code.claude.com/docs/en/worktrees |
-| Claude Codeの変更履歴 | https://code.claude.com/docs/en/changelog |
-| Coworkを始める(承認モード、指示、使用量) | https://support.claude.com/en/articles/13345190-get-started-with-claude-cowork |
-| Web、デスクトップ、モバイルでのCowork | https://support.claude.com/en/articles/15520349-use-claude-cowork-on-web-desktop-and-mobile |
-| Coworkを安全に使う | https://support.claude.com/en/articles/13364135-use-claude-cowork-safely |
-| 統合版(Team向け設定) | https://support.claude.com/en/articles/18342806-set-up-and-manage-the-new-unified-claude-experience-for-your-team-organization |
-| 定期タスク | https://claude.com/docs/cowork/scheduled-tasks |
-| ローカルMCP | https://support.claude.com/en/articles/10949351 |
-| コンピュータ操作 | https://support.claude.com/en/articles/14128542 |
-| インストールと更新 | https://support.claude.com/en/articles/10065433 |
-| 新しい画面 | https://support.claude.com/en/articles/18694317 |
-| 使用量のベストプラクティス | https://support.claude.com/en/articles/9797557-usage-limit-best-practices |
-| Opus 5.6とSonnet 5.6 | https://claude.com/changelog/claude-opus-5-6-and-sonnet-5-6 |
-| デスクトップ版の変更履歴 | https://claude.com/docs/cowork/changelog |
-| プロンプト設計 | https://platform.claude.com/docs/en/build-with-claude/prompt-engineering |
+| Codeタブのリファレンス | <https://code.claude.com/docs/en/desktop> |
+| Claude Codeのベストプラクティス(日本語) | <https://code.claude.com/docs/ja/best-practices> |
+| worktree | <https://code.claude.com/docs/en/worktrees> |
+| Claude Codeの変更履歴 | <https://code.claude.com/docs/en/changelog> |
+| Coworkを始める(承認モード、指示、使用量) | <https://support.claude.com/en/articles/13345190-get-started-with-claude-cowork> |
+| Web、デスクトップ、モバイルでのCowork | <https://support.claude.com/en/articles/15520349-use-claude-cowork-on-web-desktop-and-mobile> |
+| Coworkを安全に使う | <https://support.claude.com/en/articles/13364135-use-claude-cowork-safely> |
+| 統合版(Team向け設定) | <https://support.claude.com/en/articles/18342806-set-up-and-manage-the-new-unified-claude-experience-for-your-team-organization> |
+| 定期タスク | <https://claude.com/docs/cowork/scheduled-tasks> |
+| ローカルMCP | <https://support.claude.com/en/articles/10949351> |
+| コンピュータ操作 | <https://support.claude.com/en/articles/14128542> |
+| インストールと更新 | <https://support.claude.com/en/articles/10065433> |
+| 新しい画面 | <https://support.claude.com/en/articles/18694317> |
+| 使用量のベストプラクティス | <https://support.claude.com/en/articles/9797557-usage-limit-best-practices> |
+| Opus 5.6とSonnet 5.6 | <https://claude.com/changelog/claude-opus-5-6-and-sonnet-5-6> |
+| デスクトップ版の変更履歴 | <https://claude.com/docs/cowork/changelog> |
+| プロンプト設計 | <https://platform.claude.com/docs/en/build-with-claude/prompt-engineering> |
 
 ### C. 開発者と技術ブログ
 
 | 著者 | 内容 | URL |
 |---|---|---|
-| Boris Cherny | Claude Codeチームの使い方(2026年1月31日) | https://x.com/bcherny/status/2017742745365057733 |
-| Thariq Shihipar / Anthropic | Claude 5世代のコンテキスト設計 | https://claude.com/blog/the-new-rules-of-context-engineering-for-claude-5-generation-models |
-| Anthropic Engineering | エージェントのコンテキスト設計 | https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents |
-| Addy Osmani | 並列エージェントの管理(2026年1月8日) | https://addyosmani.com/blog/coding-agents-manager/ |
-| Addy Osmani | Agent Skills(2026年5月3日) | https://addyosmani.com/blog/agent-skills/ |
-| Simon Willison | 致命的な三要素(2025年6月16日) | https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/ |
+| Boris Cherny | Claude Codeチームの使い方(2026年1月31日) | <https://x.com/bcherny/status/2017742745365057733> |
+| Thariq Shihipar / Anthropic | Claude 5世代のコンテキスト設計 | <https://claude.com/blog/the-new-rules-of-context-engineering-for-claude-5-generation-models> |
+| Anthropic Engineering | エージェントのコンテキスト設計 | <https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents> |
+| Addy Osmani | 並列エージェントの管理(2026年1月8日) | <https://addyosmani.com/blog/coding-agents-manager/> |
+| Addy Osmani | Agent Skills(2026年5月3日) | <https://addyosmani.com/blog/agent-skills/> |
+| Simon Willison | 致命的な三要素(2025年6月16日) | <https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/> |
 
 ### D. 二次情報(参考)
 
 | 内容 | URL |
 |---|---|
-| Thariqのスキル活用の知見(転載) | https://github.com/shanraisshan/claude-code-best-practice/blob/main/tips/claude-thariq-tips-17-mar-26.md |
-| モデル選択の解説 | https://www.velza.com/blog/claude-opus-5-6-what-changed/ |
+| Thariqのスキル活用の知見(転載) | <https://github.com/shanraisshan/claude-code-best-practice/blob/main/tips/claude-thariq-tips-17-mar-26.md> |
+| モデル選択の解説 | <https://www.velza.com/blog/claude-opus-5-6-what-changed/> |
 
 モデルの使い分けの表は、上の解説と公開情報をもとにした出発点の目安です。実際の仕事で品質、時間、使用量を比べて決めてください。
