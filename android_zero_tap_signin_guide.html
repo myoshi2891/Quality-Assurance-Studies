@@ -47,6 +47,7 @@
             }
             ::selection {
                 background: #cfdbff;
+                color: var(--heading);
             }
             body {
                 margin: 0;
@@ -261,9 +262,9 @@
                 border-radius: 18px;
                 color: #fff;
                 background:
-                    radial-gradient(460px 260px at 92% -20%, rgba(255, 255, 255, 0.26), transparent 70%),
-                    radial-gradient(320px 220px at 72% 130%, rgba(255, 255, 255, 0.14), transparent 70%),
-                    linear-gradient(120deg, #2543c0 0%, #4562de 55%, #7890f2 100%);
+                    radial-gradient(460px 260px at 92% -20%, rgba(255, 255, 255, 0.14), transparent 70%),
+                    radial-gradient(320px 220px at 72% 130%, rgba(255, 255, 255, 0.08), transparent 70%),
+                    linear-gradient(120deg, #2543c0 0%, #2d48c2 55%, #3751ca 100%);
                 box-shadow:
                     0 14px 34px rgba(53, 88, 214, 0.26),
                     0 2px 6px rgba(53, 88, 214, 0.18);
@@ -318,7 +319,7 @@
                 font-size: 11px;
                 letter-spacing: 0.08em;
                 text-transform: uppercase;
-                color: rgba(255, 255, 255, 0.78);
+                color: #fff;
             }
             .hero-meta .value {
                 font-size: 14.5px;
@@ -2485,11 +2486,12 @@
 <span class="w">    </span><span class="kd">override</span><span class="w"> </span><span class="kd">suspend</span><span class="w"> </span><span class="kd">fun</span><span class="w"> </span><span class="nf">verify</span><span class="p">(</span><span class="n">responseJson</span><span class="p">:</span><span class="w"> </span><span class="kt">String</span><span class="p">):</span><span class="w"> </span><span class="n">VerifyResult</span><span class="w"> </span><span class="p">{</span>
 <span class="w">        </span><span class="n">verifyGate</span><span class="o">?.</span><span class="na">await</span><span class="p">()</span>
 <span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">signedIn</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">result</span><span class="w"> </span><span class="k">as?</span><span class="w"> </span><span class="n">VerifyResult</span><span class="p">.</span><span class="na">SignedIn</span><span class="w"> </span><span class="o">?:</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">result</span>
-<span class="w">        </span><span class="c1">// このサーバーに登録した鍵なら、登録時の keyId と持ち主を返す。それ以外は、旧端末から届いた鍵として扱う</span>
-<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">restoredKey</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">keyIdByCredential</span><span class="o">[</span><span class="n">responseJson</span><span class="o">]</span>
-<span class="w">            </span><span class="o">?.</span><span class="na">let</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">KeyRecord</span><span class="p">(</span><span class="n">registeredOwners</span><span class="p">.</span><span class="na">getValue</span><span class="p">(</span><span class="nb">it</span><span class="p">),</span><span class="w"> </span><span class="nb">it</span><span class="p">,</span><span class="w"> </span><span class="n">restored</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="p">)</span><span class="w"> </span><span class="p">}</span>
-<span class="w">            </span><span class="o">?:</span><span class="w"> </span><span class="n">signedIn</span><span class="p">.</span><span class="na">restoredKey</span>
-<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">restoredKey</span><span class="p">.</span><span class="na">keyId</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="n">revokedKeys</span><span class="p">)</span><span class="w"> </span><span class="n">VerifyResult</span><span class="p">.</span><span class="na">Rejected</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="n">signedIn</span><span class="p">.</span><span class="na">copy</span><span class="p">(</span><span class="n">restoredKey</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">restoredKey</span><span class="p">)</span>
+<span class="w">        </span><span class="c1">// このサーバーに登録した鍵なら、登録時の keyId と持ち主、その持ち主のセッションを返す。それ以外は、旧端末から届いた鍵として扱う</span>
+<span class="w">        </span><span class="kd">val</span><span class="w"> </span><span class="nv">verified</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">keyIdByCredential</span><span class="o">[</span><span class="n">responseJson</span><span class="o">]?.</span><span class="na">let</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">keyId</span><span class="w"> </span><span class="o">-&gt;</span>
+<span class="w">            </span><span class="kd">val</span><span class="w"> </span><span class="nv">owner</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">registeredOwners</span><span class="p">.</span><span class="na">getValue</span><span class="p">(</span><span class="n">keyId</span><span class="p">)</span>
+<span class="w">            </span><span class="n">VerifyResult</span><span class="p">.</span><span class="na">SignedIn</span><span class="p">(</span><span class="s">&quot;session-${owner.removePrefix(&quot;user-&quot;)}&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">KeyRecord</span><span class="p">(</span><span class="n">owner</span><span class="p">,</span><span class="w"> </span><span class="n">keyId</span><span class="p">,</span><span class="w"> </span><span class="n">restored</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="p">))</span>
+<span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="o">?:</span><span class="w"> </span><span class="n">signedIn</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">verified</span><span class="p">.</span><span class="na">restoredKey</span><span class="p">.</span><span class="na">keyId</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="n">revokedKeys</span><span class="p">)</span><span class="w"> </span><span class="n">VerifyResult</span><span class="p">.</span><span class="na">Rejected</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="n">verified</span>
 <span class="w">    </span><span class="p">}</span>
 <span class="p">}</span>
 

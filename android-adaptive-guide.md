@@ -236,6 +236,8 @@ dependencies {
     implementation("androidx.compose.material3.adaptive:adaptive-navigation:1.3.0")
     // 下部ナビとレールを自動で切り替えるため
     implementation("androidx.compose.material3:material3-adaptive-navigation-suite:1.5.0")
+    // Icons.Default.Home を使うため。Material 3 はこの部品を自動では追加しない
+    implementation("androidx.compose.material:material-icons-core:1.7.8")
 }
 ```
 

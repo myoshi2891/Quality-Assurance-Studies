@@ -1198,11 +1198,12 @@ class FakeServer(
     override suspend fun verify(responseJson: String): VerifyResult {
         verifyGate?.await()
         val signedIn = result as? VerifyResult.SignedIn ?: return result
-        // このサーバーに登録した鍵なら、登録時の keyId と持ち主を返す。それ以外は、旧端末から届いた鍵として扱う
-        val restoredKey = keyIdByCredential[responseJson]
-            ?.let { KeyRecord(registeredOwners.getValue(it), it, restored = true) }
-            ?: signedIn.restoredKey
-        return if (restoredKey.keyId in revokedKeys) VerifyResult.Rejected else signedIn.copy(restoredKey = restoredKey)
+        // このサーバーに登録した鍵なら、登録時の keyId と持ち主、その持ち主のセッションを返す。それ以外は、旧端末から届いた鍵として扱う
+        val verified = keyIdByCredential[responseJson]?.let { keyId ->
+            val owner = registeredOwners.getValue(keyId)
+            VerifyResult.SignedIn("session-${owner.removePrefix("user-")}", KeyRecord(owner, keyId, restored = true))
+        } ?: signedIn
+        return if (verified.restoredKey.keyId in revokedKeys) VerifyResult.Rejected else verified
     }
 }
 
