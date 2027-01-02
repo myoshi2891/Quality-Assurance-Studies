@@ -652,6 +652,14 @@
                 color: var(--teal);
             }
 
+            .copy-status {
+                flex: 1;
+                color: var(--ink);
+                font-size: 0.8rem;
+                line-height: 1.4;
+                text-align: right;
+            }
+
             pre {
                 margin: 18px 0 22px;
                 padding: 16px 18px;
@@ -1074,6 +1082,7 @@
                     background: #ffffff;
                 }
                 .page-shell {
+                    width: 100%;
                     margin: 0;
                     padding: 0;
                 }
@@ -3208,25 +3217,33 @@ flowchart TD
                     btn.textContent = 'コピー';
                     btn.setAttribute('aria-label', `${label} のコードをコピー`);
 
+                    // ボタンの名前は変えず、結果は別の領域で画面と支援技術の両方へ伝える
+                    const copyStatus = document.createElement('span');
+                    copyStatus.className = 'copy-status';
+                    copyStatus.setAttribute('role', 'status');
+                    let resetTimer;
+
                     btn.addEventListener('click', async () => {
                         const text = code.textContent || '';
+                        clearTimeout(resetTimer);
+                        copyStatus.textContent = '';
+                        btn.classList.remove('copied');
                         try {
                             await navigator.clipboard.writeText(text);
-                            btn.textContent = 'コピーしました ✓';
+                            copyStatus.textContent = 'コピーしました ✓';
                             btn.classList.add('copied');
-                            setTimeout(() => {
-                                btn.textContent = 'コピー';
+                            resetTimer = setTimeout(() => {
+                                copyStatus.textContent = '';
                                 btn.classList.remove('copied');
                             }, 1800);
                         } catch {
-                            btn.textContent = '選択してコピーしてください';
-                            setTimeout(() => {
-                                btn.textContent = 'コピー';
-                            }, 2000);
+                            // 手動での操作が必要なので、次に押されるまで案内を残す
+                            copyStatus.textContent =
+                                'コピーできませんでした。コードを選択してコピーしてください';
                         }
                     });
 
-                    toolbar.append(langEl, btn);
+                    toolbar.append(langEl, copyStatus, btn);
                     pre.parentNode.insertBefore(wrapper, pre);
                     wrapper.append(toolbar, pre);
                 });
@@ -3384,15 +3401,17 @@ flowchart TD
                         });
                     };
 
+                    // 通知には状態が変わった節しか含まれないため、交差中の節を保持して選ぶ
+                    const intersecting = new Set();
                     const io = new IntersectionObserver(
                         (entries) => {
-                            const visible = entries
-                                .filter((e) => e.isIntersecting)
-                                .sort(
-                                    (a, b) =>
-                                        a.boundingClientRect.top - b.boundingClientRect.top,
-                                );
-                            if (visible.length > 0) setActive(visible[0].target.id);
+                            entries.forEach((e) => {
+                                if (e.isIntersecting) intersecting.add(e.target);
+                                else intersecting.delete(e.target);
+                            });
+                            // sections は文書順なので、最初に見つかる節が最も上にある
+                            const current = sections.find((sec) => intersecting.has(sec));
+                            if (current) setActive(current.id);
                         },
                         { rootMargin: '-10% 0px -70% 0px', threshold: 0 },
                     );
