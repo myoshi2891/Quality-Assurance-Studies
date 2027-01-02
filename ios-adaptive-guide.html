@@ -900,7 +900,9 @@ flowchart TD
                 </p>
                 <figure class="code">
                     <figcaption><span>Swift</span><button type="button">コピー</button></figcaption>
-                    <pre><code><span class="n">TabView</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="cm">/* タブの中身 */</span><span class="w"> </span><span class="p">}</span>
+                    <pre><code><span class="c1">// defaultTabBarPlacement は iOS 27.0以降のAPI。デプロイ対象がそれより古い場合は #available で分岐する</span>
+<span class="n">TabView</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="cm">/* タブの中身 */</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="p">.</span><span class="n">tabViewStyle</span><span class="p">(.</span><span class="n">sidebarAdaptable</span><span class="p">)</span><span class="w"> </span><span class="c1">// 下の指定は、この形式のタブに対して働く</span>
 <span class="w">    </span><span class="p">.</span><span class="n">defaultTabBarPlacement</span><span class="p">(.</span><span class="n">sidebar</span><span class="p">)</span>
 </code></pre>
                 </figure>

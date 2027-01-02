@@ -318,7 +318,9 @@ struct NotesView: View {
 内側画面でタブをサイドバーにしたい場合は、次の指定を使います `[S2]`。
 
 ```swift
+// defaultTabBarPlacement は iOS 27.0以降のAPI。デプロイ対象がそれより古い場合は #available で分岐する
 TabView { /* タブの中身 */ }
+    .tabViewStyle(.sidebarAdaptable) // 下の指定は、この形式のタブに対して働く
     .defaultTabBarPlacement(.sidebar)
 ```
 
