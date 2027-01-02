@@ -3732,7 +3732,8 @@ unzip -l test-design-review.zip
                 if (closeBtn) closeBtn.addEventListener('click', () => setDrawer(false));
                 if (backdrop) backdrop.addEventListener('click', () => setDrawer(false));
 
-                navLinks.forEach((a) => {
+                // 章のリンクに加え、フッターの「ページ先頭へ戻る」でも閉じる
+                document.querySelectorAll('nav#toc a').forEach((a) => {
                     a.addEventListener('click', () => {
                         if (mobileQuery.matches) setDrawer(false);
                     });
