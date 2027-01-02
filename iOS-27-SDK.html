@@ -62,8 +62,13 @@ body::before {
   background: linear-gradient(90deg, var(--accent), var(--accent-2));
   transform-origin: 0 50%;
   transform: scaleX(0);
-  animation: read-progress linear both;
-  animation-timeline: scroll(root);
+}
+/* 非対応のブラウザーでは時間で進むアニメーションになり、バーが満了の状態で固まるため、対応時だけ適用する */
+@supports (animation-timeline: scroll(root)) {
+  body::before {
+    animation: read-progress linear both;
+    animation-timeline: scroll(root);
+  }
 }
 @keyframes read-progress {
   to { transform: scaleX(1); }
