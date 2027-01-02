@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Updated 2027-01-01
+Updated 2027-01-02
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
@@ -1593,6 +1593,10 @@ bun test        # ユニットテスト成功
 | 新規ガイド系（2 ファイル）: `ios-adaptive-and-testing-advanced-guide.html` / `ios-adaptive-and-testing-advanced-guide.md` | 未定 | ⏸ ルート登録対象外 | iOS アダプティブ対応とテストの上級ガイドの静的ドキュメントとして残置。ルート化の可否は未定 |
 | 新規ガイド系（2 ファイル）: `maintenance-test-estimation-guide.html` / `maintenance-test-estimation-guide.md` | 未定 | ⏸ ルート登録対象外 | 保守案件のテスト見積もり入門ガイドの静的ドキュメントとして残置。ルート化の可否は未定 |
 | 新規ガイド系（1 ファイル）: `iOS-27-SDK.md` | 未定 | ⏸ ルート登録対象外 | iOS 最新 SDK 入門ガイドの静的ドキュメントとして残置。ルート化の可否は未定 |
+| 新規ガイド系（1 ファイル）: `claude-desktop-advanced-guide.md` | 未定 | ⏸ ルート登録対象外 | デスクトップ版 Claude アプリの中級〜上級者向けガイドの静的ドキュメントとして残置。ルート化の可否は未定 |
+| 新規ガイド系（1 ファイル）: `claude-desktop-slack-guide.md` | 未定 | ⏸ ルート登録対象外 | デスクトップ版 Claude と Slack の連携ガイド（初学者向け）の静的ドキュメントとして残置。ルート化の可否は未定 |
+| 新規ガイド系（2 ファイル）: `claude-desktop-drive-github-test-design-guide.html` / `claude-desktop-drive-github-test-design-guide.md` | 未定 | ⏸ ルート登録対象外 | デスクトップ版 Claude・Google Drive・GitHub によるテスト設計ガイドの静的ドキュメントとして残置。ルート化の可否は未定 |
+| 新規ガイド系（2 ファイル）: `claude-desktop-test-viewpoint-guide.html` / `claude-desktop-test-viewpoint-guide.md` | 未定 | ⏸ ルート登録対象外 | デスクトップ版 Claude・Google Drive・GitHub によるテスト観点の実践ガイドの静的ドキュメントとして残置。ルート化の可否は未定 |
 | 追加ガイド系: `Iso-*.html` / `Iso-*.md` | 未定 | ⏸ 未移行の追加ソース | CTAL-TAE第1〜8章は移行・アーカイブ済み。ISO 規格各部などの残存ソース。23009-1:2026、27799:2025、TS 30149:2024、29119-3:2021、9075-1:2023追加原本、40500:2025、19770-1:2017、27031:2025、30173:2023、TR 29119-13:2022、AWI TS 42119-7、42001:2023、29110-5-1-2:2025、2382-15:1999、FDIS 33063、42005:2025、29119-2:2021、29119-4:2021は移行・アーカイブ済み。既存登録ルートと重なる内容は差分を確認して移行方針を決定 |
 
 ## 既知の留保事項
