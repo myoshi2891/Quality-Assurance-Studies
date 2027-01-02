@@ -364,8 +364,9 @@ TARGET_BRANCH=main
 # 前の値が残らないように、比較の基準を空にしてから取得する
 BASE=""
 # フォークからの PR では、origin がマージ先とは限らない。マージ先のリポジトリから直接取得する
-# ブランチ名が空のまま fetch すると既定のブランチと比較してしまうため、空なら取得しない
-[ -n "$TARGET_BRANCH" ] && git fetch "$TARGET_REPO" "$TARGET_BRANCH" && BASE=$(git rev-parse FETCH_HEAD)
+# ブランチ名だけを渡すと、同じ名前のタグがある場合にタグを取得してしまうため、refs/heads/ を付けてブランチに限定する
+# ブランチ名が空なら取得しない（BASE は空のままになり、下の確認で止まる）
+[ -n "$TARGET_BRANCH" ] && git fetch "$TARGET_REPO" "refs/heads/$TARGET_BRANCH" && BASE=$(git rev-parse FETCH_HEAD)
 # BASE が空のまま比較すると、エラーにならず差分なしに見える。以降は空なら止まる書き方にする
 # 表示された値は、下の依頼文にも使う
 echo "${BASE:?マージ先を取得できていません}"
