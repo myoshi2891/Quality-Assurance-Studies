@@ -2314,6 +2314,8 @@ HTML 移行とは独立した可視化タスク. プロジェクト自身のテ�
 | 新規ガイド系（1 ファイル）: `claude-desktop-slack-guide.md` | 未定 | ⏸ ルート登録対象外 | デスクトップ版 Claude と Slack の連携ガイド（初学者向け）の静的ドキュメントとして残置。ルート化の可否は未定 |
 | 新規ガイド系（2 ファイル）: `claude-desktop-drive-github-test-design-guide.html` / `claude-desktop-drive-github-test-design-guide.md` | 未定 | ⏸ ルート登録対象外 | デスクトップ版 Claude・Google Drive・GitHub によるテスト設計ガイドの静的ドキュメントとして残置。ルート化の可否は未定 |
 | 新規ガイド系（2 ファイル）: `claude-desktop-test-viewpoint-guide.html` / `claude-desktop-test-viewpoint-guide.md` | 未定 | ⏸ ルート登録対象外 | デスクトップ版 Claude・Google Drive・GitHub によるテスト観点の実践ガイドの静的ドキュメントとして残置。ルート化の可否は未定 |
+| 新規ガイド系（2 ファイル）: `android_test_viewpoint_guide.html` / `android_test_viewpoint_guide.md` | 未定 | ⏸ ルート登録対象外 | Android のテスト観点の作り方（新機能追加・保守対応、初学者向け）の静的ドキュメントとして残置。ルート化の可否は未定 |
+| 新規ガイド系（2 ファイル）: `ios-test-viewpoint-guide.html` / `ios-test-viewpoint-guide.md` | 未定 | ⏸ ルート登録対象外 | iOS のテスト観点の作り方（新機能追加・保守対応、初学者向け）の静的ドキュメントとして残置。ルート化の可否は未定 |
 | 追加ガイド系: `Iso-*.html` / `Iso-*.md` | 未定 | ⏸ 未移行の追加ソース | CTAL-TAE第1〜8章は移行・アーカイブ済み。ISO 規格各部などの残存ソース。23009-1:2026、27799:2025、TS 30149:2024、29119-3:2021、9075-1:2023追加原本、40500:2025、19770-1:2017、27031:2025、30173:2023、TR 29119-13:2022、AWI TS 42119-7、42001:2023、29110-5-1-2:2025、2382-15:1999、FDIS 33063、42005:2025、29119-2:2021、29119-4:2021は移行・アーカイブ済み。既存登録ルートと重なる内容は差分を確認して移行方針を決定 |
 
 ## 既知の留保事項
