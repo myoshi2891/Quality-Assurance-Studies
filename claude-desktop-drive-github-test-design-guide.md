@@ -229,7 +229,7 @@ GitHub公式の手順(取得時点)では、Claude DesktopからGitHubのリモ�
    gh auth status
    ```
 
-2. GitHubからリポジトリをクローンし、調べる変更が入ったブランチに切り替えます。クローンした直後は既定のブランチのままなので、切り替えないと、影響分析(11.1)の差分が空になります。
+2. GitHubからリポジトリをクローンし、調べる変更が入ったブランチに切り替えます。クローンした直後は既定のブランチのままなので、切り替えないと、影響分析(11.1)の差分が空になります。新規開発などで、PRも変更のブランチもまだない場合は、この手順の2つ目のコマンドを使います。
 
    ```bash
    git clone https://github.com/your-org/your-repo.git
@@ -241,6 +241,14 @@ GitHub公式の手順(取得時点)では、Claude DesktopからGitHubのリモ�
    # （失敗したまま作ると、調べる変更が入っていない既定のブランチから分かれてしまう）
    gh pr checkout https://github.com/your-org/your-repo/pull/123 &&
      git switch -c test-design/coupon-limit
+   ```
+
+   PRも変更のブランチもまだない場合は、上の `gh pr checkout` から後の代わりに、マージ先にするブランチから作業用のブランチを作ります。調べる変更がまだないので、影響分析の差分は空で問題ありません。
+
+   ```bash
+   # main は、実際にマージ先にするブランチに置き換える
+   git fetch origin &&
+     git switch --no-track -c test-design/coupon-limit origin/main
    ```
 
 3. Claude Desktopの「Code」タブを開き、そのフォルダを選びます。
