@@ -4124,7 +4124,7 @@ final class LibrarySnapshotTests: XCTestCase {
                         </tr>
                         <tr class="even">
                             <td>実機の制約</td>
-                            <td>閉じた状態からプログラムで開く操作は未対応で、テストが失敗する</td>
+                            <td>閉じた状態からプログラムで開く操作は未対応で、テストが失敗する。そのため、8-3と8-4のテストはシミュレータだけで実行し、実機ではスキップする</td>
                         </tr>
                     </tbody>
                 </table>
@@ -4175,6 +4175,10 @@ struct FoldStateMarker: View {
 final class DuoPoseUITests: XCTestCase {
     @MainActor
     func test_T01_T02_開閉しても詳細と入力が残る() throws {
+        // 実機では、閉じた状態からプログラムで開けず失敗するため、角度を変える前にスキップする
+        #if !targetEnvironment(simulator)
+        try XCTSkipIf(true, &quot;ヒンジの操作はシミュレータだけで確認する&quot;)
+        #endif
         // Duo以外の実行先では失敗ではなくスキップにする。
         // 同じテストターゲットを全端末で使えるようにするため
         guard let hinge = XCUIDevice.shared.hinge else {
@@ -4252,6 +4256,8 @@ final class DuoPoseUITests: XCTestCase {
         // 全開での入力が閉じたときに消えても気付けない
         hinge.angle = .pi
         XCTAssertTrue(foldState.wait(for: \.label, toEqual: &quot;open&quot;, timeout: 15), &quot;全開に戻らない&quot;)
+        // 入力する前に、開き直しても元の文字が残っていることを確かめる。入力後の値だけでは、ここで消えても気付けない
+        XCTAssertEqual(field.value as? String, &quot;draft&quot;, &quot;開き直すと入力が失われた&quot;)
         field.tap()
         field.typeText(&quot;2&quot;)
         // カーソルの位置によって文字の入る場所が変わるため、決めた文字列ではなく、入力後の値を控えて比べる
@@ -4279,6 +4285,10 @@ final class DuoPoseUITests: XCTestCase {
 final class DuoAuditUITests: XCTestCase {
     @MainActor
     func test_各ポーズの監査() throws {
+        // 実機では、閉じた状態からプログラムで開けず失敗するため、角度を変える前にスキップする
+        #if !targetEnvironment(simulator)
+        try XCTSkipIf(true, &quot;ヒンジの操作はシミュレータだけで確認する&quot;)
+        #endif
         guard let hinge = XCUIDevice.shared.hinge else {
             throw XCTSkip(&quot;ヒンジのない端末&quot;)
         }

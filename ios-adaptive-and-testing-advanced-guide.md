@@ -746,7 +746,7 @@ Xcode 27.3で、ヒンジ角度を設定できる`XCUIHinge`が追加されま�
 | `XCUIDevice.shared.hinge` | ヒンジがない端末では`nil` |
 | `angle` | 単位はラジアン。取得と設定が可能 |
 | 画面切り替え | 角度の設定で表示画面が切り替わることがある |
-| 実機の制約 | 閉じた状態からプログラムで開く操作は未対応で、テストが失敗する |
+| 実機の制約 | 閉じた状態からプログラムで開く操作は未対応で、テストが失敗する。そのため、8-3と8-4のテストはシミュレータだけで実行し、実機ではスキップする |
 
 次のコードの「0が閉、πが全開、π/2が半開き」という対応は、**公式に値の定義を確認できていない仮定**です。手元の環境で確かめてください。
 
@@ -797,6 +797,10 @@ import XCTest
 final class DuoPoseUITests: XCTestCase {
     @MainActor
     func test_T01_T02_開閉しても詳細と入力が残る() throws {
+        // 実機では、閉じた状態からプログラムで開けず失敗するため、角度を変える前にスキップする
+        #if !targetEnvironment(simulator)
+        try XCTSkipIf(true, "ヒンジの操作はシミュレータだけで確認する")
+        #endif
         // Duo以外の実行先では失敗ではなくスキップにする。
         // 同じテストターゲットを全端末で使えるようにするため
         guard let hinge = XCUIDevice.shared.hinge else {
@@ -874,6 +878,8 @@ final class DuoPoseUITests: XCTestCase {
         // 全開での入力が閉じたときに消えても気付けない
         hinge.angle = .pi
         XCTAssertTrue(foldState.wait(for: \.label, toEqual: "open", timeout: 15), "全開に戻らない")
+        // 入力する前に、開き直しても元の文字が残っていることを確かめる。入力後の値だけでは、ここで消えても気付けない
+        XCTAssertEqual(field.value as? String, "draft", "開き直すと入力が失われた")
         field.tap()
         field.typeText("2")
         // カーソルの位置によって文字の入る場所が変わるため、決めた文字列ではなく、入力後の値を控えて比べる
@@ -902,6 +908,10 @@ import XCTest
 final class DuoAuditUITests: XCTestCase {
     @MainActor
     func test_各ポーズの監査() throws {
+        // 実機では、閉じた状態からプログラムで開けず失敗するため、角度を変える前にスキップする
+        #if !targetEnvironment(simulator)
+        try XCTSkipIf(true, "ヒンジの操作はシミュレータだけで確認する")
+        #endif
         guard let hinge = XCUIDevice.shared.hinge else {
             throw XCTSkip("ヒンジのない端末")
         }

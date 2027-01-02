@@ -1391,7 +1391,7 @@ flowchart TD
 <span class="p">}</span>
 </code></pre>
                 </figure>
-                <p>テストでは、角度を変えるたびに画面の変化を待ってから本文を確認します。</p>
+                <p>テストでは、角度を変えるたびに画面の変化を待ってから本文を確認します。実機では、閉じた状態からプログラムで開く操作に対応していないため（<a href="https://www.ideaxecution.com/xcode-27-3-beta-aea-xcuihinge-ui-tests/" target="_blank" rel="noopener noreferrer">解説記事</a>）、このテストはシミュレータだけで実行し、実機ではスキップします。</p>
                 <figure class="code">
                     <figcaption><span>Swift</span><button type="button">コピー</button></figcaption>
                     <pre><code><span class="kd">import</span><span class="w"> </span><span class="nc">XCTest</span>
@@ -1399,6 +1399,10 @@ flowchart TD
 <span class="kr">final</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nc">DuoUITests</span><span class="p">:</span><span class="w"> </span><span class="n">XCTestCase</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="p">@</span><span class="n">MainActor</span>
 <span class="w">    </span><span class="kd">func</span><span class="w"> </span><span class="nf">testSelectionSurvivesUnfolding</span><span class="p">()</span><span class="w"> </span><span class="kr">throws</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="c1">// 実機では閉じた状態からプログラムで開けないため、角度を変える前にスキップする</span>
+<span class="w">        </span><span class="cp">#if !targetEnvironment(simulator)</span>
+<span class="w">        </span><span class="k">try</span><span class="w"> </span><span class="n">XCTSkipIf</span><span class="p">(</span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="s">"ヒンジの操作はシミュレータだけで確認する"</span><span class="p">)</span>
+<span class="w">        </span><span class="cp">#endif</span>
 <span class="w">        </span><span class="c1">// ヒンジがない端末ではnilになるため、失敗ではなくスキップにする</span>
 <span class="w">        </span><span class="k">guard</span><span class="w"> </span><span class="kd">let</span><span class="w"> </span><span class="nv">hinge</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="n">XCUIDevice</span><span class="p">.</span><span class="n">shared</span><span class="p">.</span><span class="n">hinge</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span>
 <span class="w">            </span><span class="k">throw</span><span class="w"> </span><span class="n">XCTSkip</span><span class="p">(</span><span class="s">"ヒンジのない端末のため対象外"</span><span class="p">)</span>

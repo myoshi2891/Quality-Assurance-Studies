@@ -1,6 +1,6 @@
 # iOSアダプティブ対応とテスト 初学者向け完全ガイド（iPhone Duo対応）
 
-(最終更新日: 2027-01-01)
+(最終更新日: 2027-01-02)
 
 > 情報基準日：2026年12月26日
 > 対象読者：SwiftUIやUIKitを学び始めたエンジニア、QAエンジニア
@@ -617,7 +617,7 @@ struct FoldStateMarker: View {
 }
 ```
 
-テストでは、角度を変えるたびに画面の変化を待ってから本文を確認します。
+テストでは、角度を変えるたびに画面の変化を待ってから本文を確認します。実機では、閉じた状態からプログラムで開く操作に対応していないため（[解説記事](https://www.ideaxecution.com/xcode-27-3-beta-aea-xcuihinge-ui-tests/)）、このテストはシミュレータだけで実行し、実機ではスキップします。
 
 ```swift
 import XCTest
@@ -625,6 +625,10 @@ import XCTest
 final class DuoUITests: XCTestCase {
     @MainActor
     func testSelectionSurvivesUnfolding() throws {
+        // 実機では閉じた状態からプログラムで開けないため、角度を変える前にスキップする
+        #if !targetEnvironment(simulator)
+        try XCTSkipIf(true, "ヒンジの操作はシミュレータだけで確認する")
+        #endif
         // ヒンジがない端末ではnilになるため、失敗ではなくスキップにする
         guard let hinge = XCUIDevice.shared.hinge else {
             throw XCTSkip("ヒンジのない端末のため対象外")
