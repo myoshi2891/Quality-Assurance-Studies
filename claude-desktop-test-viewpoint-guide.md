@@ -169,6 +169,17 @@ gh auth status
 gh repo clone your-org/your-repo
 cd your-repo
 
+# 切り替える前に、PR の作成者、フォークからの PR かどうか、変更されたファイルを確認する
+gh pr view https://github.com/your-org/your-repo/pull/123 --json author,isCrossRepository
+gh pr diff https://github.com/your-org/your-repo/pull/123 --name-only
+```
+
+**切り替える前に、PR の中身を確認してください。** PR は、`.claude/`(フックや許可ルール)、`.mcp.json`(MCPサーバー)、`CLAUDE.md`(Claudeへの指示)も変更できます。切り替えたフォルダを Code タブで開いて信頼すると、その設定が使われ、手元のPCでコマンドが実行されるおそれがあります。テストやビルドを実行すると、PR のコードも動きます。
+
+- これらのファイルが変更されていたら、差分を読み、問題がないと分かるまで切り替えません。
+- 作成者を信頼できない PR(特に、知らない人のフォークからの PR)は、手元で開かず、読み取り専用の GitHub MCP サーバー(3.7)か、認証情報のない隔離環境で調べます。
+
+```bash
 # 調べる変更が入った PR に切り替える。PR のページの URL をそのまま渡す
 # （番号だけを渡すと、手元のクローンの設定によっては、フォーク側の PRを探してしまう）
 # PR がまだない場合は、git switch で変更のブランチに切り替える
